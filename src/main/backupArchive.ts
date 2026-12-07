@@ -1,11 +1,11 @@
 /**
- * The backup file (`.dbmbackup`): one gzip stream holding a manifest and every
+ * The backup file (`.miabackup`): one gzip stream holding a manifest and every
  * file, written and read as a stream so a large documents folder never sits in
  * memory. Plain node (zlib, fs), no electron import, so it tests as a node
  * module; no archive library is needed and it reads the same on any platform.
  *
  *   gzip(
- *     "DBMBACKUP 1\n"
+ *     "MIABACKUP 1\n"
  *     <manifest JSON>\n
  *     { "r": root, "p": "rel/path", "s": size, "m": mode, "t": mtimeMs }\n <size bytes>
  *     ... one header line and its bytes per file ...
@@ -23,7 +23,15 @@ import { once } from 'node:events';
 import { finished } from 'node:stream/promises';
 import type { Readable, Writable } from 'node:stream';
 
-export const BACKUP_MAGIC = 'DBMBACKUP 1\n';
+export const BACKUP_MAGIC = 'MIABACKUP 1\n';
+/** Written before the rename. Still opens; new files use BACKUP_MAGIC. */
+const LEGACY_BACKUP_MAGIC = 'DBMBACKUP 1\n';
+
+const isBackupMagic = (line: string | null): boolean => {
+  if (line === null) return false;
+  const magic = `${line}\n`;
+  return magic === BACKUP_MAGIC || magic === LEGACY_BACKUP_MAGIC;
+};
 /** A manifest or header line longer than this is not a backup. */
 const MAX_LINE = 8 * 1024 * 1024;
 
@@ -173,7 +181,7 @@ function open(path: string): Bytes {
 export async function readManifest<T = unknown>(path: string): Promise<T> {
   const b = open(path);
   try {
-    if ((await b.line()) + '\n' !== BACKUP_MAGIC) throw new Error('not a backup file');
+    if (!isBackupMagic(await b.line())) throw new Error('not a backup file');
     const m = await b.line();
     if (m === null) throw new Error('not a backup file');
     return JSON.parse(m) as T;
@@ -195,7 +203,7 @@ export async function readEntries(
 ): Promise<{ written: number; skipped: number }> {
   const b = open(path);
   try {
-    if ((await b.line()) + '\n' !== BACKUP_MAGIC) throw new Error('not a backup file');
+    if (!isBackupMagic(await b.line())) throw new Error('not a backup file');
     if ((await b.line()) === null) throw new Error('not a backup file');
     let written = 0;
     let skipped = 0;
@@ -212,7 +220,7 @@ export async function readEntries(
       // Written beside the target and swapped in only once whole: a cut backup
       // never leaves a file of the owner's half gone, a read only git object is
       // replaced, and a link at the target is replaced, never written through.
-      const part = `${target}.dbm-restoring`;
+      const part = `${target}.mia-restoring`;
       try { unlinkSync(part); } catch { /* none left over */ }
       const out = createWriteStream(part, { mode: (h.m & 0o777) || 0o600, flags: 'wx' });
       // A file that cannot be opened or written (a full disk, a folder in the

@@ -402,9 +402,9 @@ export function builtInWhy(facts: CaseStudyFacts): string {
   return WORDS.whyText;
 }
 
-/** The product's name in a drafted part (any apostrophe). */
+/** The product's name in a drafted part. */
 export function namesProduct(text: string): boolean {
-  return /don['\u2019]?t be mia/i.test(text);
+  return text.toLowerCase().includes(APP_NAME.toLowerCase());
 }
 
 function lowerFirst(s: string, article: boolean): string {

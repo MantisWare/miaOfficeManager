@@ -479,9 +479,9 @@ The three hardcoded readers are wrong today too for an owner who exports CLAUDE_
 
 Proves two logins side by side on this Mac. Any account works, even the same one.
 
-1. `CLAUDE_CONFIG_DIR=~/dbm-t4 claude auth login`, and sign in in the browser.
-2. `CLAUDE_CONFIG_DIR=~/dbm-t4 claude auth status --text` shows that account; `claude auth status --text` still shows yours.
-3. Clean up: `CLAUDE_CONFIG_DIR=~/dbm-t4 claude auth logout`, then delete ~/dbm-t4.
+1. `CLAUDE_CONFIG_DIR=~/mia-t4 claude auth login`, and sign in in the browser.
+2. `CLAUDE_CONFIG_DIR=~/mia-t4 claude auth status --text` shows that account; `claude auth status --text` still shows yours.
+3. Clean up: `CLAUDE_CONFIG_DIR=~/mia-t4 claude auth logout`, then delete ~/mia-t4.
 
 ## E1: the office id and the settings accessor (2026-11-19)
 
@@ -506,7 +506,7 @@ Proves two logins side by side on this Mac. Any account works, even the same one
 - **Changed from the eng review's plan, same goal.** Instead of moving each of the 179 `readConfig()` and 53 `writeConfig()` callers and switching readConfig's type, the routing sits inside those two functions (config.ts). Before the move they work as today. After it, `readConfig()` gives the install fields from the top of config.json and the business fields from the open office's entry over the defaults, never another office's; `writeConfig()` saves business fields into the open office's entry (the folder being opened, when the save also sets harnessHome) and install fields at the top. No caller can be missed, which is what the type switch was for, so the type switch is dropped. `offices` is never part of what readers or the renderer see.
 - Shared key logic moved to src/main/officeKeys.ts so config.ts and officeSettings.ts do not import each other.
 - Launch: `migrateToOfficeSettings()` then `adoptOpenOffice()`, before the office check and `bootstrapHiveServices()`. `adoptOpenOffice()` gives the open office its id and entry, lets the entry follow an office moved in Finder or found again, and gives a duplicated folder its own id with a copy of the settings. A Settings move copies office.json and moves the entry with it (`officesAfterMove`).
-- **Behind `DBM_OFFICE_SETTINGS=1` until step one is complete.** The move is one way, and a dev run shares config.json with the installed app, which cannot read moved settings. A config already moved keeps working without the switch. To try it, use the Demo Mac user. The last step one task removes the switch.
+- **Behind `MIA_OFFICE_SETTINGS=1` until step one is complete.** The move is one way, and a dev run shares config.json with the installed app, which cannot read moved settings. A config already moved keeps working without the switch. To try it, use the Demo Mac user. The last step one task removes the switch.
 - The T2 guard stays until switching goes through closing time (E4) and Add a business exists (design tasks).
 - Not yet: secrets, knowledge, journals, dock keys, pasted images, attachments and check folders by office id; a factory reset that erases only the open business (today's `resetConfig()` still erases every entry, as it erases everything today); the setupNoticePending notice. These are E3's next parts.
 - Test: test/office-config-routing.test.cjs (9 cases: unchanged before the move; reads and saves after it, clearing a field, the token cap; another office; a save that also opens a folder, and setup adopting its id; a Settings move and the backup left behind; a Finder move; what a save announces; a retired schedule in an office; the launch switch). It fails when reads ignore the office. Full suite 4048 pass, 0 fail.
@@ -515,7 +515,7 @@ Proves two logins side by side on this Mac. Any account works, even the same one
 
 - **Secrets:** the secret store (integrations.ts) keeps each business's passwords and keys under `@<office id>/<ref>` once settings are per office, inside the same get, set, has and delete functions every caller uses. Two businesses with a mailbox or integration of the same id keep two passwords, and one never reads the other's. The move copies every saved secret (still encrypted) to each office of this business; the keys from before the move stay in the file for a downgrade and are never read after it.
 - **Files:** `officeDataPath(name)` (config.ts) gives `userData/offices/<id>/<name>` for the open office after the move (`userData/<name>` before; `offices/none` with no office open). Used for the mail send and broker write journals, mail approvals, dock keys, pasted images, the check folders and the default knowledge store. The move renames the existing journals, approvals, dock keys, pasted images and knowledge into the open office's place (a knowledge store the owner placed elsewhere stays). Opened attachments stay shared: they are cleared at every quit, and a switch quits.
-- **The launch move now runs as the main process starts**, right after the data folder is set, so the journals and approvals open in the office's place. Still behind `DBM_OFFICE_SETTINGS=1`.
+- **The launch move now runs as the main process starts**, right after the data folder is set, so the journals and approvals open in the office's place. Still behind `MIA_OFFICE_SETTINGS=1`.
 - **The open office is always this business** in the move: the settings at the top are the ones it runs on. (Fixed from E2, where an office whose team had drifted could have received only its identity.)
 - **Factory reset, after the move, erases only the open business:** its place in the app's data folder, its secrets (`deleteOfficeSecrets`), its rows in every table with an office column (`persist.eraseOffice`, OFFICE_TABLES), its office folder entries as before, and its settings entry (`forgetOffice`). The shared database, secrets file, install settings and every other business stay. Before the move it erases everything, as today.
 - **Downgrade:** the frozen config copy, plus the knowledge store and journals, which now sit under `offices/<id>/`; a downgrade needs them moved back to the data folder.
@@ -527,7 +527,7 @@ Proves two logins side by side on this Mac. Any account works, even the same one
 - **Finish setting up this business:** a one time card on Ask me, from the app, for a business whose identity came from its office.json in the move (`setupNoticePending`). It says its mailboxes, schedules and connections were another business's and did not come with it. Got it clears it; Open Settings clears it and opens Connections. It counts with the reports and keeps Ask me from showing all clear.
 - **Screen state per business:** the renderer's saved state (`cth.*`: cards, selection, queues, floor view) is stamped with the office id. The preload checks it before the page's code reads it: state from another business is cleared, whatever way the app switched (Settings, the missing office screen, the business menu still to come). State from before the move has no stamp and is the open office's, so it is stamped, not cleared. Before the move nothing is checked. A business's view does not come back when you return to it: its roster comes from its own folder, and a stale saved copy could override it.
 - Test: test/office-renderer-state.test.cjs (6 cases: same business kept, another cleared, unstamped kept, nothing before the move, the card cleared once read, the card wiring and its copy). It runs the real preload, and fails when the clear is removed.
-- **E3 is complete.** Still behind `DBM_OFFICE_SETTINGS=1`. Left for step one: E4 (switch through closing time, and the T2 guard removed), E5 (Pulse office column by id), E6 (a Claude login per office), E7 (the live switch test), the design tasks DT1 to DT5, and removing the switch.
+- **E3 is complete.** Still behind `MIA_OFFICE_SETTINGS=1`. Left for step one: E4 (switch through closing time, and the T2 guard removed), E5 (Pulse office column by id), E6 (a Claude login per office), E7 (the live switch test), the design tasks DT1 to DT5, and removing the switch.
 
 ## E4: switching business through closing time (2026-11-19)
 
@@ -537,7 +537,7 @@ Proves two logins side by side on this Mac. Any account works, even the same one
 - **The T2 guard now holds only before the move.** After it, another business's office opens with its own settings, and an empty folder starts a new business, which runs setup. Before the move nothing changes.
 - Names on the bar: `businessNameAt(home)`, the business's own settings, else its office.json, else none.
 - Test: test/switch-business.test.cjs (8 cases: the bar's names on every update; a plain closing and a cancel; a switch during a closing; a quiet Switch now; main writes nothing before conclusion, and conclusion, cancel, hard quit and Switch now; the guard only before the move; the bar, App and Settings wiring and the copy; the names). closing-time-dialog.test.cjs now checks the switch forms of Force quit too.
-- Still behind `DBM_OFFICE_SETTINGS=1`. Not covered by a test: a real relaunch into the other business (E7, the live switch test).
+- Still behind `MIA_OFFICE_SETTINGS=1`. Not covered by a test: a real relaunch into the other business (E7, the live switch test).
 
 ## E5: Pulse by office id (2026-11-19)
 
@@ -562,7 +562,7 @@ Proves two logins side by side on this Mac. Any account works, even the same one
 - Choosing a closed business, or one whose setup is not finished, switches to it through closing time (E4). Add a business, for now, asks for the folder the new office goes in and switches there, where setup runs; the wizard over the open business (D19) is DT3.
 - D21: menuitemradio rows with aria-checked, 40 px tall; opening puts focus on the open business; arrow keys wrap, Home and End; Esc closes and returns focus; Tab closes. The switch is announced by the closing bar's status line.
 - D22: the window title is "<business>, MiaOfficeManager" with two or more businesses.
-- Shown only once each business keeps its own settings (`perOffice`), so nothing changes before the move or without `DBM_OFFICE_SETTINGS=1`.
+- Shown only once each business keeps its own settings (`perOffice`), so nothing changes before the move or without `MIA_OFFICE_SETTINGS=1`.
 - Not built here: reopening an unfinished setup at the step it stopped (DT3), Remove for it (DT2), the narrow width live check.
 - Test: test/business-menu.test.cjs (8 cases: states and order from main, closed time kept through saves; row actions; the closed time text; one business; arrow keys; the menu's accessibility and place; when main notes a close; the copy).
 
@@ -587,7 +587,7 @@ Proves two logins side by side on this Mac. Any account works, even the same one
 
 ## Step one complete: the switch removed (2026-11-20)
 
-- The owner tested switching live (E7) and said step one is complete. `DBM_OFFICE_SETTINGS` is gone: every launch now makes the move (a config already moved returns at once; one whose office is not there yet waits), so every install gets the business menu, Your businesses, Add a business, switching through closing time and a Claude login per business.
+- The owner tested switching live (E7) and said step one is complete. `MIA_OFFICE_SETTINGS` is gone: every launch now makes the move (a config already moved returns at once; one whose office is not there yet waits), so every install gets the business menu, Your businesses, Add a business, switching through closing time and a Claude login per business.
 - One way: a build from before this one cannot read moved settings. `config.before-offices.json` is the copy a downgrade needs, with the journals and knowledge under `offices/<id>/` moved back.
 - The T2 guard stays for an install whose move has not run yet (no office open, or a failed move).
 - Test: test/office-config-routing.test.cjs, the launch case now fails if the switch comes back or the move leaves launch.

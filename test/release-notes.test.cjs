@@ -228,7 +228,7 @@ test("the project's own RELEASE.md digests to something a toast can hold", () =>
   // The body electron-updater actually hands us is this file (see
   // .github/workflows/release.yml → `body_path: RELEASE.md`), so it is the one
   // fixture guaranteed to stay realistic.
-  const body = fs.readFileSync(path.resolve(__dirname, '..', 'RELEASE.md'), 'utf8');
+  const body = fs.readFileSync(path.resolve(__dirname, '..', 'docs/RELEASE.md'), 'utf8');
   const digest = summarizeReleaseNotes(body);
 
   assert.ok(digest.length > 0, 'the shipped release notes must produce a digest');

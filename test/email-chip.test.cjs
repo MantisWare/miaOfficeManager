@@ -19,7 +19,7 @@ const { emailTabId } = loadTs('src/shared/emailLink.ts');
 test('card markdown lets an email link through and still drops script links', () => {
   assert.equal(placeUrlTransform('email:sales/%3Cm1%40x%3E'), 'email:sales/%3Cm1%40x%3E');
   assert.equal(placeUrlTransform('EMAIL:sales/%3Cm1%40x%3E'), 'EMAIL:sales/%3Cm1%40x%3E');
-  assert.equal(placeUrlTransform('dbm:settings/agents'), 'dbm:settings/agents');
+  assert.equal(placeUrlTransform('mia:settings/agents'), 'mia:settings/agents');
   assert.equal(placeUrlTransform('javascript:alert(1)'), '');
 });
 

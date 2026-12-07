@@ -274,7 +274,7 @@ test('~/.claude.json is swapped in whole, keeps its permissions, and leaves no t
   approveClaudeApiKey('k'.repeat(30), home);
   // Windows has no POSIX permission bits to keep.
   if (process.platform !== 'win32') assert.equal(fs.statSync(projectConfigPath).mode & 0o777, 0o600, 'owner-only stays owner-only');
-  assert.deepEqual(fs.readdirSync(home).filter((f) => f.includes('.dbm-')), [], 'no temp copy left behind');
+  assert.deepEqual(fs.readdirSync(home).filter((f) => f.includes('.mia-')), [], 'no temp copy left behind');
   assert.equal(JSON.parse(fs.readFileSync(projectConfigPath, 'utf8')).custom, 'keep');
   const src = fs.readFileSync(path.join(__dirname, '../src/main/config.ts'), 'utf8');
   assert.match(src, /if \(stamp\(\) !== before\) \{ rmSync\(tmp, \{ force: true \}\); continue; \}\s*try \{\s*renameSync\(tmp, p\);/, 'changed under us: start again instead of overwriting');
@@ -304,7 +304,7 @@ test('a ~/.claude.json that Windows briefly holds is saved from a fresh read, ke
   const c = JSON.parse(fs.readFileSync(projectConfigPath, 'utf8'));
   assert.equal(c.theme, 'light', 'the edit Claude made while the file was held is kept');
   assert.deepEqual(c.customApiKeyResponses, { approved: ['k'.repeat(20)], rejected: [] });
-  assert.deepEqual(fs.readdirSync(home).filter((f) => f.includes('.dbm-')), [], 'no temp copy left behind');
+  assert.deepEqual(fs.readdirSync(home).filter((f) => f.includes('.mia-')), [], 'no temp copy left behind');
 });
 
 test('a ~/.claude.json that stays held is left as it was, with no temp copy beside it', () => {
@@ -314,7 +314,7 @@ test('a ~/.claude.json that stays held is left as it was, with no temp copy besi
   const warn = console.warn; console.warn = () => {};
   try { assert.equal(approveClaudeApiKey('k'.repeat(30), home), false); } finally { hold.restore(); console.warn = warn; }
   assert.equal(fs.readFileSync(projectConfigPath, 'utf8'), '{"theme":"dark"}');
-  assert.deepEqual(fs.readdirSync(home).filter((f) => f.includes('.dbm-')), [], 'no temp copy left behind');
+  assert.deepEqual(fs.readdirSync(home).filter((f) => f.includes('.mia-')), [], 'no temp copy left behind');
   assert.equal(hold.held(), process.platform === 'win32' ? 3 : 1, 'three tries on Windows, one elsewhere');
 });
 

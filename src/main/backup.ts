@@ -13,7 +13,7 @@
  *   the database as a consistent snapshot       paths under the old home folder
  *   secrets: decrypted here, sealed with the    moved to this one's; a document
  *     backup password                           already there is kept
- *   one .dbmbackup file (backupArchive.ts)     paths inside the app's own JSON
+ *   one .miabackup file (backupArchive.ts)     paths inside the app's own JSON
  *                                               and the database follow; the
  *                                               secrets are locked to this Mac
  *
@@ -74,7 +74,10 @@ export const USER_DATA_ITEMS: readonly string[] = [
 const SKIP_NAMES = new Set(['.DS_Store', 'node_modules', 'hooks.sock', 'Thumbs.db', '.credentials.json']);
 /** A backup file is never carried, so a backup saved in a business's folder
  *  holds neither itself nor the ones before it. */
-const isBackupFile = (n: string): boolean => n.toLowerCase().endsWith('.dbmbackup');
+const isBackupFile = (n: string): boolean => {
+  const lower = n.toLowerCase();
+  return lower.endsWith('.miabackup') || lower.endsWith('.dbmbackup');
+};
 
 export interface BackupSource {
   userData: string;
@@ -233,10 +236,10 @@ export async function checkBackupPassword(path: string, password: string): Promi
 
 /** The backup file's suggested name: letters, digits and underscores only
  *  (owner, 2026-11-19), so it moves through any drive, cloud or email intact:
- *  Dont_Be_Mia_backup_2026_11_19.dbmbackup. */
+ *  MiaOfficeManager_backup_2026_11_19.miabackup. */
 export function backupFileName(now: Date = new Date()): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
-  return `Dont_Be_Mia_backup_${now.getFullYear()}_${pad(now.getMonth() + 1)}_${pad(now.getDate())}.dbmbackup`;
+  return `MiaOfficeManager_backup_${now.getFullYear()}_${pad(now.getMonth() + 1)}_${pad(now.getDate())}.miabackup`;
 }
 
 /** What is in a backup, for the restore screen. Throws 'not a backup file'. */

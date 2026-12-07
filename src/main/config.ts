@@ -995,7 +995,7 @@ function updateClaudeJson(home: string, change: (c: ClaudeConfig) => boolean): b
         c = parsed as ClaudeConfig;
       }
       if (!change(c)) return true;
-      const tmp = `${p}.dbm-${process.pid}-${attempt}.tmp`;
+      const tmp = `${p}.mia-${process.pid}-${attempt}.tmp`;
       writeFileSync(tmp, JSON.stringify(c, null, 2), { encoding: 'utf8', mode });
       if (stamp() !== before) { rmSync(tmp, { force: true }); continue; }
       try {

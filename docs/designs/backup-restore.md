@@ -12,7 +12,7 @@ Owner request, 2026-11-19: "build an ability to take a full back up so that a bu
 
 ## What a backup holds
 
-One `.dbmbackup` file (src/main/backupArchive.ts): a gzip stream with a manifest line and each file as a header line plus its bytes, written and read as a stream, so a large documents folder never sits in memory. Node's own zlib, no archive library, the same on every platform.
+One `.miabackup` file (src/main/backupArchive.ts): a gzip stream with a manifest line and each file as a header line plus its bytes, written and read as a stream, so a large documents folder never sits in memory. Node's own zlib, no archive library, the same on every platform.
 
 | Root | What | Restored to |
 |---|---|---|
@@ -23,7 +23,7 @@ One `.dbmbackup` file (src/main/backupArchive.ts): a gzip stream with a manifest
 | The team's Claude conversations | ~/.claude/projects for each agent's folder, so their sessions resume. | Under the folder's new name |
 | Saved passwords and keys | Decrypted on this Mac, sealed with the backup password (scrypt, AES-256-GCM: src/main/backupSecrets.ts). | Re-locked to the new Mac (safeStorage) |
 
-No root carries a Claude sign in file (`.credentials.json`) or an earlier backup (`.dbmbackup`), wherever they sit (`SKIP_NAMES` and `isBackupFile`, src/main/backup.ts).
+No root carries a Claude sign in file (`.credentials.json`) or an earlier backup (`.miabackup`), wherever they sit (`SKIP_NAMES` and `isBackupFile`, src/main/backup.ts).
 
 ## Restore
 

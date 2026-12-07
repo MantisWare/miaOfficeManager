@@ -368,6 +368,20 @@ function admin(initial) {
   };
 }
 
+test('saveMailbox refuses an address another business already has, and still saves a new one', async () => {
+  // Value: protects=one mailbox address is never saved for two businesses; fails_when=the other business's address is stored, or a free address is refused; why_new=separate businesses; seam=none
+  const { svc } = setup();
+  const a = admin();
+  a.otherMailboxes = () => [{ name: 'Harbor Bakery', addresses: ['orders@bakery.example'] }];
+  const held = await saveMailbox(svc, a, PROVIDER_PRESETS, { provider: 'gmail', address: 'Orders@Bakery.example', password: 'p' });
+  assert.equal(held.ok, false);
+  assert.match(held.reason, /That address belongs to Harbor Bakery/);
+  assert.deepEqual(a.state.cfg.mailboxes, []);
+  const fresh = await saveMailbox(svc, a, PROVIDER_PRESETS, { provider: 'gmail', address: 'new@shop.example', password: 'p' });
+  assert.equal(fresh.ok, true);
+  assert.equal(a.state.cfg.mailboxes[0].address, 'new@shop.example');
+});
+
 test('saveMailbox refuses bad input before any login', async () => {
   const { svc, state } = setup();
   const a = admin();

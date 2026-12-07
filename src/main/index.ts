@@ -1225,7 +1225,7 @@ function raiseMailboxCard(id: string, address: string, reason?: string): boolean
     dependsOn: [],
     priority: 1,
     createdAt: new Date().toISOString(),
-    humanQA: [{ q: `**${address} stopped working: ${reason ?? 'the mail server refused the password'}**\n\nOpen [Settings, Connections, Mailboxes](dbm:settings/connections/mailboxes) and choose Fix to enter a new app password.`, askedAt: new Date().toISOString(), raisedBy: 'god' }]
+    humanQA: [{ q: `**${address} stopped working: ${reason ?? 'the mail server refused the password'}**\n\nOpen [Settings, Connections, Mailboxes](mia:settings/connections/mailboxes) and choose Fix to enter a new app password.`, askedAt: new Date().toISOString(), raisedBy: 'god' }]
   };
   return hive.addTask(card) || hive.patchTask(cardId, { status: 'blocked', humanQA: card.humanQA });
 }
@@ -1343,7 +1343,7 @@ function markWhatsAppStatus(status: 'connected' | 'needs-attention', reason?: st
   const cardId = 'whatsapp-attention';
   try {
     if (status === 'needs-attention') {
-      const q = { q: `**WhatsApp stopped working: ${reason ?? 'Bird refused the key'}**\n\nOpen [Settings, Connections, WhatsApp](dbm:settings/connections/whatsapp) and paste a new Bird key.`, askedAt: new Date().toISOString(), raisedBy: 'god' };
+      const q = { q: `**WhatsApp stopped working: ${reason ?? 'Bird refused the key'}**\n\nOpen [Settings, Connections, WhatsApp](mia:settings/connections/whatsapp) and paste a new Bird key.`, askedAt: new Date().toISOString(), raisedBy: 'god' };
       if (!hive.addTask({ id: cardId, title: 'WhatsApp needs you', status: 'blocked', dependsOn: [], priority: 1, createdAt: new Date().toISOString(), humanQA: [q] })) hive.patchTask(cardId, { status: 'blocked', humanQA: [q] });
     } else {
       closeWhatsAppCard('WhatsApp is connected again.');
@@ -1738,7 +1738,25 @@ const mailAdmin = {
   forgetHandled: (mailbox: string) => mailService.handledRecord()?.forget(mailbox),
   sendingChanged: (agentId: string, mailbox: string, address: string, sending: SendingMode, handBack: boolean) => mailApprovals.sendingChanged(agentId, mailbox, address, sending, handBack),
   present: memberPresent,
-  canStoreSecrets: () => integrations.canStoreSecrets()
+  canStoreSecrets: () => integrations.canStoreSecrets(),
+  otherMailboxes: () => {
+    try {
+      const stored = readStoredConfig();
+      const open = currentOfficeId();
+      return Object.entries(stored.offices ?? {}).flatMap(([id, entry]) => {
+        if (open && id === open) return [];
+        const boxes = entry?.settings?.mailboxes;
+        if (!Array.isArray(boxes)) return [];
+        const addresses = boxes.flatMap((m) => (m && typeof m.address === 'string' ? [m.address] : []));
+        if (addresses.length === 0) return [];
+        const rawName = entry.settings?.businessName;
+        const name = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : id;
+        return [{ name, addresses }];
+      });
+    } catch {
+      return [];
+    }
+  }
 };
 
 /**
@@ -4584,7 +4602,7 @@ ipcMain.handle('backup:create', async (evt, password: unknown) => {
   const saveOpts = {
     title: 'Save the backup',
     defaultPath: join(app.getPath('documents'), backupFileName()),
-    filters: [{ name: 'Backup', extensions: ['dbmbackup'] }]
+    filters: [{ name: 'Backup', extensions: ['miabackup', 'dbmbackup'] }]
   };
   const pick = win ? await dialog.showSaveDialog(win, saveOpts) : await dialog.showSaveDialog(saveOpts);
   if (pick.canceled || !pick.filePath) return { ok: false, error: 'cancelled' };
@@ -4607,7 +4625,7 @@ ipcMain.handle('backup:create', async (evt, password: unknown) => {
 });
 ipcMain.handle('backup:pick', async (evt) => {
   const win = BrowserWindow.fromWebContents(evt.sender);
-  const openOpts = { title: 'Restore from a backup', properties: ['openFile' as const], filters: [{ name: 'Backup', extensions: ['dbmbackup'] }] };
+  const openOpts = { title: 'Restore from a backup', properties: ['openFile' as const], filters: [{ name: 'Backup', extensions: ['miabackup', 'dbmbackup'] }] };
   const pick = win ? await dialog.showOpenDialog(win, openOpts) : await dialog.showOpenDialog(openOpts);
   if (pick.canceled || !pick.filePaths[0]) return { ok: false, error: 'cancelled' };
   try {
@@ -5381,7 +5399,7 @@ function connectorsUpgradeCard(keys: string[]): void {
       priority: 2,
       createdAt: now,
       humanQA: [{
-        q: `**${keys.join(', ')} ${keys.length === 1 ? 'is' : 'are'} now off for the team.**\n\nAgents used to reach every connector on your Claude account. Now each one is off until you turn it on in [Settings, Connections, Claude connectors](dbm:settings/connections/claude-connectors), and give it to the team members who need it on their Access tab.`,
+        q: `**${keys.join(', ')} ${keys.length === 1 ? 'is' : 'are'} now off for the team.**\n\nAgents used to reach every connector on your Claude account. Now each one is off until you turn it on in [Settings, Connections, Claude connectors](mia:settings/connections/claude-connectors), and give it to the team members who need it on their Access tab.`,
         askedAt: now,
         raisedBy: 'god',
         kind: 'report'

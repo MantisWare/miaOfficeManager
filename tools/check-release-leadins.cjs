@@ -46,7 +46,7 @@ function leadInProblems(body) {
 module.exports = { leadInProblems };
 
 if (require.main === module) {
-  const file = process.argv[2] || path.join(__dirname, '..', 'RELEASE.md');
+  const file = process.argv[2] || path.join(__dirname, '..', 'docs/RELEASE.md');
   const problems = leadInProblems(fs.readFileSync(file, 'utf8'));
   if (problems.length) {
     console.error(`Release lead ins: ${problems.length} problem(s) in ${path.basename(file)}`);

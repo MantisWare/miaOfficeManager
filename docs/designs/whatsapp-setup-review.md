@@ -205,7 +205,7 @@ take the recommendation on small choices; no approved scope changed.
     connect WhatsApp or asks for work that needs it. The sentence is only in Mia's rule when
     `SHOW_WHATSAPP` is on, so a build without WhatsApp never gives setup steps.
   - **What he says:** the four steps in short, ending with
-    [Connect WhatsApp](dbm:settings/connections/whatsapp).
+    [Connect WhatsApp](mia:settings/connections/whatsapp).
   - **If the work needs WhatsApp,** he answers with "act": "query" and keeps the question open, like
     email.
   - **He never does the setup, never asks for the key, and never repeats, stores or uses a key the
@@ -269,7 +269,7 @@ take the recommendation on small choices; no approved scope changed.
 
 | Who | Today | Proposed | What the owner sees |
 |---|---|---|---|
-| Mia | Has no WhatsApp setup knowledge; his roster says nothing about WhatsApp | His roster says when WhatsApp is not connected; asked how to connect it, or given work that needs it, he answers with the steps and [Connect WhatsApp](dbm:settings/connections/whatsapp) | An answer from Mia with the steps and a link that opens Settings, Connections, WhatsApp |
+| Mia | Has no WhatsApp setup knowledge; his roster says nothing about WhatsApp | His roster says when WhatsApp is not connected; asked how to connect it, or given work that needs it, he answers with the steps and [Connect WhatsApp](mia:settings/connections/whatsapp) | An answer from Mia with the steps and a link that opens Settings, Connections, WhatsApp |
 
 ## 0H. Document approval
 
@@ -317,7 +317,7 @@ Deferred: E5 (TODOS.md). Nothing is pending from Step 0.
      └─ reads p.sendErrorKind <─────── MailApprovals.whatsappSendFailed(kind?) <── send IPC
   shared/whatsapp.ts: BIRD_*_URL, BirdErrorKind (moved)  <── main/whatsapp.ts re-exports
   hooks.ts roster ── new line "WhatsApp: not connected" (SHOW_WHATSAPP, no account)
-  hive.ts Mia rule ── new sentence ──> [Connect WhatsApp](dbm:settings/connections/whatsapp)
+  hive.ts Mia rule ── new sentence ──> [Connect WhatsApp](mia:settings/connections/whatsapp)
 ```
 
 - **Coupling:** one new edge (shared now owns `BirdErrorKind`), which removes a main to renderer
@@ -534,7 +534,7 @@ No new queries, loops or calls on a schedule. One roster line. No issues found.
 | ID and owner | Contract and evidence | Current | Proposed | Status | Exact approval and scope |
 |---|---|---|---|---|---|
 | D1-APPROACH (owner) | Owner concern: setup "is not very obvious from the whatsapp connection settings" (/plan-ceo-review args); P1 to P9 | Steps in one InfoTip paragraph | A) Visible guided steps in Settings; B) Clearer InfoTip words and one Open Bird button; C) In-app setup wizard that checks each step live | approved: A | Owner answer to D1, 2026-12-05: "Visible guided steps (recommended)". Scope: the 4 visible steps (3 with Open buttons), one visible cost line, the who checks it picker in Settings, and refusal words naming the setting. Not C's live checks. |
-| E1 (owner) | Mia answers setup questions; precedent: the email rule in src/main/hive.ts:440 ends with [Connect your email](dbm:settings/connections/mailboxes/add) | Mia has no WhatsApp setup words | A roster line "WhatsApp: not connected" (hooks.ts:1031, only with no account, behind SHOW_WHATSAPP) plus one sentence in Mia's rule (hive.ts:440): asked how to connect WhatsApp, or work needs WhatsApp and none is connected, answer with the steps in short and end with [Connect WhatsApp](dbm:settings/connections/whatsapp). Behavior replay before ship (owner rule 2026-11-07) | approved: Add | Owner answer to D3, 2026-12-05: "Add to this plan (recommended)". Scope: Mia answers with the steps and the Settings link; he does not do setup or touch the key. |
+| E1 (owner) | Mia answers setup questions; precedent: the email rule in src/main/hive.ts:440 ends with [Connect your email](mia:settings/connections/mailboxes/add) | Mia has no WhatsApp setup words | A roster line "WhatsApp: not connected" (hooks.ts:1031, only with no account, behind SHOW_WHATSAPP) plus one sentence in Mia's rule (hive.ts:440): asked how to connect WhatsApp, or work needs WhatsApp and none is connected, answer with the steps in short and end with [Connect WhatsApp](mia:settings/connections/whatsapp). Behavior replay before ship (owner rule 2026-11-07) | approved: Add | Owner answer to D3, 2026-12-05: "Add to this plan (recommended)". Scope: Mia answers with the steps and the Settings link; he does not do setup or touch the key. |
 | E2 (owner) | First message check; P6 (en.json:1520) | "Number shows after the first message" | Test message prompt and a Working state | declined: Skip | Owner answer to D4, 2026-12-05: "Skip". Not in scope, no TODO. |
 | E3 (owner) | Balance known before Send fails; P4 (research.md:487), P5 (whatsapp.ts:69) | Card shows "Add balance in Bird" words after a refused Send | D1's visible cost line says Send needs a Bird balance and Copy is free; a card refused for balance (`sendErrorKind: 'wallet'`) shows an "Add balance in Bird" button that opens Bird's billing page through openExternal | approved: Add | Owner answer to D5, 2026-12-05: "Add to this plan (recommended)". Scope: the line and the button only; the app never handles money. |
 | E4 (owner) | Wrong workspace hint after a quiet day | no hint | One time check, one hint line | declined: Skip | Owner answer to D6, 2026-12-05: "Skip". Not in scope, no TODO. |
@@ -925,7 +925,7 @@ Proposed tests (each passes the value bar):
 | mail-proposals-whatsapp.test.cjs (extend) | `whatsappSendFailed(id, w, 'wallet')` stores `sendErrorKind`; with no kind, it is unset; a later failure replaces it; `takeWhatsApp` clears it | protects=no stale Add balance button; fails_when=the kind is not cleared or replaced; why_new=new field; seam=none; no_claim=Bird's 402 shape (existing classify test) |
 | whatsapp-setup-roster.test.cjs | via the hooks harness used by existing roster tests: team office gets the line once per session and again when the account changes; solo office gets it too; connected gets nothing; a session that had the line gets "WhatsApp is connected now." once after connecting | protects=Mia can see WhatsApp is missing; fails_when=the line only rides the team roster; why_new=OV-5; seam=none; no_claim=whether Mia acts on it (replay) |
 | app-open-external.test.cjs | through a new `src/main/openExternal.ts` (`openExternalGuarded(url, open)`: the scheme guard plus the catch, the opener injected; `index.ts:7171` calls it with `shell.openExternal`): answers `{ok:false}` when the opener rejects; http(s), mailto and settings schemes still open; others `blocked url` | protects=no unhandled rejection and no scheme widening; fails_when=the catch is lost or the guard loosened; why_new=no handler test; seam=none; no_claim=the OS opening a browser |
-| settings-links / copy-document pins (update) | the hive sentence and `[Connect WhatsApp](dbm:settings/connections/whatsapp)` present only with SHOW_WHATSAPP | protects=rule text; fails_when=the sentence or gate is dropped; why_new=new sentence; seam=none; no_claim=agent behavior (replay) |
+| settings-links / copy-document pins (update) | the hive sentence and `[Connect WhatsApp](mia:settings/connections/whatsapp)` present only with SHOW_WHATSAPP | protects=rule text; fails_when=the sentence or gate is dropped; why_new=new sentence; seam=none; no_claim=agent behavior (replay) |
 | Behavior replay [→EVAL] | the 5 cases in the accepted plan | protects=Mia's behavior; fails_when=he gives steps when connected, or repeats a key; why_new=agent rule change; seam=none; no_claim=other engines than the replayed one |
 
 Regression rule:
@@ -1086,7 +1086,7 @@ Unresolved decisions that may bite you later: none.
 
 Target: this plan, after the CEO and eng reviews. UI scope: Settings, Connections, WhatsApp (four
 states) and the WhatsApp suggestion card on Needs you. Design system: `branding/DESIGN.md` v2
-(repo `DESIGN.md` points there); tokens from `src/renderer/src/design/tokens.css`.
+(`docs/DESIGN.md` points there); tokens from `src/renderer/src/design/tokens.css`.
 
 **Mockup:** HTML/CSS in the app's tokens (owner rule: never the OpenAI designer),
 `~/.gstack/projects/agentvivekkumar-miaofficemanager/designs/whatsapp-setup-20261206/whatsapp-setup.html`.
@@ -1110,7 +1110,7 @@ attention, D the card after a balance refusal. Updated after the outside voice (
   connected, the panel is one line: the title, "not connected", the info icon and a secondary
   **Connect WhatsApp** button at the right. The button unfolds the four steps in place
   (`aria-expanded`); pressing it again folds them. The steps start folded. Mia's
-  `[Connect WhatsApp](dbm:settings/connections/whatsapp)` link opens Settings on this panel with
+  `[Connect WhatsApp](mia:settings/connections/whatsapp)` link opens Settings on this panel with
   the steps already unfolded and scrolled into view.
 - **DR-1 (standing rule).** The key field and Connect sit inside step 4's card, under its line, so
   the list reads 1 to 4 with the action where step 4 says it. The cost line is a `hint` under the
@@ -1274,7 +1274,7 @@ Each refines a CEO task above. Ratio: features ~30x.
 - [x] **T1 (P1, human: ~2h / CC: ~10min)**: Fold the steps behind Connect WhatsApp; Mia's link opens them
   - Surfaced by: Pass 1, D1-FOLD; refines CEO T1
   - Files: src/renderer/src/components/WhatsAppSettings.tsx, src/renderer/src/components/SettingsModal.tsx, src/renderer/src/i18n/locales/en.json, test/whatsapp-setup-steps.test.cjs
-  - Verify: `npm test`; in the dev office, a fresh office shows one line, the button unfolds the steps, and `dbm:settings/connections/whatsapp` from Mia lands unfolded
+  - Verify: `npm test`; in the dev office, a fresh office shows one line, the button unfolds the steps, and `mia:settings/connections/whatsapp` from Mia lands unfolded
 - [x] **T2 (P1, human: ~1h / CC: ~5min)**: Key field inside step 4, cost line only unfolded, three distinct Open labels
   - Surfaced by: DR-1, DR-5, DR-8, DR-10; refines CEO T1
   - Files: src/renderer/src/components/WhatsAppSetupSteps.tsx, src/renderer/src/components/WhatsAppSettings.tsx, en.json

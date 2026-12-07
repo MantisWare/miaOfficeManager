@@ -442,7 +442,7 @@ interface State {
   /** Clear an agent's entire pending queue. */
   clearQueue: (agentId: string) => void;
   setAddAgentOpen: (open: boolean) => void;
-  /** The cast card a hire link asked Add agent to start on (dbm:hire/<card>). */
+  /** The cast card a hire link asked Add agent to start on (mia:hire/<card>). */
   addAgentPick: string | null;
   openHire: (card?: string) => void;
   /** Validated manifests waiting for one-at-a-time human review. */

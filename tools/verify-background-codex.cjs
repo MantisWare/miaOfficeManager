@@ -46,7 +46,7 @@ const { instructionsOpening } = load('src/shared/workStyleText.ts');
 const binary = process.env.CODEX_TEST_BINARY || 'codex';
 if (/["\r\n]/.test(binary)) throw new Error('CODEX_TEST_BINARY must be a path without quotes or newlines.');
 const command = `"${binary}"`;
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dbm live synthetic '));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mia live synthetic '));
 const engine = { engine: 'codex' };
 const deps = { ...engine, command, cwd: root };
 const ctx = { name: 'Erin', title: 'Travel Planner', business: { name: 'Synthetic Test Office' } };

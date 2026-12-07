@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const args = process.argv.slice(2);
 const answer = args[args.indexOf('-o') + 1];
-const mode = process.env.DBM_FAKE_MODE;
+const mode = process.env.MIA_FAKE_MODE;
 let prompt = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (s) => { prompt += s; });

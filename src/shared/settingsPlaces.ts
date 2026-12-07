@@ -4,7 +4,7 @@
  * it, the Add a mailbox form, a member's Access tab or one of its sections, a member's job in
  * Edit agent, or Add agent with a cast card picked (owner, CEO review D6).
  *
- * Agents write them as links, `[Settings, Connections, Mailboxes](dbm:settings/connections/mailboxes)`,
+ * Agents write them as links, `[Settings, Connections, Mailboxes](mia:settings/connections/mailboxes)`,
  * and the app also spots the plain words "Settings, Connections, Mailboxes".
  * One table serves the link parser, the word spotter, Settings and main, so a
  * place that is not here (or is hidden in this build) is never a button.
@@ -43,7 +43,17 @@ export type AccessSection = (typeof ACCESS_SECTIONS)[number];
  *  its job in Edit agent. */
 export type MemberCard = 'access' | AccessSection | 'job';
 
-export const PLACE_SCHEME = 'dbm:';
+export const PLACE_SCHEME = 'mia:';
+/** Links written before the rename. Still open; new links use PLACE_SCHEME. */
+const LEGACY_PLACE_SCHEME = 'dbm:';
+
+/** The scheme this href uses, or null when it is not an app place. */
+export function placeSchemeOf(href: string): string | null {
+  const h = href.toLowerCase();
+  if (h.startsWith(PLACE_SCHEME)) return PLACE_SCHEME;
+  if (h.startsWith(LEGACY_PLACE_SCHEME)) return LEGACY_PLACE_SCHEME;
+  return null;
+}
 
 const groupsOf = (key: PlaceSectionKey): Record<string, string> =>
   (PLACE_GROUPS as Record<string, Record<string, string>>)[key] ?? {};
@@ -56,12 +66,14 @@ const AGENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 /** A cast card id (OFFICE_ROLES keys: lower case letters). */
 const CARD_ID = /^[a-z]{1,32}$/;
 
-/** `dbm:settings/connections/mailboxes`, `dbm:settings/connections/mailboxes/add`,
- *  `dbm:member/<id>/access`, `dbm:member/<id>/access/connectors`. Null for
+/** `mia:settings/connections/mailboxes`, `mia:settings/connections/mailboxes/add`,
+ *  `mia:member/<id>/access`, `mia:member/<id>/access/connectors`. Null for
  *  anything else, so it shows as words. */
 export function parsePlace(href: string | null | undefined): Place | null {
-  if (!href || !href.toLowerCase().startsWith(PLACE_SCHEME)) return null;
-  const parts = href.slice(PLACE_SCHEME.length).replace(/^\/+/, '').split('/');
+  if (!href) return null;
+  const scheme = placeSchemeOf(href);
+  if (!scheme) return null;
+  const parts = href.slice(scheme.length).replace(/^\/+/, '').split('/');
   if (parts[0] === 'settings') {
     const key = parts[1] as PlaceSectionKey;
     if (!key || !Object.prototype.hasOwnProperty.call(PLACE_SECTIONS, key)) return null;
@@ -116,6 +128,6 @@ export function placeLinkRule(): string {
     return `${PLACE_SECTIONS[k]} (${k}${groups.length ? `; groups ${groups.map(([g, name]) => `${name} (${g})`).join(', ')}` : ''})`;
   });
   return 'When you tell the owner to change something in Settings, write the place as a link that opens it, never steps to remember: '
-    + '[Settings, Connections, Mailboxes](dbm:settings/connections/mailboxes), or a section alone, [Settings, Agents](dbm:settings/agents). '
-    + `The places: ${sections.join('; ')}. A member's Access tab is dbm:member/<their id>/access, and one section of it dbm:member/<their id>/access/<section>, the sections ${ACCESS_SECTIONS.join(', ')} (Email, Claude connectors, Integrations, On a schedule): link the section the owner acts in, such as dbm:member/pam/access/connectors to give Pam a connector, not a Settings place; a connector not yet connected to Claude is connected first in Settings, Connections, Claude connectors, so link that too. A member's job in Edit agent is dbm:member/<their id>/job. Add agent is dbm:hire, or dbm:hire/<card> with that cast card picked. The link's words may be in the owner's language.`;
+    + '[Settings, Connections, Mailboxes](mia:settings/connections/mailboxes), or a section alone, [Settings, Agents](mia:settings/agents). '
+    + `The places: ${sections.join('; ')}. A member's Access tab is mia:member/<their id>/access, and one section of it mia:member/<their id>/access/<section>, the sections ${ACCESS_SECTIONS.join(', ')} (Email, Claude connectors, Integrations, On a schedule): link the section the owner acts in, such as mia:member/pam/access/connectors to give Pam a connector, not a Settings place; a connector not yet connected to Claude is connected first in Settings, Connections, Claude connectors, so link that too. A member's job in Edit agent is mia:member/<their id>/job. Add agent is mia:hire, or mia:hire/<card> with that cast card picked. The link's words may be in the owner's language.`;
 }

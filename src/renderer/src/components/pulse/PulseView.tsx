@@ -39,7 +39,7 @@ import { useDialog } from '@/shell/useDialog';
 import { godNameNow } from '@/i18n';
 import { useBackdropClose } from '@/hooks/useBackdropClose';
 import { getNeedsYouFeed, shownQuestions } from '@/shell/useNeedsYou';
-import { FOUNDATION_QUESTIONS, foundationAsk, isFoundationsDoc, type FoundationId, type FoundationsJobRow, type FoundationsMember } from '@shared/foundations';
+import { FOUNDATION_QUESTIONS, foundationAsk, foundationProofLine, isFoundationsDoc, type FoundationId, type FoundationsJobRow, type FoundationsMember } from '@shared/foundations';
 import { ADVICE_WINDOW_MS, EARLY_SCALE, REOPEN_MIN } from '@shared/teamAdvice';
 import { fieldLabel, groupName } from '../fieldText';
 
@@ -87,6 +87,24 @@ function FoundationRing({ answered, total, size = 12 }: { answered: number; tota
 
 /** The Company foundations strip (design D3 to D5, D7): the jobs whose work
  *  hit an empty question, the most hit first; each opens its questions. */
+/** One line per member whose work shows kept-as-is with and without an answer. */
+function FoundationProofLines({ members, nameOf }: { members: Record<string, FoundationsMember> | undefined; nameOf: (id: string) => string }): ReactNode {
+  const { t } = useTranslation();
+  const template = t('pulse.foundations.proofAnswer');
+  const lines = Object.entries(members ?? {}).flatMap(([id, member]) => {
+    const proof = member.proof;
+    const question = proof ? t(`foundations.short.${proof.question}`, { defaultValue: FOUNDATION_QUESTIONS[proof.question].short }) : '';
+    const line = foundationProofLine(proof, nameOf(id), question, template);
+    return line ? [{ id, line }] : [];
+  });
+  if (lines.length === 0) return null;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
+      {lines.map((row) => <div key={row.id} style={{ fontSize: 14, color: 'var(--cth-ink-2)', lineHeight: '20px' }}>{row.line}</div>)}
+    </div>
+  );
+}
+
 function FoundationsStrip({ jobs }: { jobs: FoundationsJobRow[] }) {
   const { t } = useTranslation();
   return (
@@ -684,7 +702,7 @@ export function PulseView() {
               </div>
               {recsOpen && <div id="pulse-recs-early">
               {/* Company foundations, under the Early look header while it shows (D3). */}
-              {foundationJobs.length > 0 && <div style={{ padding: '6px 16px 4px' }}><FoundationsStrip jobs={foundationJobs} /></div>}
+              {foundationJobs.length > 0 && <div style={{ padding: '6px 16px 4px' }}><FoundationsStrip jobs={foundationJobs} /><FoundationProofLines members={view.foundations?.members} nameOf={nameOf} /></div>}
               {/* The four things Pulse watches (owner, 2026-10-26: the cards
                   alone read as schedules only), each lit with what it found
                   or saying it waits; the cards below name their rule. */}
@@ -696,7 +714,7 @@ export function PulseView() {
               )}
               </div>}
             </div>
-          ) : foundationJobs.length > 0 && <div style={{ ...card, padding: '12px 16px', marginBottom: 10 }}><FoundationsStrip jobs={foundationJobs} /></div>}
+          ) : foundationJobs.length > 0 && <div style={{ ...card, padding: '12px 16px', marginBottom: 10 }}><FoundationsStrip jobs={foundationJobs} /><FoundationProofLines members={view.foundations?.members} nameOf={nameOf} /></div>}
           {!(noAdvice && (early.length > 0 || !!watch)) && (view.adviceFrom || runCards === 0) && noAdvice && <div style={{ fontSize: 12, color: 'var(--cth-ink-3)', lineHeight: '17px' }}>{view.adviceFrom ? t('pulse.adviceFrom', { day: fmtDay(view.adviceFrom) }) : t('pulse.nothingToChange')}</div>}
           {!noAdvice && (
             <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 16px', marginBottom: recsOpen ? 10 : 0, background: 'linear-gradient(90deg, var(--cth-amber-soft), var(--cth-card) 70%)' }}>

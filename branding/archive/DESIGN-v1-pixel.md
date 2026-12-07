@@ -4,7 +4,7 @@ This is the single design spec for everything that carries the MiaOfficeManager 
 the desktop app (this repo) and the marketing site, miaofficemanager.com
 (`agentvivekkumar/miaofficemanager_website`). It is canonical. It lives in `branding/`
 with every logo, icon, color file and font, so the folder can be handed to anyone,
-with or without the code. The repo-root `DESIGN.md` and the site's `DESIGN.md` only
+with or without the code. `docs/DESIGN.md` and the site's `DESIGN.md` only
 point here.
 
 **How to use it**
@@ -90,7 +90,7 @@ logo, not UI, so it does not recalibrate with the calm palette.
 | File | Where | Use |
 |---|---|---|
 | `logo/mark/struck-m-{light,dark,on-cream,on-ink}.svg` and `png/` 16 to 1024 | `branding/` | The mark on its own |
-| `logo/lockup/dbm-lockup-{horizontal,stacked}-{light,dark}.svg` and `png/` | `branding/` | Mark plus wordmark, text outlined so no font is needed |
+| `logo/lockup/miaofficemanager-lockup-{horizontal,stacked}-{light,dark}.svg` and `png/` | `branding/` | Mark plus wordmark, text outlined so no font is needed |
 | `app-icon/icon.{svg,icns,ico}`, `icon-{128..1024}.png` | `branding/` | App icon per §1.5 |
 | `social/og-card-1200x630.png` | `branding/` | Link previews |
 | `logo.svg` | site `public/assets/` | Mark, transparent ground |

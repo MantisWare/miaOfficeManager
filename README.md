@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./branding/logo/lockup/dbm-lockup-horizontal-dark.svg">
-  <img src="./branding/logo/lockup/dbm-lockup-horizontal-light.svg" alt="MiaOfficeManager" width="420">
+  <source media="(prefers-color-scheme: dark)" srcset="./branding/logo/lockup/miaofficemanager-lockup-horizontal-dark.svg">
+  <img src="./branding/logo/lockup/miaofficemanager-lockup-horizontal-light.svg" alt="MiaOfficeManager" width="420">
 </picture>
 
 ### An AI office for your small business
@@ -314,10 +314,10 @@ follow.
   what you typed in that field.
 - **A case study, only if you send it.** Pulse can build a case study page of your office for
   our website. It goes out only when you press Send, from your own mailbox, after you agree we may
-  publish it and take it down if you ask. See [`TELEMETRY.md`](./TELEMETRY.md#case-studies-you-send-us).
+  publish it and take it down if you ask. See [`TELEMETRY.md`](./docs/TELEMETRY.md#case-studies-you-send-us).
 - **No usage data.** The app sends nothing about how you use it. Failures the developers can fix
   in code (a crash, a team member stuck in a loop) are reported automatically, as fixed fields with
-  no names, messages or files, so they get fixed. See [`TELEMETRY.md`](./TELEMETRY.md).
+  no names, messages or files, so they get fixed. See [`TELEMETRY.md`](./docs/TELEMETRY.md).
 
 ## For developers
 
@@ -352,8 +352,8 @@ If `node-pty` fails to load after an Electron upgrade, run `npm install` again.
 
 - [`docs/FEATURES.md`](./docs/FEATURES.md): every feature, and every change release by release.
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md): diagrams and the module map.
-- [`HIVE.md`](./HIVE.md): how agents coordinate.
-- [`SPEC.md`](./SPEC.md): the original spec. Its terminal and event planes still hold; the pixel canvas and command bar it describes were replaced by the Studio.
+- [`HIVE.md`](./docs/HIVE.md): how agents coordinate.
+- [`SPEC.md`](./docs/SPEC.md): the original spec. Its terminal and event planes still hold; the pixel canvas and command bar it describes were replaced by the Studio.
 - [`branding/DESIGN.md`](./branding/DESIGN.md): the design system, for any new UI.
 
 ### What this build leaves out

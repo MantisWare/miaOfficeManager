@@ -204,7 +204,7 @@ test('the page is the app\'s own draft: the first headline choice and the drafte
   assert.equal(svc.send.length, 3, 'send takes the input, the mailbox and the tick: no words');
   assert.deepEqual(await svc.send(input, 'ceo', true), { ok: true });
   assert.match(page, /<span>Harbor Bakery handled<\/span> <span class="lock"[^>]*>1,284<\/span> <span>emails<\/span>/, 'the first headline choice, in the drafted words');
-  assert.match(page, /A bakery on Don(&#39;|')t Be Mia/);
+  assert.match(page, /A bakery on MiaOfficeManager/);
   assert.match(page, /Sorts the inbox/);
   // Save after Send, from the same screen, prints what went out, never the
   // built in words (ship review, 2026-11-05).
@@ -216,7 +216,7 @@ test('the page is the app\'s own draft: the first headline choice and the drafte
   let plain = '';
   const bare = deps({ makePdf: async (html) => { plain = html; return { ok: true, pdf: Buffer.from('%PDF') }; } });
   assert.equal((await bare.svc.pdf(input)).ok, true);
-  assert.match(plain, /Don(&#39;|')t Be Mia/);
+  assert.match(plain, /MiaOfficeManager/);
 });
 
 test('Save writes the PDF as .pdf and never replaces a file beside it with the page (ship review)', () => {

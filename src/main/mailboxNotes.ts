@@ -46,7 +46,7 @@ export function mailboxAddedNote(address: string, qs: OpenQuestion[]): { subject
     subject: `A mailbox was added: ${address}`,
     body: `The owner connected ${address} in Settings. No team member can read it yet: only the owner gives a mailbox to someone, on their Access tab, Email. `
       + 'If a question below waited on email, answer it naming who should read this mailbox (someone whose job fits; a member holds one mailbox, so prefer one with none, or say which address this replaces), '
-      + 'with the button [<name>, Access, Email](dbm:member/<their id>/access/email), and keep the question open. You never give access yourself.\n'
+      + 'with the button [<name>, Access, Email](mia:member/<their id>/access/email), and keep the question open. You never give access yourself.\n'
       + questionLines(qs)
   };
 }

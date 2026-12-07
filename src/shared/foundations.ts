@@ -662,6 +662,23 @@ export interface FoundationsMember {
   proof?: { without: number; with: number; question: FoundationId };
 }
 
+/** One proof line for Early look and Recommendations, or null when there is no proof. */
+export function foundationProofLine(
+  proof: { without: number; with: number } | null | undefined,
+  name: string,
+  question: string,
+  template: string
+): string | null {
+  if (!proof) return null;
+  const without = String(Math.round(proof.without * 100));
+  const withShare = String(Math.round(proof.with * 100));
+  return template
+    .replace('{{question}}', question)
+    .replace('{{name}}', name)
+    .replace('{{without}}', without)
+    .replace('{{with}}', withShare);
+}
+
 export interface FoundationsPulse {
   jobs: FoundationsJobRow[];
   members: Record<string, FoundationsMember>;

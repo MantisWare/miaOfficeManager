@@ -12,7 +12,7 @@ const path = require('node:path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('TELEMETRY.md and the README disclose the case study send and the logo read', () => {
-  const tel = read('TELEMETRY.md');
+  const tel = read('docs/TELEMETRY.md');
   assert.match(tel, /## Case studies you send us/);
   assert.match(tel, /Nothing leaves unless you press Send/);
   assert.match(tel, /hello@miaofficemanager\.com/);

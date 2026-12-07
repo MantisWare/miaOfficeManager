@@ -23,7 +23,7 @@ const shipped = fs.readFileSync(path.resolve(__dirname, '../docs/model-catalog.j
 const tmpDirs = [];
 test.after(() => { for (const d of tmpDirs) fs.rmSync(d, { recursive: true, force: true }); });
 const tmpCache = () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'dbm-catalog-'));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mia-catalog-'));
   tmpDirs.push(d);
   return path.join(d, 'catalog.json');
 };

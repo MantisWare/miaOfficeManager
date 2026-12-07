@@ -10,8 +10,8 @@ import { OfficeBreakChip } from '@/components/OfficeBreakNotice';
 import { pillState, useNeedsYou, useNeedsYouCount } from './useNeedsYou';
 import { NEEDS_YOU_PILL_ID, pillHidden } from './rightColumn';
 import { useResolvedGodName } from '@/hooks/useResolvedGodName';
-import lockupLight from '@brandkit/logo/lockup/dbm-lockup-horizontal-light.svg?url';
-import lockupDark from '@brandkit/logo/lockup/dbm-lockup-horizontal-dark.svg?url';
+import lockupLight from '@brandkit/logo/lockup/miaofficemanager-lockup-horizontal-light.svg?url';
+import lockupDark from '@brandkit/logo/lockup/miaofficemanager-lockup-horizontal-dark.svg?url';
 import { BusinessMenu } from './BusinessMenu';
 
 /**

@@ -229,7 +229,7 @@ test("the subtitle and the closing must name MiaOfficeManager; every built in he
   assert.equal(d.subtitle, undefined, 'a generic AI team is refused');
   assert.equal(d.why, undefined);
   assert.ok(cs.missingParts(d, f).includes('subtitle'));
-  assert.equal(cs.parseDraft(JSON.stringify({ subtitle: 'Runs on Don\u2019t Be Mia' }), f).subtitle, 'Runs on Don\u2019t Be Mia', 'a curly apostrophe counts');
+  assert.equal(cs.parseDraft(JSON.stringify({ subtitle: 'Runs on MiaOfficeManager\u2019s office' }), f).subtitle, 'Runs on MiaOfficeManager\u2019s office', 'a curly apostrophe counts');
   for (const k of cs.HEADLINE_FIGURES) {
     const h = cs.builtInHeadline(f, k);
     assert.equal(cs.hasNumber(h.before + ' ' + h.after), false, k);

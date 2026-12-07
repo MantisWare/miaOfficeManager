@@ -496,6 +496,19 @@ test('the foundation card: evidence first, a labeled box with its hint as descri
   assert.match(read('src/renderer/src/components/pulse/PulseView.tsx'), /docs\.find\(isFoundationsDoc\)[\s\S]{0,200}window\.cth\.kgOpen\(doc\.id\)/);
 });
 
+test('foundation proof line renders from a proof and is absent without one', () => {
+  // Value: protects=Early look and Recommendations name a missing foundation's proof; fails_when=a proof renders nothing, or a member without proof renders a line; why_new=owner surfaces; seam=none
+  const template = 'Answer {{question}}: {{name}}\'s posts are kept as is {{without}}% without it, {{with}}% with';
+  assert.equal(F.foundationProofLine({ without: 0.4, with: 0.81 }, 'Pete', 'Hours', template), 'Answer Hours: Pete\'s posts are kept as is 40% without it, 81% with');
+  assert.equal(F.foundationProofLine(undefined, 'Pete', 'Hours', template), null);
+  const v = read('src/renderer/src/components/pulse/PulseView.tsx');
+  const early = v.indexOf("padding: '6px 16px 4px'");
+  const recs = v.indexOf('marginBottom: 10 }}><FoundationsStrip');
+  assert.ok(early >= 0 && v.slice(early, early + 280).includes('<FoundationProofLines'), 'Early look calls it');
+  assert.ok(recs >= 0 && v.slice(recs, recs + 280).includes('<FoundationProofLines'), 'Recommendations calls it');
+  assert.match(v, /foundationProofLine\(proof, nameOf\(id\), question, template\)/);
+});
+
 test('Pulse: the strip in Recommendations, the count under the role, the detail box', () => {
   const v = read('src/renderer/src/components/pulse/PulseView.tsx');
   assert.match(v, /foundationJobs\.length > 0 && <div style=\{\{ padding: '6px 16px 4px' \}\}><FoundationsStrip/, 'under the Early look header (D3)');

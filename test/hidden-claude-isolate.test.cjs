@@ -67,7 +67,7 @@ test('an isolated check answers from its own folder and leaves nothing behind', 
   assert.deepEqual(r, { ok: true, text: 'FITS' });
   const seen = JSON.parse(fs.readFileSync(report, 'utf8'));
   assert.notEqual(seen.cfg, realCfg);
-  assert.ok(path.basename(seen.cfg).startsWith('dbm-check-'));
+  assert.ok(path.basename(seen.cfg).startsWith('mia-check-'));
   assert.equal(seen.secure, '', 'the sign in stays the default ~/.claude one');
   assert.equal(seen.market, '1');
   // Claude in Chrome off (2026-11-04): a fresh settings folder made Claude Code

@@ -31,7 +31,7 @@ const { windowsSection } = require('./release-assets.cjs');
 
 const root = path.join(__dirname, '..');
 const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
-const releaseMd = fs.readFileSync(path.join(root, 'RELEASE.md'), 'utf8');
+const releaseMd = fs.readFileSync(path.join(root, 'docs/RELEASE.md'), 'utf8');
 
 const problems = [];
 

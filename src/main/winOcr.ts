@@ -32,7 +32,7 @@ export interface OcrLine {
 
 /**
  * Prints JSON: { pages: OcrLine[][], truncated: boolean }, or { error: string }.
- * Reads DBM_OCR_KIND (image | pdf), DBM_OCR_PATH and DBM_OCR_MAX.
+ * Reads MIA_OCR_KIND (image | pdf), MIA_OCR_PATH and MIA_OCR_MAX.
  */
 const SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -88,9 +88,9 @@ try {
     return ,$lines
   }
 
-  $kind = $env:DBM_OCR_KIND
-  $max = [int]$env:DBM_OCR_MAX
-  $file = Wait-Op ([Windows.Storage.StorageFile]::GetFileFromPathAsync($env:DBM_OCR_PATH)) ([Windows.Storage.StorageFile])
+  $kind = $env:MIA_OCR_KIND
+  $max = [int]$env:MIA_OCR_MAX
+  $file = Wait-Op ([Windows.Storage.StorageFile]::GetFileFromPathAsync($env:MIA_OCR_PATH)) ([Windows.Storage.StorageFile])
   $pages = New-Object System.Collections.ArrayList
   $truncated = $false
   if ($kind -eq 'image') {
@@ -162,7 +162,7 @@ export function winOcr(path: string, kind: 'image' | 'pdf', maxPages = MAX_OCR_P
       powershellPath(),
       ['-NoProfile', '-NonInteractive', '-EncodedCommand', ENCODED_SCRIPT],
       {
-        env: { ...process.env, DBM_OCR_KIND: kind, DBM_OCR_PATH: path, DBM_OCR_MAX: String(maxPages) },
+        env: { ...process.env, MIA_OCR_KIND: kind, MIA_OCR_PATH: path, MIA_OCR_MAX: String(maxPages) },
         timeout: OCR_TIMEOUT_MS,
         maxBuffer: 64 * 1024 * 1024,
         windowsHide: true

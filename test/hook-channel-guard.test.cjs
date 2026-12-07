@@ -26,7 +26,7 @@ test('the Windows pipe name is random per launch, never derived from the hive fo
   try {
     const a = new HiveManager(() => home).sockPath();
     const b = new HiveManager(() => home).sockPath();
-    assert.match(a, /^\\\\\.\\pipe\\dbm-hooks-[0-9a-f]{32}$/);
+    assert.match(a, /^\\\\\.\\pipe\\mia-hooks-[0-9a-f]{32}$/);
     assert.notEqual(a, b, 'same hive folder, different launch, different name');
   } finally {
     Object.defineProperty(process, 'platform', real);

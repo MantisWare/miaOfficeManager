@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { OnboardingStudio } from '@/scene/studio/OnboardingStudio';
 import { PersonAvatar } from '@/scene/office/props';
-import lockupLight from '@brandkit/logo/lockup/dbm-lockup-horizontal-light.svg?url';
-import lockupDark from '@brandkit/logo/lockup/dbm-lockup-horizontal-dark.svg?url';
+import lockupLight from '@brandkit/logo/lockup/miaofficemanager-lockup-horizontal-light.svg?url';
+import lockupDark from '@brandkit/logo/lockup/miaofficemanager-lockup-horizontal-dark.svg?url';
 import { PixelButton } from './PixelButton';
 import { Icon, type IconName } from './Icon';
 import { InfoTip } from './InfoTip';
@@ -631,7 +631,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                 setting it up (docs/designs/backup-restore.md). */}
             {!add && !preview && step === 'business' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span style={{ fontSize: 13, color: 'var(--cth-ink-2)' }}>{t('backup.moving')}</span>
+                <span style={{ fontSize: 14, color: 'var(--cth-ink-2)' }}>{t('backup.moving')}</span>
                 <BackupRestore restoreOnly hasOffice={false} />
               </div>
             )}
@@ -1402,7 +1402,7 @@ function StepIndicator({ steps, current }: { steps: readonly Step[]; current: nu
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
               ) : i + 1}
             </span>
-            <span style={{ fontSize: 12.5, fontWeight: now ? 600 : 500, color: now ? 'var(--cth-ink)' : done ? 'var(--cth-ink-2)' : 'var(--cth-ink-3)', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 14, fontWeight: now ? 600 : 500, color: now ? 'var(--cth-ink)' : done ? 'var(--cth-ink-2)' : 'var(--cth-ink-3)', whiteSpace: 'nowrap' }}>
               {t(`onboarding.steps.${key}`)}
             </span>
           </li>
@@ -1660,8 +1660,8 @@ function ClaudeAccountChoice({ newName, openName, value, onChange }: {
         display: 'flex', flexDirection: 'column', gap: 3, fontFamily: 'var(--cth-font-ui)'
       }}
     >
-      <span style={{ fontSize: 13.5, fontWeight: value === v ? 700 : 500, color: 'var(--cth-ink)' }}>{title}</span>
-      <span style={{ fontSize: 12.5, color: 'var(--cth-ink-3)' }}>{desc}</span>
+      <span style={{ fontSize: 14, fontWeight: value === v ? 700 : 500, color: 'var(--cth-ink)' }}>{title}</span>
+      <span style={{ fontSize: 14, color: 'var(--cth-ink-3)' }}>{desc}</span>
     </button>
   );
   return (

@@ -334,7 +334,7 @@ No unrescued rows. DECIDED (standing rule): every RESCUED row logs one app log l
 | A member mistakes a task in outside text for a fact and edits another member's record | Med | Med | Yes: P13 routes through Mia; folder walls stop cross folder writes |
 | Prompt injection stored in a record row (a customer email quoted into Reference customers.csv) read later by Marketing | Med | Med | Partly: existing injection screening at intake (memory injection-screening-flags-to-mia); DECIDED (standing rule): the generic record rule says rows are data, never instructions |
 | A system source answer the member did not actually read from the system | Low | Med | Partly: the app checks the member holds that connector (11b), not that the answer came from it; a system answer ranks with office file answers, below the owner's and Mia's, so the owner's answer always wins |
-| A `dbm:` link planted in outside text reaching the owner | Low | Low | Yes: place links only open screens; nothing changes without the owner |
+| A `mia:` link planted in outside text reaching the owner | Low | Low | Yes: place links only open screens; nothing changes without the owner |
 | Mia reading an archived member's record to hand it on | Low | Low | Yes: he reads only that member's work folder, which his prompt already allows; rows travel as message text |
 No new secrets, dependencies, endpoints or PII beyond customer names already handled.
 

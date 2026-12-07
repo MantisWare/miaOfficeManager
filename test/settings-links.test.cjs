@@ -21,47 +21,49 @@ const read = (p) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
 
 test('Mia\'s No fit card links: a member\'s job and Add agent with a card', () => {
   // Value: protects=the card links the owner chose (CEO review D6, eng E3); fails_when=a form stops parsing, round tripping, or drops out of Mia's link rule; why_new=new forms 2026-11-07; seam=none; no_claim=the renderer opening the screen
-  assert.deepEqual(parsePlace('dbm:member/oscar/job'), { kind: 'member', agentId: 'oscar', card: 'job' });
-  assert.deepEqual(parsePlace('dbm:hire'), { kind: 'hire' });
-  assert.deepEqual(parsePlace('dbm:hire/oscar'), { kind: 'hire', card: 'oscar' });
-  for (const bad of ['dbm:hire/Oscar', 'dbm:hire/../x', 'dbm:hire/oscar/now', 'dbm:member/oscar/jobs', 'dbm:member/../x/job'])
+  assert.deepEqual(parsePlace('mia:member/oscar/job'), { kind: 'member', agentId: 'oscar', card: 'job' });
+  assert.deepEqual(parsePlace('mia:hire'), { kind: 'hire' });
+  assert.deepEqual(parsePlace('mia:hire/oscar'), { kind: 'hire', card: 'oscar' });
+  for (const bad of ['mia:hire/Oscar', 'mia:hire/../x', 'mia:hire/oscar/now', 'mia:member/oscar/jobs', 'mia:member/../x/job'])
     assert.equal(parsePlace(bad), null, bad);
-  for (const href of ['dbm:member/oscar/job', 'dbm:hire', 'dbm:hire/dwight'])
+  for (const href of ['mia:member/oscar/job', 'mia:hire', 'mia:hire/dwight'])
     assert.equal(placeHref(parsePlace(href)), href, 'round trip');
   const rule = placeLinkRule();
-  assert.match(rule, /dbm:member\/<their id>\/job/);
-  assert.match(rule, /dbm:hire\/<card>/);
+  assert.match(rule, /mia:member\/<their id>\/job/);
+  assert.match(rule, /mia:hire\/<card>/);
 });
 
-test('a dbm: link names only our own places; anything else is words', () => {
+test('a mia: link names only our own places; anything else is words', () => {
   // Value: protects=only real, visible places become buttons; fails_when=an unknown or hidden place parses or a member id carries a path; why_new=new link scheme; seam=none; no_claim=none beyond protects
-  assert.deepEqual(parsePlace('dbm:settings/connections/mailboxes'), { kind: 'settings', section: 'Connections', group: 'mailboxes' });
-  assert.deepEqual(parsePlace('dbm:settings/connections/mailboxes/add'), { kind: 'settings', section: 'Connections', group: 'mailboxes', add: true });
-  assert.deepEqual(parsePlace('DBM:settings/agents'), { kind: 'settings', section: 'Agents' });
-  assert.deepEqual(parsePlace('dbm:member/nick/access/email'), { kind: 'member', agentId: 'nick', card: 'email' });
+  assert.deepEqual(parsePlace('mia:settings/connections/mailboxes'), { kind: 'settings', section: 'Connections', group: 'mailboxes' });
+  assert.deepEqual(parsePlace('mia:settings/connections/mailboxes/add'), { kind: 'settings', section: 'Connections', group: 'mailboxes', add: true });
+  assert.deepEqual(parsePlace('MIA:settings/agents'), { kind: 'settings', section: 'Agents' });
+  assert.deepEqual(parsePlace('dbm:settings/agents'), { kind: 'settings', section: 'Agents' }, 'links saved before the rename still open');
+  assert.deepEqual(parsePlace('mia:member/nick/access/email'), { kind: 'member', agentId: 'nick', card: 'email' });
   // The Access tab alone and each of its sections (owner, 2026-12-01: "her Access tab" for a connector opened Settings).
-  assert.deepEqual(parsePlace('dbm:member/pam/access'), { kind: 'member', agentId: 'pam', card: 'access' });
+  assert.deepEqual(parsePlace('mia:member/pam/access'), { kind: 'member', agentId: 'pam', card: 'access' });
   for (const section of ['connectors', 'integrations', 'schedules'])
-    assert.deepEqual(parsePlace(`dbm:member/pam/access/${section}`), { kind: 'member', agentId: 'pam', card: section }, section);
-  for (const bad of ['dbm:settings/voice', 'dbm:settings/skills', 'dbm:settings/connections/slack', 'dbm:settings/agents/mailboxes', 'dbm:settings/connections/claude-connectors/add',
-    'dbm:settings/nope', 'dbm:member/../x/access/email', 'dbm:member/nick/access/billing', 'dbm:member/nick/access/connectors/x', 'dbm:elsewhere', 'https://example.com', '', null])
+    assert.deepEqual(parsePlace(`mia:member/pam/access/${section}`), { kind: 'member', agentId: 'pam', card: section }, section);
+  for (const bad of ['mia:settings/voice', 'mia:settings/skills', 'mia:settings/connections/slack', 'mia:settings/agents/mailboxes', 'mia:settings/connections/claude-connectors/add',
+    'mia:settings/nope', 'mia:member/../x/access/email', 'mia:member/nick/access/billing', 'mia:member/nick/access/connectors/x', 'mia:elsewhere', 'https://example.com', '', null])
     assert.equal(parsePlace(bad), null, String(bad));
-  for (const href of ['dbm:settings/research-privacy', 'dbm:settings/connections/claude-connectors', 'dbm:settings/connections/mailboxes/add', 'dbm:member/oscar/access/email', 'dbm:member/oscar/access', 'dbm:member/oscar/access/connectors'])
+  for (const href of ['mia:settings/research-privacy', 'mia:settings/connections/claude-connectors', 'mia:settings/connections/mailboxes/add', 'mia:member/oscar/access/email', 'mia:member/oscar/access', 'mia:member/oscar/access/connectors'])
     assert.equal(placeHref(parsePlace(href)), href, 'round trip');
   assert.ok(!Object.values(PLACE_SECTIONS).includes('Voice'), 'there is no Voice section');
   assert.ok(!Object.values(PLACE_SECTIONS).includes('Skills'), 'Skills is hidden in this build');
 });
 
-test('the link filter lets dbm: through and still drops every other unsafe scheme', () => {
+test('the link filter lets mia: through and still drops every other unsafe scheme', () => {
   // Value: protects=the one new scheme does not open the door to others; fails_when=the default rules are bypassed; why_new=MarkdownPreview had only the default; seam=none; no_claim=none beyond protects
-  assert.equal(placeUrlTransform('dbm:settings/agents'), 'dbm:settings/agents');
+  assert.equal(placeUrlTransform('mia:settings/agents'), 'mia:settings/agents');
+  assert.equal(placeUrlTransform('dbm:settings/agents'), 'dbm:settings/agents', 'an old place link is not stripped');
   assert.equal(placeUrlTransform('https://example.com/a'), 'https://example.com/a');
   assert.equal(placeUrlTransform('mailto:a@b.co'), 'mailto:a@b.co');
   for (const bad of ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', 'vbscript:x'])
     assert.equal(placeUrlTransform(bad), '', bad);
   const md = read('src/renderer/src/markdown/MarkdownPreview.tsx');
   assert.match(md, /urlTransform=\{placeUrlTransform\}/, 'used for documents and agent text alike');
-  // The dbm: check comes before the web and named link branches.
+  // The mia: check comes before the web and named link branches.
   const a = md.slice(md.indexOf('a: ({ href, children, node }) => {'));
   assert.ok(a.indexOf('parsePlace(h)') < a.indexOf('isExternal(h)'));
 });
@@ -69,11 +71,11 @@ test('the link filter lets dbm: through and still drops every other unsafe schem
 test('the words Settings, <our section>[, <group>] become the same link; other apps\' paths stay words', async () => {
   // Value: protects=old replies and app cards get buttons without misfiring on HubSpot or hidden sections; fails_when=the guard, longest match or stop rule regresses; why_new=new spotter; seam=none; no_claim=none beyond protects
   const spot = (t) => spotPlaces(t).map((f) => [t.slice(f.start, f.end), placeHref(f.place)]);
-  assert.deepEqual(spot('Open Settings, Connections, Mailboxes and choose Fix.'), [['Settings, Connections, Mailboxes', 'dbm:settings/connections/mailboxes']]);
-  assert.deepEqual(spot('turn it on in Settings, Connections, Claude connectors, and give it'), [['Settings, Connections, Claude connectors', 'dbm:settings/connections/claude-connectors']]);
-  assert.deepEqual(spot('go to Settings > Agents to change it'), [['Settings > Agents', 'dbm:settings/agents']]);
-  assert.deepEqual(spot('Settings → Research & privacy'), [['Settings → Research & privacy', 'dbm:settings/research-privacy']]);
-  assert.deepEqual(spot('Settings, Connections, Slack'), [['Settings, Connections', 'dbm:settings/connections']], 'stops at the first word not in the table');
+  assert.deepEqual(spot('Open Settings, Connections, Mailboxes and choose Fix.'), [['Settings, Connections, Mailboxes', 'mia:settings/connections/mailboxes']]);
+  assert.deepEqual(spot('turn it on in Settings, Connections, Claude connectors, and give it'), [['Settings, Connections, Claude connectors', 'mia:settings/connections/claude-connectors']]);
+  assert.deepEqual(spot('go to Settings > Agents to change it'), [['Settings > Agents', 'mia:settings/agents']]);
+  assert.deepEqual(spot('Settings → Research & privacy'), [['Settings → Research & privacy', 'mia:settings/research-privacy']]);
+  assert.deepEqual(spot('Settings, Connections, Slack'), [['Settings, Connections', 'mia:settings/connections']], 'stops at the first word not in the table');
   for (const words of ['HubSpot → Settings → Integrations → Private Apps', 'Gmail > Settings > General', 'Settings → Voice', 'Settings, Connectionsss', 'the settings, connections'])
     assert.deepEqual(spot(words), [], words);
 
@@ -84,7 +86,7 @@ test('the words Settings, <our section>[, <group>] become the same link; other a
   const links = [];
   const walk = (n) => { if (n.type === 'link') links.push([n.url, n.children.map((c) => c.value).join('')]); (n.children ?? []).forEach(walk); };
   walk(tree);
-  assert.deepEqual(links, [['dbm:settings/connections/mailboxes', 'Settings, Connections, Mailboxes'], ['https://x.example', 'Settings, Agents']], 'code and existing links untouched');
+  assert.deepEqual(links, [['mia:settings/connections/mailboxes', 'Settings, Connections, Mailboxes'], ['https://x.example', 'Settings, Agents']], 'code and existing links untouched');
 });
 
 test('Mia hears about a new mailbox and a new reader, once each, after the reader can work', () => {
@@ -103,7 +105,7 @@ test('Mia hears about a new mailbox and a new reader, once each, after the reade
   assert.equal(told.length, 1);
   assert.match(told[0].s, /A mailbox was added: office@example\.com/);
   assert.match(told[0].b, /id q1: check my emails/);
-  assert.match(told[0].b, /dbm:member\/<their id>\/access\/email/);
+  assert.match(told[0].b, /mia:member\/<their id>\/access\/email/);
 
   notes.granted('oscar', 'office@example.com'); // not running: at once
   assert.equal(told.length, 2);
@@ -187,7 +189,7 @@ test('the roster names mailboxes nobody reads yet', () => {
 test('Mia\'s rules: links for places, a query with Connect your email, follow ups, silence', () => {
   // Value: protects=the behavior change the owner approved reaches Mia; fails_when=the rule text drifts or the template is not filled in; why_new=behavior change; seam=none; no_claim=model compliance (hand check)
   const rule = placeLinkRule();
-  assert.match(rule, /\[Settings, Connections, Mailboxes\]\(dbm:settings\/connections\/mailboxes\)/);
+  assert.match(rule, /\[Settings, Connections, Mailboxes\]\(mia:settings\/connections\/mailboxes\)/);
   assert.match(rule, /Mailboxes \(mailboxes\)/);
   assert.ok(!/Voice/.test(rule));
   assert.ok(!/Skills/.test(rule));
@@ -195,11 +197,11 @@ test('Mia\'s rules: links for places, a query with Connect your email, follow up
   assert.equal((hive.match(/' \+ PLACE_LINK_RULE \+ '/g) ?? []).length, 2, 'Ask me and the dock rules both carry it');
   assert.doesNotMatch(hive, /\$\{PLACE_LINK_RULE\}/, 'never left as literal text in a quoted string');
   assert.match(hive, /needs email and no team member can read email \(no mailbox on the roster\)/);
-  assert.match(hive, /answer with "act": "query" saying so plainly and end with \[Connect your email\]\(dbm:settings\/connections\/mailboxes\/add\)/);
+  assert.match(hive, /answer with "act": "query" saying so plainly and end with \[Connect your email\]\(mia:settings\/connections\/mailboxes\/add\)/);
   assert.match(hive, /say nothing when none waited on email/);
   const main = read('src/main/index.ts');
-  assert.match(main, /Open \[Settings, Connections, Mailboxes\]\(dbm:settings\/connections\/mailboxes\) and choose Fix/);
-  assert.match(main, /\[Settings, Connections, Claude connectors\]\(dbm:settings\/connections\/claude-connectors\)/);
+  assert.match(main, /Open \[Settings, Connections, Mailboxes\]\(mia:settings\/connections\/mailboxes\) and choose Fix/);
+  assert.match(main, /\[Settings, Connections, Claude connectors\]\(mia:settings\/connections\/claude-connectors\)/);
 });
 
 test('wiring: notes on new mailboxes and new readers, delivery on session start, private file reset and copied', () => {
@@ -235,7 +237,7 @@ test('wiring: a button opens Settings at the group or a member\'s Access tab at 
   assert.match(caps, /const ref = \{ email: emailRef, connectors: connectorsRef, integrations: integrationsRef, schedules: schedulesRef \}\[scrollToSection\];/, 'and comes into view');
   for (const g of ['email', 'connectors', 'integrations', 'schedules']) assert.match(caps, new RegExp(`<div ref=\\{${g}Ref\\} data-${g}-group`), g);
   assert.match(read('src/renderer/src/markdown/PlaceChip.tsx'), /useStore\.getState\(\)\.openAgentAccess\(place\.agentId, place\.card === 'access' \? undefined : place\.card\)/);
-  assert.match(placeLinkRule(), /A member's Access tab is dbm:member\/<their id>\/access, and one section of it dbm:member\/<their id>\/access\/<section>, the sections email, connectors, integrations, schedules/, 'Mia is told every Access tab link');
+  assert.match(placeLinkRule(), /A member's Access tab is mia:member\/<their id>\/access, and one section of it mia:member\/<their id>\/access\/<section>, the sections email, connectors, integrations, schedules/, 'Mia is told every Access tab link');
   assert.match(placeLinkRule(), /a connector not yet connected to Claude is connected first in Settings, Connections, Claude connectors, so link that too/, 'and still links Settings when the connector is not connected yet');
   assert.match(read('src/renderer/src/components/FileChip.tsx'), /fileChip=\{paths\.length \? fileChip : undefined\} placeLinks folderTeam=\{team\} \/>/, 'agent text spots words; documents do not');
   for (const loc of ['en']) assert.ok(JSON.parse(read(`src/renderer/src/i18n/locales/${loc}.json`)).markdown.openPlace.includes('{{place}}'), loc);

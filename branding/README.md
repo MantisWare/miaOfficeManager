@@ -24,7 +24,7 @@ source of truth. The brand guide is the summary.
 | [`app-icon/`](./app-icon/) | App icon: `icon.svg`, PNG 128 to 1024, macOS `icon.icns`, Windows `icon.ico` | App stores, installers, press |
 | [`web/`](./web/) | `favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png` | Websites |
 | [`social/`](./social/) | `og-card-1200x630.png` link preview | Link sharing, social posts |
-| [`colors/`](./colors/) | `colors.css` (light and dark `--dbm-*` tokens), `colors.json`, `miaofficemanager.ase` (Adobe swatches), `palette.png` | Design tools and code |
+| [`colors/`](./colors/) | `colors.css` (light and dark `--mia-*` tokens), `colors.json`, `miaofficemanager.ase` (Adobe swatches), `palette.png` | Design tools and code |
 | [`fonts/`](./fonts/) | Sora and IBM Plex Mono (the brand type), JetBrains Mono (the app terminal), each with its `OFL.txt`. The v1 pixel fonts are retired and removed | Installing the brand type |
 | [`reference/studio/`](./reference/studio/) | The approved v2 screens of the app, 1440 × 900 | Building the app and the website |
 | [`source/build.py`](./source/build.py) | Regenerates every asset above | Changing the brand |

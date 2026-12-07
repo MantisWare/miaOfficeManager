@@ -101,7 +101,7 @@ export class LocalGit {
   private scratchDir(): string {
     const p = this.deps.privateDir() ?? this.deps.home();
     if (p) return p;
-    this.tempScratch ??= mkdtempSync(join(tmpdir(), 'dbm-git-'));
+    this.tempScratch ??= mkdtempSync(join(tmpdir(), 'mia-git-'));
     return this.tempScratch;
   }
 

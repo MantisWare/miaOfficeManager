@@ -2686,6 +2686,7 @@
       "without": "Without {{what}}",
       "with": "With it",
       "proofLine": "Work kept as is, before and after the answer.",
+      "proofAnswer": "Answer {{question}}: {{name}}'s posts are kept as is {{without}}% without it, {{with}}% with",
       "openQuestion": "Open the {{what}} question"
     },
     "organized": {

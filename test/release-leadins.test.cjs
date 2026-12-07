@@ -36,5 +36,5 @@ test('a later section never counts, and notes with no list fail', () => {
 });
 
 test('RELEASE.md passes', () => {
-  assert.deepEqual(leadInProblems(fs.readFileSync(path.join(__dirname, '..', 'RELEASE.md'), 'utf8')), []);
+  assert.deepEqual(leadInProblems(fs.readFileSync(path.join(__dirname, '..', 'docs/RELEASE.md'), 'utf8')), []);
 });

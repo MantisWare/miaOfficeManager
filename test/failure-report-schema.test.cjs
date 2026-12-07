@@ -74,15 +74,15 @@ test('only the app\'s own frames survive, with no home folder, on every OS', () 
   // Value: protects=no user name or path reaches a public issue; fails_when=the bundle prefix check loosens; why_new=no scrubber existed; seam=none; no_claim=real crash stacks (fixtures stand in)
   const mac = [
     'TypeError: boom at /Users/jane.smith/secret',
-    '    at Hive.routeOnce (/Applications/Don\'t Be Mia.app/Contents/Resources/app.asar/out/main/index.js:3644:11)',
-    '    at Timeout._onTimeout (/Applications/Don\'t Be Mia.app/Contents/Resources/app.asar/out/main/index.js:3641:30)',
+    '    at Hive.routeOnce (/Applications/MiaOfficeManager.app/Contents/Resources/app.asar/out/main/index.js:3644:11)',
+    '    at Timeout._onTimeout (/Applications/MiaOfficeManager.app/Contents/Resources/app.asar/out/main/index.js:3641:30)',
     '    at listOnTimeout (node:internal/timers:573:17)',
     '    at /Users/jane.smith/HarnessAgents/node_modules/x/y.js:1:1'
   ].join('\n');
   assert.deepEqual(S.scrubFrames(mac), ['out/main/index.js:Hive.routeOnce:3644', 'out/main/index.js:Timeout._onTimeout:3641']);
-  const win = '    at async Hive.drain (C:\\Users\\Jane Smith\\AppData\\Local\\Programs\\dbm\\resources\\app.asar\\out\\main\\index.js:12:3)';
+  const win = '    at async Hive.drain (C:\\Users\\Jane Smith\\AppData\\Local\\Programs\\MiaOfficeManager\\resources\\app.asar\\out\\main\\index.js:12:3)';
   assert.deepEqual(S.scrubFrames(win), ['out/main/index.js:Hive.drain:12']);
-  const linux = '    at file:///opt/dbm/resources/app.asar/out/preload/index.js:40:2';
+  const linux = '    at file:///opt/MiaOfficeManager/resources/app.asar/out/preload/index.js:40:2';
   assert.deepEqual(S.scrubFrames(linux), ['out/preload/index.js:-:40']);
   const renderer = '    at Ve (file:///Applications/X.app/Contents/Resources/app.asar/out/renderer/assets/index-B1x_9aZq.js:88:1201)';
   assert.deepEqual(S.scrubFrames(renderer), ['out/renderer/assets/index.js:-:88']);

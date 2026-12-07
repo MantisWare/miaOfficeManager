@@ -81,7 +81,7 @@ function runHiddenCodex(prompt: string, opts: HiddenModelOptions): Promise<Hidde
     try {
       // The workspace is empty. The output is outside it and unique per call;
       // neither company files nor a neighbouring check's answer are visible.
-      root = mkdtempSync(join(tmpdir(), 'dbm-model-'));
+      root = mkdtempSync(join(tmpdir(), 'mia-model-'));
       cwd = join(root, 'workspace');
       answer = join(root, 'answer.txt');
       mkdirSync(cwd);

@@ -51,7 +51,7 @@ if (!fs.existsSync(CHROME)) {
   process.exit(1);
 }
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dbm-shoot-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mia-shoot-'));
 const page = path.join(dir, 'reference.html');
 await buildLab(page, { entry: 'reference.tsx', title: 'Reference screens' });
 

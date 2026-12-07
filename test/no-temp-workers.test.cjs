@@ -57,9 +57,9 @@ test('instead, a job no one fits goes to the ASK ME board with suggestions', asy
     assert.ok(p.includes(option), `offers: ${option}`);
   }
   assert.ok(!p.includes('this once'), 'Mia never offers to do the work himself');
-  // A link for each role it can suggest (eng review E3): dbm:hire/<card>.
+  // A link for each role it can suggest (eng review E3): mia:hire/<card>.
   for (const [who, { role }] of Object.entries(OFFICE_ROLES)) {
-    assert.ok(p.includes(`${role} (dbm:hire/${who})`), `${role} links its card ${who}`);
+    assert.ok(p.includes(`${role} (mia:hire/${who})`), `${role} links its card ${who}`);
   }
   assert.match(p, /Small jobs .* are not this/);
 });

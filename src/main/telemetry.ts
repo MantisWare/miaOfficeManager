@@ -106,7 +106,7 @@ interface SessionAccum {
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024; // OTLP batches are small; cap unauth peers.
 /** The header an agent's exporter sends its token in (OTEL_EXPORTER_OTLP_HEADERS). */
-export const TELEMETRY_TOKEN_HEADER = 'x-dbm-telemetry-token';
+export const TELEMETRY_TOKEN_HEADER = 'x-mia-telemetry-token';
 const SPAN_RING_CAP = 200; // rich spans retained per agent for the waterfall.
 
 export interface TelemetryCollectorOptions {

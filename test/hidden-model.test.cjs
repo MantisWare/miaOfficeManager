@@ -109,7 +109,7 @@ test('Codex without an owner model uses the CLI default and concurrent checks ne
 
 test('failed, empty and missing answers return unavailable results and remove files', async () => {
   for (const mode of ['fail', 'empty', 'missing', 'oversized']) {
-    const result = await HM.runHiddenModel('answer that must not count', { ...base, env: { DBM_FAKE_MODE: mode } });
+    const result = await HM.runHiddenModel('answer that must not count', { ...base, env: { MIA_FAKE_MODE: mode } });
     assert.equal(result.ok, false, mode);
     assert.ok(!fs.existsSync(path.dirname(calls.at(-1).opts.cwd)), mode);
   }
@@ -129,7 +129,7 @@ test('a failed workspace creation removes the already-created temporary root', a
 test('timeout and cancel kill the fake CLI and remove its temporary directory', async () => {
   for (const cancelled of [false, true]) {
     const stop = new AbortController();
-    const pending = HM.runHiddenModel('text', { ...base, env: { DBM_FAKE_MODE: 'hang' }, timeoutMs: cancelled ? 5000 : 100, signal: stop.signal });
+    const pending = HM.runHiddenModel('text', { ...base, env: { MIA_FAKE_MODE: 'hang' }, timeoutMs: cancelled ? 5000 : 100, signal: stop.signal });
     const call = calls.at(-1);
     if (cancelled) stop.abort();
     assert.equal((await pending).error, cancelled ? 'cancelled' : 'hidden session timed out');

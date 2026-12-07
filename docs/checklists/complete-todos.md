@@ -1,6 +1,6 @@
 # Checklist: finish TODOS.md
 
-> **Source:** [TODOS.md](../../TODOS.md) as of 2026-12-07, checked against the code on 2026-12-07.
+> **Source:** [TODOS.md](../TODOS.md) as of 2026-12-07, checked against the code on 2026-12-07.
 > **Goal:** Every item still open, in the order to implement it.
 > **Next plan:** Phase 1. Phases 2 and 3 are the P1 work after that. Phase 4 can run beside them.
 
@@ -21,9 +21,9 @@ Unblocked. All of it is in the office owners use today. Do this before business 
 - [x] **Stop a nested Claude from reaching the account's connectors** (P1, M). Mac, Linux, and Git Bash already force connectors off. Also done:
   - [x] PowerShell agents on Windows.
   - [x] An agent that unsets the variable (a separate Claude config folder per agent).
-- [ ] **Tag failure reports with the office id** (P1, S). `failures.jsonl` still has no office id.
-- [ ] **Refuse two businesses sharing one business folder** (P1, S). Add a business already refuses the open office folder and a finished office folder. It does not refuse a shared business-documents folder. Settings must refuse that too when the folder changes.
-- [ ] **Refuse a mailbox another business already has** (P1, S). Check every business, including one adopted from a copied office folder.
+- [x] **Tag failure reports with the office id** (P1, S). New rows carry the office id. The ledger key includes it. The fingerprint and the issue title do not. A business name or an email in that field is refused. An old row without the field still loads.
+- [x] **Refuse two businesses sharing one business folder** (P1, S). Add a business refuses a documents folder another business holds, and says whose it is. A settings save keeps the previous folder.
+- [x] **Refuse a mailbox another business already has** (P1, S). Saving an address another business holds says whose it is. A copied office folder does not keep the original mailboxes or email grants.
 
 ---
 
@@ -31,8 +31,8 @@ Unblocked. All of it is in the office owners use today. Do this before business 
 
 Unblocked. Separate from Phase 1 so the security plan stays one plan. Either can be planned as soon as Phase 1 is scoped; build them after Phase 1 unless you pull the 14px pass forward.
 
-- [ ] **Name a missing foundation's proof in Early look and Recommendations** (P1, S). The proof is already computed and shown in the member detail box (`FoundationsBox`). Add the same line to Early look and Recommendations.
-- [ ] **14px text floor on the remaining setup screens** (P1, S). Company profile labels, and the Welcome and Permissions steps in `OnboardingWizard.tsx`, are still under 14px.
+- [x] **Name a missing foundation's proof in Early look and Recommendations** (P1, S). A line under the foundations strip in Early look and Recommendations names the question and the kept-as-is shares. No line when there is no proof.
+- [x] **14px text floor on the remaining setup screens** (P1, S). Step labels, the Moving backup line, and the add-a-business Claude account title and description are 14px. The step numeral in the pill stays 11px.
 
 ---
 

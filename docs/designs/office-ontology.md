@@ -3,7 +3,7 @@
 Owner, 2026-12-06:
 
 > ontology is now getting very popular in the world of agentic ai. one thing that we can take
-> advantage is generating ontology from the knowledge learned so far from the running dbm
+> advantage is generating ontology from the knowledge learned so far from the running Mia
 > instance ... we can reverse engineer to generate it from the knowledge learned by agents via
 > either owner telling, mia telling or agents recording based on wht they do. This will be
 > useful to a business owner to view it and have the opprtunity to refine.
@@ -295,7 +295,7 @@ The screen uses the less-verbose-UI rule: fields only, and explanations behind a
 | Settings section | `src/renderer/src/components/OntologyList.tsx` (new) | `MemoryNotes.tsx` |
 | Copy text | `src/renderer/src/i18n/locales/en.json` (no dashes, `{{godName}}`) | |
 | Reset and backup | `src/main/factoryReset.ts` `PRIVATE_ENTRIES`, `src/main/backup.ts` | `foundations.json` |
-| Docs | `docs/FEATURES.md`, `docs/ARCHITECTURE.md`, `HIVE.md`, `CHANGELOG.md` | |
+| Docs | `docs/FEATURES.md`, `docs/ARCHITECTURE.md`, `docs/HIVE.md`, `CHANGELOG.md` | |
 
 ## 7. Tests
 

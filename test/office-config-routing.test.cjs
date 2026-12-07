@@ -154,6 +154,30 @@ test('a moved office keeps its settings; a copied one gets its own id and a copy
   assert.equal(config.readConfig().businessCity, undefined, 'and the two never write each other\'s');
 });
 
+test('a copied office folder does not come up with the original mailboxes or email grants', () => {
+  // Value: protects=a copied office cannot read the original business's mail; fails_when=the copy keeps mailboxes or email or sendOnly grants; why_new=separate businesses; seam=none
+  const home = migratedBakery();
+  const id = file.readOfficeId(home);
+  config.writeConfig({
+    mailboxes: [{ id: 'mb1', address: 'orders@bakery.example' }],
+    agentCapabilities: { pete: { email: { enabled: true }, sendOnly: { mailbox: 'mb1' }, whatsapp: { enabled: true } } }
+  });
+  const moved = path.join(userData, `mailcopy-${++n}`);
+  fs.mkdirSync(moved, { recursive: true });
+  loadTs('src/main/homeFolder.ts').copyOfficeData(home, moved);
+  config.writeConfig({ harnessHome: moved, offices: settings.officesAfterMove(home, moved) });
+  settings.adoptOpenOffice();
+  config.writeConfig({ harnessHome: home });
+  const copyId = settings.adoptOpenOffice();
+  assert.notEqual(copyId, id);
+  const copy = raw().offices[copyId].settings;
+  assert.equal(copy.mailboxes, undefined);
+  assert.equal(copy.agentCapabilities.pete.email, undefined);
+  assert.equal(copy.agentCapabilities.pete.sendOnly, undefined);
+  assert.equal(copy.agentCapabilities.pete.whatsapp.enabled, true, 'other grants stay');
+  assert.equal(raw().offices[id].settings.mailboxes[0].address, 'orders@bakery.example', 'the original keeps its mailbox');
+});
+
 test('an office moved in Finder: its entry follows it', () => {
   const home = migratedBakery();
   const id = file.readOfficeId(home);

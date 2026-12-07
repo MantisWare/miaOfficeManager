@@ -189,7 +189,7 @@ export interface HiddenClaudeResult {
 export { pasteSafe };
 
 /** The name every isolated check folder starts with (isolatedSweep.ts). */
-export const ISOLATED_PREFIX = 'dbm-check-';
+export const ISOLATED_PREFIX = 'mia-check-';
 
 /**
  * A fresh Claude Code settings folder for one session: the first run and

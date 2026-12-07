@@ -38,7 +38,7 @@ test('checksums and notes match what was published', () => {
   const md = 'Mac\n<!-- windows -->\nWindows row\n<!-- /windows -->\nLinux will follow.\n';
   assert.equal(releaseNotes(md, false), 'Mac\nLinux will follow.\n');
   assert.equal(releaseNotes(md, true), md);
-  assert.match(fs.readFileSync(path.resolve(__dirname, '../RELEASE.md'), 'utf8'), /<!-- windows -->[\s\S]+win-x64-setup\.exe[\s\S]+<!-- \/windows -->/, 'RELEASE.md keeps its Windows section between the markers');
+  assert.match(fs.readFileSync(path.resolve(__dirname, '../docs/RELEASE.md'), 'utf8'), /<!-- windows -->[\s\S]+win-x64-setup\.exe[\s\S]+<!-- \/windows -->/, 'RELEASE.md keeps its Windows section between the markers');
 });
 
 test('the release workflow builds Windows as a beta leg and publishes through the gate', () => {
@@ -46,7 +46,7 @@ test('the release workflow builds Windows as a beta leg and publishes through th
   assert.match(wf, /- os: windows-2022\n\s+args: --win/);
   assert.match(wf, /continue-on-error: \$\{\{ matrix\.os == 'windows-2022' \}\}/, 'only the Windows leg may fail (R1)');
   assert.match(wf, /- name: Package installers\n\s+shell: bash/, 'bash on the pwsh default Windows runner');
-  assert.match(wf, /node tools\/release-assets\.cjs artifacts release RELEASE\.md release-notes\.md/);
+  assert.match(wf, /node tools\/release-assets\.cjs artifacts release docs\/RELEASE\.md release-notes\.md/);
   assert.match(wf, /WINDOWS_RELEASE: \$\{\{ vars\.WINDOWS_RELEASE \}\}/);
   assert.match(wf, /body_path: release-notes\.md/);
   const builder = fs.readFileSync(path.resolve(__dirname, '../electron-builder.yml'), 'utf8');
@@ -103,13 +103,14 @@ test('the link check accepts a release candidate version and catches an rc name 
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'md-links-'));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   fs.mkdirSync(path.join(base, 'tools'));
+  fs.mkdirSync(path.join(base, 'docs'));
   for (const f of ['check-release-links.cjs', 'release-assets.cjs']) fs.copyFileSync(path.resolve(__dirname, '../tools', f), path.join(base, 'tools', f));
   const md = (v) => `[\`MiaOfficeManager-${v}-mac-universal.dmg\`](https://github.com/agentvivekkumar/miaofficemanager/releases/latest/download/MiaOfficeManager-${v}-mac-universal.dmg)\n`
     + `<!-- windows -->\n[\`MiaOfficeManager-${v}-win-x64-setup.exe\`](https://github.com/agentvivekkumar/miaofficemanager/releases/download/v${v}/MiaOfficeManager-${v}-win-x64-setup.exe)\n<!-- /windows -->\n`
     + `[Source code](https://github.com/agentvivekkumar/miaofficemanager/archive/refs/tags/v${v}.zip)\n`;
   const check = (pkgVersion, mdVersion) => {
     fs.writeFileSync(path.join(base, 'package.json'), JSON.stringify({ version: pkgVersion }));
-    fs.writeFileSync(path.join(base, 'RELEASE.md'), md(mdVersion));
+    fs.writeFileSync(path.join(base, 'docs/RELEASE.md'), md(mdVersion));
     return spawnSync(process.execPath, [path.join(base, 'tools', 'check-release-links.cjs')], { encoding: 'utf8' });
   };
   const rc = check('0.1.1-rc.1', '0.1.1-rc.1');

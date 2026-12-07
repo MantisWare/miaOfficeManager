@@ -128,7 +128,7 @@ Mia says the mailbox is connected and who to give it to, with the button, but do
 
 ```
   agent text ──> FileText ──> MarkdownPreview
-                    │  links  [words](dbm:settings/connections/mailboxes)      (the rule, A1)
+                    │  links  [words](mia:settings/connections/mailboxes)      (the rule, A1)
                     │  words  "Settings, Connections, Mailboxes"               (safety net, A1)
                     v           only our section and group names; not after another app's name
                  a settings chip (button) ──click──> openPlace(target)
@@ -143,18 +143,18 @@ Mia says the mailbox is connected and who to give it to, with the button, but do
         (hive.send act inform from system, the hooks.ts:1205 pattern)
 ```
 
-- **One link form**, `dbm:` plus a place: `dbm:settings/<section>`,
-  `dbm:settings/<section>/<group>`, `dbm:settings/connections/mailboxes/add`,
-  `dbm:member/<agentId>/access`, `dbm:member/<agentId>/access/<section>`
+- **One link form**, `mia:` plus a place: `mia:settings/<section>`,
+  `mia:settings/<section>/<group>`, `mia:settings/connections/mailboxes/add`,
+  `mia:member/<agentId>/access`, `mia:member/<agentId>/access/<section>`
   (email, connectors, integrations, schedules; owner 2026-12-01: "her Access
   tab" for a connector had opened Settings, Agents). The shared table: sections General,
   Company profile, Prerequisites, Agents, Skills, Connections, Research &
   privacy, Memory & Knowledge (Voice is hidden in this build, SHOW_VOICE, so
   it is left out and its words stay words); groups with anchors: Connections,
   Claude connectors and Connections, Mailboxes (`add` only on Mailboxes). MarkdownPreview gets a `urlTransform`
-  that lets `dbm:` through and keeps react-markdown's default rules for
+  that lets `mia:` through and keeps react-markdown's default rules for
   everything else (MarkdownPreview.tsx:9: no other scheme is let in), and its
-  `a` component checks `dbm:` first, before its external and named link
+  `a` component checks `mia:` first, before its external and named link
   branches (MarkdownPreview.tsx:95), and renders the chip, never a
   navigation. The chip's accessible name and the Open prefix are new locale
   keys (`markdown.openPlace`, en, ar, zh-CN; eng 2.1). This
@@ -163,7 +163,7 @@ Mia says the mailbox is connected and who to give it to, with the button, but do
   renders as plain words, never a dead button.
 - **Where spotting runs.** remarkSettingsLinks joins the plugin lists used
   only with `fileChip` (MarkdownPreview.tsx:46-47,89), so agent text
-  (FileText) gets word spotting; document previews get `dbm:` link chips but
+  (FileText) gets word spotting; document previews get `mia:` link chips but
   never word spotting. In card text it runs before remarkSoftBreaks, like file
   chips (eng 1.2).
 - **Word spotting** reads the comma, ">" and "→" forms when the word
@@ -222,14 +222,14 @@ Mia says the mailbox is connected and who to give it to, with the button, but do
   a line for each mailbox nobody holds, so he can tell the cases apart. A team
   that reads mail through the Gmail connector gets neither button.
 - **Agent rules** (hive.ts, agentAccess.ts and the app's own cards in
-  main/index.ts): name a Settings place as a `dbm:` link; Mia ends with
+  main/index.ts): name a Settings place as a `mia:` link; Mia ends with
   Connect your email when needed; Mia's follow up on the two informs.
 
 ### Agent behavior changes (owner rule: highlight each)
 
 | Rule today | Proposed | Who | What the owner sees |
 |---|---|---|---|
-| Agents name a Settings place in words | write it as a dbm: link | every agent, Mia included | a button instead of a path to remember |
+| Agents name a Settings place in words | write it as a mia: link | every agent, Mia included | a button instead of a path to remember |
 | Mia says email isn't set up | he also ends with Connect your email | Mia | one button to the Add a mailbox form |
 | Nobody tells Mia a mailbox was added or granted | the app tells him both | app, Mia | Mia asks who should read it, then does the waiting job |
 
@@ -244,7 +244,7 @@ Mia says the mailbox is connected and who to give it to, with the button, but do
 ## 0I. Temporal interrogation
 
 ```
-  HOUR 1:  the place table (sections, groups, add, member); dbm: parser; urlTransform;
+  HOUR 1:  the place table (sections, groups, add, member); mia: parser; urlTransform;
            the chip in MarkdownPreview's a component.
   HOUR 2:  remarkSettingsLinks word spotting (longest match, other app guard).
   HOUR 3:  opening: cth:open-settings {section, group, add, seq}; SettingsModal
@@ -268,7 +268,7 @@ E3 (D5 A), G1 (D6 A); documents D7 A. Nothing deferred.
 ### Section 1: Architecture
 
 ```
-  agent text ─ FileText ─ MarkdownPreview(urlTransform: dbm ok) ─ a: dbm -> <SettingsChip>
+  agent text ─ FileText ─ MarkdownPreview(urlTransform: mia ok) ─ a: mia -> <SettingsChip>
                        └─ remarkSettingsLinks (words -> same chip)
   SettingsChip click ─ openPlace(place)
       settings ─ window event cth:open-settings {section, group, add, seq} ─ App ─ SettingsModal
@@ -281,7 +281,7 @@ E3 (D5 A), G1 (D6 A); documents D7 A. Nothing deferred.
 
 - One place table shared by parser, spotter and Settings: an unknown or
   hidden place is never a button.
-- Security: dbm: links only navigate; nothing is changed by a click. Agent
+- Security: mia: links only navigate; nothing is changed by a click. Agent
   text from outside sources can at most show a button into Settings. Notes to
   Mia come only from main as `system`.
 - Rollback: revert; the disk note file is harmless if left.
@@ -292,7 +292,7 @@ Findings: 0 open.
 ```
   CODEPATH                         | FAILURE                              | RESCUE / USER SEES
   ---------------------------------|--------------------------------------|----------------------------------
-  dbm: parse                       | unknown section/group/member          | plain words, no button
+  mia: parse                       | unknown section/group/member          | plain words, no button
   member link                      | member deleted since the reply        | plain words (agent lookup fails)
   open Settings at a group         | group hidden (SHOW_MAILBOXES false)   | section opens, no scroll
   Settings close for member link   | owner cancels unsaved changes confirm | stays in Settings
@@ -309,8 +309,8 @@ showing "waiting for you".
 
 | Threat | Likelihood | Impact | Mitigated? |
 |---|---|---|---|
-| Outside text (an email) makes an agent write a dbm: button | Med | Low | Yes: a button only opens Settings or a member tab; the owner acts |
-| Other schemes slip through the new urlTransform | Low | High | Yes: only dbm: is added; the default rules stay for the rest; test |
+| Outside text (an email) makes an agent write a mia: button | Med | Low | Yes: a button only opens Settings or a member tab; the owner acts |
+| Other schemes slip through the new urlTransform | Low | High | Yes: only mia: is added; the default rules stay for the rest; test |
 | An agent forges "mailbox given" | Low | Med | Yes: notes are sent by main as system; agents cannot send as system |
 | Mia grants access himself | Low | High | Yes: no grant path for agents; the owner grants on the Access tab |
 
@@ -338,8 +338,8 @@ Findings: 0 open.
 ### Section 6: Tests
 
 ```
-  settingsPlaces   parse dbm: (each section, group, add, member, unknown -> null)
-  urlTransform     dbm kept; javascript:, file:, data: still dropped; document preview too
+  settingsPlaces   parse mia: (each section, group, add, member, unknown -> null)
+  urlTransform     mia kept; javascript:, file:, data: still dropped; document preview too
   spotter          comma/>/→ forms; longest match; "and choose Fix" stops; HubSpot path stays words;
                    Voice stays words (hidden); "Open Settings, ..." matches
   open             event carries section/group/add/seq; SettingsModal reacts when open (source)
@@ -348,7 +348,7 @@ Findings: 0 open.
                    grant new id -> disk note; Sending change -> none; swap -> note;
                    delivery on session start / not running / failed / 15 min; write failure -> sent now
   rules            Mia: query act for missing email, Connect your email, follow ups, silence;
-                   agent rule: places as dbm: links; roster line for unheld mailboxes
+                   agent rule: places as mia: links; roster line for unheld mailboxes
   hand             dock reply with the button; Settings scrolls to Mailboxes; Add dialog opens
 ```
 
@@ -416,7 +416,7 @@ first-time setups.
 ```
   CODEPATH         | FAILURE MODE              | RESCUED? | TEST? | USER SEES?            | LOGGED?
   -----------------|---------------------------|----------|-------|-----------------------|--------
-  dbm parse        | unknown place             | Y        | Y     | words                 | Y
+  mia parse        | unknown place             | Y        | Y     | words                 | Y
   member link      | cancelled confirm         | Y        | Y     | stays in Settings     | N
   grant note       | write fails               | Y        | Y     | Mia told at once  | Y
   grant note       | restart fails / timeout   | Y        | Y     | Mia told, inactive| Y
@@ -449,7 +449,7 @@ docs/designs/mia-replies.md gets a line on the query reply for missing setup.
 
 ## Implementation Tasks
 
-- [x] **T1 (P1, human: ~3h / CC: ~15min)** — shared/renderer — settingsPlaces.ts table and dbm: parser; urlTransform; SettingsChip in MarkdownPreview
+- [x] **T1 (P1, human: ~3h / CC: ~15min)** — shared/renderer — settingsPlaces.ts table and mia: parser; urlTransform; SettingsChip in MarkdownPreview
   - Files: src/shared/settingsPlaces.ts, src/renderer/src/markdown/MarkdownPreview.tsx
   - Verify: node --test test/settings-links.test.cjs
 - [x] **T2 (P1, human: ~3h / CC: ~15min)** — renderer — remarkSettingsLinks word spotting, wired with file chips
@@ -461,7 +461,7 @@ docs/designs/mia-replies.md gets a line on the query reply for missing setup.
 - [x] **T4 (P1, human: ~4h / CC: ~20min)** — main — mailbox added note, grant note on disk with delivery and fallback, roster line, factory reset and office copy entries
   - Files: src/main/index.ts, src/main/mailboxNotes.ts, src/shared/agentAccess.ts, src/main/factoryReset.ts, src/main/homeFolder.ts
   - Verify: main note tests with fakes
-- [x] **T5 (P1, human: ~2h / CC: ~10min)** — rules — Mia's query reply, Connect your email, follow ups, silence; every agent writes Settings places as dbm: links; app cards use links
+- [x] **T5 (P1, human: ~2h / CC: ~10min)** — rules — Mia's query reply, Connect your email, follow ups, silence; every agent writes Settings places as mia: links; app cards use links
   - Files: src/main/hive.ts, src/shared/agentAccess.ts, src/main/index.ts, locales (markdown.openPlace)
   - Verify: rule text tests
 - [x] **T6 (P1, human: ~4h / CC: ~20min)** — tests — test/settings-links.test.cjs per Section 6
@@ -547,7 +547,7 @@ Scope Challenge result: scope accepted as-is.
 - [INFORMATIONAL] (confidence: 8/10) src/main/hooks.ts:626 — `if ((event === 'PostCompact' || event === 'SessionStart') && agentId) {`: main already sees each member's session start, so the pending grant note is delivered from HookServer on that event for that member; no renderer hop. (1.1)
 - [INFORMATIONAL] (confidence: 8/10) src/renderer/src/markdown/MarkdownPreview.tsx:46-47,89 — `const DOC_FILE_PLUGINS = [remarkGfm, remarkFileChips];` and the `fileChip ?` choice: word spotting joins only the fileChip lists, so it runs on agent text and never on documents; before remarkSoftBreaks in cards. (1.2)
 
-Production failure per path: an agent writes `dbm:settings/voice` (hidden) ->
+Production failure per path: an agent writes `mia:settings/voice` (hidden) ->
 words, no button; the member was removed -> words; restart never comes -> the
 15 minute fallback. All handled in the plan.
 
@@ -555,7 +555,7 @@ Dispositions: 1.1, 1.2 accepted as implementation of A1 and G1 (D1 C, D6 A).
 
 ### 2. Code quality
 
-- [INFORMATIONAL] (confidence: 8/10) src/renderer/src/markdown/MarkdownPreview.tsx:95 — `a: ({ href, children, node }) => {`: the card branch treats external links first (named links); the `dbm:` check must come before it, and the chip needs an accessible name in three languages (`markdown.openPlace`), which the plan's file list lacked. (2.1)
+- [INFORMATIONAL] (confidence: 8/10) src/renderer/src/markdown/MarkdownPreview.tsx:95 — `a: ({ href, children, node }) => {`: the card branch treats external links first (named links); the `mia:` check must come before it, and the chip needs an accessible name in three languages (`markdown.openPlace`), which the plan's file list lacked. (2.1)
 - The place table in src/shared keeps one list for renderer and main; no duplicate section lists (SettingsModal.tsx:176 imports the section keys or is checked against them by a test).
 
 Dispositions: 2.1 accepted (implementation detail of A1).
@@ -566,7 +566,7 @@ Dispositions: 2.1 accepted (implementation detail of A1).
 CODE PATHS                                         USER FLOWS
 [+] shared/settingsPlaces.ts parse/table [planned]   [+] "check my emails", nothing set up
 [+] MarkdownPreview urlTransform         [planned]     ├── [planned rule] query reply + Connect your email
-[+] a: dbm chip before named links       [planned]     ├── [hand] Add a mailbox form opens
+[+] a: mia chip before named links       [planned]     ├── [hand] Add a mailbox form opens
 [+] remarkSettingsLinks spotting         [planned]     ├── [planned main] added note lists open questions
 [+] cth:open-settings payload + seq      [planned src] ├── [planned rule] Mia names reader + Access button
 [+] SettingsModal request while open     [planned src] ├── [planned main] grant note after session start

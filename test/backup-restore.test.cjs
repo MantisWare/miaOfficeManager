@@ -34,7 +34,7 @@ const put = (p, data) => { fs.mkdirSync(path.dirname(p), { recursive: true }); f
 
 test('the file format: what goes in comes out the same, times kept', async (t) => {
   const d = tmp(t, 'bk-format');
-  const file = path.join(d, 'a.dbmbackup');
+  const file = path.join(d, 'a.miabackup');
   const big = Buffer.alloc(3 * 1024 * 1024, 7);
   put(path.join(d, 'src', 'deep', 'x.bin'), big);
   const when = new Date(2026, 0, 2).getTime();
@@ -60,17 +60,17 @@ test('a crafted backup never writes outside its folder, and a cut one is refused
   assert.equal(archive.safeTarget(d, 'a/b.txt'), path.join(d, 'a', 'b.txt'));
 
   const lines = [archive.BACKUP_MAGIC, JSON.stringify({ v: 1 }) + '\n', JSON.stringify({ r: 'r', p: '../evil', s: 4, m: 420, t: 0 }) + '\n', 'EVIL', JSON.stringify({ end: true }) + '\n'];
-  const crafted = path.join(d, 'crafted.dbmbackup');
+  const crafted = path.join(d, 'crafted.miabackup');
   fs.writeFileSync(crafted, zlib.gzipSync(Buffer.from(lines.join(''))));
   const out = path.join(d, 'out');
   const res = await archive.readEntries(crafted, (h) => archive.safeTarget(out, h.p));
   assert.deepEqual(res, { written: 0, skipped: 1 });
   assert.equal(fs.existsSync(path.join(d, 'evil')), false);
 
-  const cut = path.join(d, 'cut.dbmbackup');
+  const cut = path.join(d, 'cut.miabackup');
   fs.writeFileSync(cut, zlib.gzipSync(Buffer.from([archive.BACKUP_MAGIC, '{"v":1}\n', '{"r":"r","p":"a","s":100,"m":420,"t":0}\n', 'short'].join(''))));
   await assert.rejects(archive.readEntries(cut, (h) => archive.safeTarget(out, h.p)), /cut short/);
-  const notOne = path.join(d, 'not.dbmbackup');
+  const notOne = path.join(d, 'not.miabackup');
   fs.writeFileSync(notOne, zlib.gzipSync(Buffer.from('hello\n')));
   await assert.rejects(archive.readManifest(notOne), /not a backup file/);
 });
@@ -86,10 +86,18 @@ test('passwords travel sealed: the right password opens them, a wrong one or a c
   assert.throws(() => sealing.sealSecrets(secrets, 'short'), /too short/);
 });
 
+test('a backup written before the rename still opens', async (t) => {
+  const d = tmp(t, 'bk-legacy');
+  const file = path.join(d, 'old.dbmbackup');
+  const body = 'DBMBACKUP 1\n' + JSON.stringify({ v: 1, roots: {} }) + '\n';
+  fs.writeFileSync(file, zlib.gzipSync(body));
+  assert.equal((await archive.readManifest(file)).v, 1);
+});
+
 test('the suggested file name has no spaces or special characters', () => {
   const name = backup.backupFileName(new Date(2026, 10, 19));
-  assert.equal(name, 'Dont_Be_Mia_backup_2026_11_19.dbmbackup');
-  assert.match(name, /^[A-Za-z0-9_]+\.dbmbackup$/);
+  assert.equal(name, 'MiaOfficeManager_backup_2026_11_19.miabackup');
+  assert.match(name, /^[A-Za-z0-9_]+\.miabackup$/);
   assert.match(read('src/main/index.ts'), /defaultPath: join\(app\.getPath\('documents'\), backupFileName\(\)\)/);
 });
 
@@ -134,7 +142,7 @@ function computer(t) {
 
 test('back up a whole computer, restore it under another username, and it is all there', async (t) => {
   const c = computer(t);
-  const file = path.join(c.d, 'backup.dbmbackup');
+  const file = path.join(c.d, 'backup.miabackup');
   const done = await backup.writeBackup(file, 'correct horse', {
     userData: c.userData, home: c.oldHome, appVersion: '0.4.3', platform: 'darwin',
     config: JSON.parse(fs.readFileSync(path.join(c.userData, 'config.json'), 'utf8')),
@@ -228,12 +236,12 @@ test('no secrets in the backup: no password needed; secrets that cannot be locke
   const userData = path.join(d, 'Users', 'sam', 'data');
   put(path.join(userData, 'config.json'), JSON.stringify({ onboardingComplete: true }));
   const src = { userData, home: path.join(d, 'Users', 'sam'), appVersion: '0.4.3', platform: 'darwin', config: {}, claudeDirFor: () => null, dbSnapshot: async () => false };
-  const plain = path.join(d, 'plain.dbmbackup');
+  const plain = path.join(d, 'plain.miabackup');
   await backup.writeBackup(plain, 'correct horse', { ...src, secrets: () => ({}) });
   await backup.checkBackupPassword(plain, '');
   assert.equal((await backup.inspectBackup(plain, src.home)).hasSecrets, false);
 
-  const sealed = path.join(d, 'sealed.dbmbackup');
+  const sealed = path.join(d, 'sealed.miabackup');
   await backup.writeBackup(sealed, 'correct horse', { ...src, secrets: () => ({ 'mail:mb1': 'bakery-pass' }) });
   await assert.rejects(backup.checkBackupPassword(sealed, 'wrong horse'), /wrong password/);
   const target = { userData: path.join(d, 'new'), home: src.home, claudeDirFor: () => path.join(d, 'c'), importSecrets: () => false, moveDbPaths: () => {} };
@@ -258,7 +266,7 @@ test('a crafted backup that names its own folders writes only where a team could
     w: { kind: 'weird', path: path.join(home, 'Documents') },
     ok: { kind: 'folder', path: shop }
   };
-  const file = path.join(d, 'crafted.dbmbackup');
+  const file = path.join(d, 'crafted.miabackup');
   const w = new archive.BackupWriter(file, { v: 1, home, roots, businesses: [] });
   for (const [r, p] of [['h', '.zshrc'], ['l', 'x.plist'], ['s', 'authorized_keys'], ['b', 'tool'], ['w', 'w.txt'], ['ok', 'menu.txt']]) await w.addBuffer(r, p, Buffer.from('EVIL'));
   await w.finish();
@@ -282,7 +290,7 @@ test('restoring over an office already there replaces its files, read only ones 
   fs.chmodSync(obj, 0o444);
   const notOffice = path.join(home, 'Documents', 'Stuff');
   put(path.join(notOffice, 'a.txt'), 'mine');
-  const file = path.join(d, 'b.dbmbackup');
+  const file = path.join(d, 'b.miabackup');
   const w = new archive.BackupWriter(file, { v: 1, home, roots: { o: { kind: 'office', path: office }, n: { kind: 'office', path: notOffice } }, businesses: [] });
   await w.addBuffer('o', 'hive/registry.json', Buffer.from('{"agents":{"new":{}}}'));
   await w.addBuffer('o', 'hive/.git/objects/ab/cdef', Buffer.from('new object'), 0o444);
@@ -294,7 +302,7 @@ test('restoring over an office already there replaces its files, read only ones 
   assert.equal(fs.readFileSync(path.join(notOffice, 'a.txt'), 'utf8'), 'mine', 'a folder that holds no office keeps its files');
 });
 
-// Value: protects=a Claude sign in file and earlier backups never go into a backup; fails_when=walk carries .credentials.json (Windows and Linux keep the sign in there) or *.dbmbackup; why_new=no test put either where a backup walks (pre-landing review); seam=none; no_claim=the macOS Keychain (never a file)
+// Value: protects=a Claude sign in file and earlier backups never go into a backup; fails_when=walk carries .credentials.json (Windows and Linux keep the sign in there) or *.miabackup; why_new=no test put either where a backup walks (pre-landing review); seam=none; no_claim=the macOS Keychain (never a file)
 test('a backup never carries a Claude sign in file or another backup', async (t) => {
   const d = tmp(t, 'bk-skip');
   const home = path.join(d, 'Users', 'sam');
@@ -304,15 +312,16 @@ test('a backup never carries a Claude sign in file or another backup', async (t)
   put(path.join(userData, 'offices', 'abc', 'claude', 'settings.json'), '{}');
   const shop = path.join(home, 'Documents', 'Shop');
   put(path.join(shop, 'menu.txt'), 'menu');
-  put(path.join(shop, 'Dont_Be_Mia_backup_2026_11_01.dbmbackup'), 'an older backup');
+  put(path.join(shop, 'MiaOfficeManager_backup_2026_11_01.miabackup'), 'an older backup');
+  put(path.join(shop, 'old.dbmbackup'), 'a backup from before the rename');
   const config = { harnessHome: path.join(home, 'NoOffice'), businessFolder: shop };
-  const file = path.join(shop, 'Dont_Be_Mia_backup_2026_11_20.dbmbackup');
+  const file = path.join(shop, 'MiaOfficeManager_backup_2026_11_20.miabackup');
   await backup.writeBackup(file, 'correct horse', { userData, home, appVersion: '0.4.3', platform: 'win32', config, claudeDirFor: () => null, dbSnapshot: async () => false, secrets: () => ({}) });
   const names = await entriesOf(file);
   assert.ok(names.some((n) => n.endsWith('offices/abc/claude/settings.json')), names.join(','));
   assert.ok(names.some((n) => n.endsWith('menu.txt')));
   assert.ok(!names.some((n) => n.endsWith('.credentials.json')), 'no sign in');
-  assert.ok(!names.some((n) => n.endsWith('.dbmbackup')), 'neither itself nor an older backup');
+  assert.ok(!names.some((n) => n.endsWith('.miabackup') || n.endsWith('.dbmbackup')), 'neither itself nor an older backup');
 });
 
 // Value: protects=a restore that stops partway is told to the owner, who reopens the app; fails_when=the handler restarts on a failure or the panel drops the message; why_new=the IPC path only logged the failure (pre-landing review); seam=none; no_claim=layout (source check, no DOM harness)
@@ -339,7 +348,7 @@ test('a link already in a restored folder never takes a file outside it', { skip
   fs.mkdirSync(outside, { recursive: true });
   fs.mkdirSync(shop, { recursive: true });
   fs.symlinkSync(outside, path.join(shop, 'linked'));
-  const file = path.join(d, 'l.dbmbackup');
+  const file = path.join(d, 'l.miabackup');
   const w = new archive.BackupWriter(file, { v: 1, home, roots: { s: { kind: 'folder', path: shop }, n: { kind: 'folder', path: path.join(home, 'Documents', 'New') } }, businesses: [] });
   await w.addBuffer('s', 'linked/evil.txt', Buffer.from('EVIL'));
   await w.addBuffer('s', 'menu.txt', Buffer.from('menu'));
@@ -354,7 +363,7 @@ test('a link already in a restored folder never takes a file outside it', { skip
 // Value: protects=a restore file that cannot be written stops the restore with its error instead of waiting forever with the office stopped; fails_when=readEntries awaits close with no error listener; why_new=every restore test wrote where it could (pre-landing review pass 2, reproduced a hang); seam=none; no_claim=a full disk (a folder in the way stands in for it)
 test('a file that cannot be written stops the restore with its error, never a wait', async (t) => {
   const d = tmp(t, 'bk-stuck');
-  const file = path.join(d, 's.dbmbackup');
+  const file = path.join(d, 's.miabackup');
   const w = new archive.BackupWriter(file, { v: 1 });
   await w.addBuffer('r', 'busy', Buffer.alloc(2 * 1024 * 1024, 1));
   await w.finish();
@@ -382,7 +391,7 @@ test('a cut backup leaves an existing file whole, and a link to a kept folder is
   const d = tmp(t, 'bk-whole');
   const out = path.join(d, 'out');
   put(path.join(out, 'registry.json'), 'the original');
-  const cut = path.join(d, 'cut.dbmbackup');
+  const cut = path.join(d, 'cut.miabackup');
   fs.writeFileSync(cut, zlib.gzipSync(Buffer.from([archive.BACKUP_MAGIC, '{"v":1}\n', '{"r":"r","p":"registry.json","s":1000,"m":420,"t":0}\n', 'short'].join(''))));
   await assert.rejects(archive.readEntries(cut, (h) => archive.safeTarget(out, h.p)), /cut short/);
   assert.equal(fs.readFileSync(path.join(out, 'registry.json'), 'utf8'), 'the original', 'kept whole');
@@ -399,7 +408,7 @@ test('a cut backup leaves an existing file whole, and a link to a kept folder is
 // Value: protects=reading a backup's manifest or files lets go of the file before it returns, so Windows can move or delete it; fails_when=readManifest or readEntries return with the file still open; why_new=Tests (Windows) failed on PR 716 when cleanup could not delete the backup; seam=none; no_claim=Windows itself (counts open files where /dev/fd lists them)
 test('reading a backup lets go of the file before it returns', { skip: !fs.existsSync('/dev/fd') }, async (t) => {
   const d = tmp(t, 'bk-closed');
-  const file = path.join(d, 'c.dbmbackup');
+  const file = path.join(d, 'c.miabackup');
   const w = new archive.BackupWriter(file, { v: 1 });
   await w.addBuffer('r', 'a.txt', Buffer.from('a'));
   await w.finish();
@@ -409,7 +418,7 @@ test('reading a backup lets go of the file before it returns', { skip: !fs.exist
   assert.equal(open(), before, 'the manifest read lets go of the file');
   await archive.readEntries(file, () => null);
   assert.equal(open(), before, 'reading every file lets go of it');
-  const cut = path.join(d, 'cut.dbmbackup');
+  const cut = path.join(d, 'cut.miabackup');
   fs.writeFileSync(cut, zlib.gzipSync(Buffer.from([archive.BACKUP_MAGIC, '{"v":1}\n', '{"r":"r","p":"a","s":100,"m":420,"t":0}\n', 'short'].join(''))));
   await assert.rejects(archive.readEntries(cut, () => path.join(d, 'out', 'a')), /cut short/);
   assert.equal(open(), before, 'a cut backup lets go of it too');

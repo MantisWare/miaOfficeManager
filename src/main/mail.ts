@@ -2255,6 +2255,8 @@ export interface MailAdminDeps {
   present?(agentId: string): boolean;
   /** Whether this computer can encrypt a password right now. Absent: assumed. */
   canStoreSecrets?(): boolean;
+  /** Mailbox addresses held by other businesses. Absent when there is only the open office. */
+  otherMailboxes?(): { name: string; addresses: string[] }[];
 }
 
 /** What the owner reads when the password could not be kept encrypted on this
@@ -2307,6 +2309,9 @@ export async function saveMailbox(svc: MailService, admin: MailAdminDeps, preset
   if (existing.some((m) => m.address.toLowerCase() === address.toLowerCase() && m.id !== fixing?.id)) {
     return { ok: false, kind: 'invalid', reason: `${address} is already connected.` };
   }
+  const heldBy = (admin.otherMailboxes?.() ?? []).find((office) =>
+    office.addresses.some((held) => held.toLowerCase() === address.toLowerCase()));
+  if (heldBy) return { ok: false, kind: 'invalid', reason: `That address belongs to ${heldBy.name}.` };
   // A password this computer cannot encrypt is never saved, so say so before
   // logging in to the provider, not after a test that worked.
   if (admin.canStoreSecrets && !admin.canStoreSecrets()) return { ok: false, kind: 'unsupported', reason: cannotStoreReason() };

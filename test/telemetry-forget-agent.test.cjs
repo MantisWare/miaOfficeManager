@@ -32,7 +32,7 @@ function tokenBatch(agentId, sessionId, output) {
 async function postMetrics(endpoint, body, token) {
   const response = await fetch(`${endpoint}/v1/metrics`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-dbm-telemetry-token': token },
+    headers: { 'content-type': 'application/json', 'x-mia-telemetry-token': token },
     body: JSON.stringify(body)
   });
   assert.equal(response.status, 200);

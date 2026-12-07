@@ -22,7 +22,7 @@ const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 test('named after the business, no spaces or special characters, numbered when taken', () => {
   assert.deepEqual(h.businessHomeCandidates('Northgate Realty', 3),
     ['~/HarnessAgents_Northgate_Realty', '~/HarnessAgents_Northgate_Realty_2', '~/HarnessAgents_Northgate_Realty_3']);
-  assert.equal(h.businessHomeCandidates("MiaOfficeManager", 1)[0], '~/HarnessAgents_Dont_Be_Mia');
+  assert.equal(h.businessHomeCandidates('MiaOfficeManager', 1)[0], '~/HarnessAgents_MiaOfficeManager');
   assert.equal(h.businessHomeCandidates('Harbor & Pine Bakery, LLC.', 1)[0], '~/HarnessAgents_Harbor_Pine_Bakery_LLC');
   assert.equal(h.businessHomeCandidates('A/B Consulting', 1)[0], '~/HarnessAgents_A_B_Consulting', 'never a folder in a folder');
   assert.equal(h.businessHomeCandidates('../../etc', 1)[0], '~/HarnessAgents_etc');

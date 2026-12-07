@@ -7,7 +7,7 @@
  * rehype-raw renders to React elements only — no HTML sink exists, raw HTML in
  * the source is shown as text, and the default urlTransform already drops
  * javascript: URIs. Keep it that way: never add rehype-raw here. The schemes
- * let through besides the default's are `dbm:`, the app's own places
+ * let through besides the default's are `mia:`, the app's own places
  * (settings-links-in-replies.md), and `email:`, one email
  * (original-email-view.md); both render as a button and never navigate.
  *
@@ -33,7 +33,7 @@ import { remarkSettingsLinks } from './remarkSettingsLinks';
 import { PlaceChip } from './PlaceChip';
 import { FolderChip } from './FolderChip';
 import { remarkFolderChips, type FolderMember } from './remarkFolderChips';
-import { PLACE_SCHEME, parsePlace } from '@shared/settingsPlaces';
+import { placeSchemeOf, parsePlace } from '@shared/settingsPlaces';
 import { EMAIL_SCHEME, parseEmailHref } from '@shared/emailLink';
 import { EmailChip } from './EmailChip';
 import { placeUrlTransform } from './placeUrl';
@@ -77,7 +77,7 @@ export interface MarkdownPreviewProps {
    *  (open-file-tab.md, R2). Keep its identity stable: it is a memo input. */
   fileChip?: (path: string) => ReactNode;
   /** Agent text: turn "Settings, Connections, Mailboxes" words into the same
-   *  button a `dbm:` link gets (settings-links-in-replies.md). Off for
+   *  button a `mia:` link gets (settings-links-in-replies.md). Off for
    *  documents, whose words stay words. */
   placeLinks?: boolean;
   /** Turn a team folder named in the words into a chip that opens it
@@ -117,9 +117,9 @@ export const MarkdownPreview = memo(function MarkdownPreview({
           a: ({ href, children, node }) => {
             const h = href ?? '';
             // An app place first, before the web and named link branches: a
-            // button, never a navigation. A dbm: link that names no known
+            // button, never a navigation. A mia: link that names no known
             // place is just its words.
-            if (h.slice(0, PLACE_SCHEME.length).toLowerCase() === PLACE_SCHEME) {
+            if (placeSchemeOf(h)) {
               const place = parsePlace(h);
               return place ? <PlaceChip place={place} words={hastText(node)}>{children}</PlaceChip> : <>{children}</>;
             }

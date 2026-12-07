@@ -785,7 +785,7 @@ export function whatsappAddedNote(): { subject: string; body: string } {
   return {
     subject: 'WhatsApp was connected',
     body: 'The owner connected their WhatsApp Business number in Settings. No team member reads it yet: only the owner gives WhatsApp to someone, on their Access tab. '
-      + 'If the owner asked for anything that waited on WhatsApp, answer it naming who should read it (someone whose job fits, usually whoever holds the main mailbox), with the button [<name>, Access](dbm:member/<their id>/access), and keep the question open. You never give access yourself. Otherwise say nothing about this.'
+      + 'If the owner asked for anything that waited on WhatsApp, answer it naming who should read it (someone whose job fits, usually whoever holds the main mailbox), with the button [<name>, Access](mia:member/<their id>/access), and keep the question open. You never give access yourself. Otherwise say nothing about this.'
   };
 }
 

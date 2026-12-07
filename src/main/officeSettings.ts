@@ -84,6 +84,24 @@ export function updateOfficeSettings(patch: Partial<OfficeSettings>): boolean {
  *
  * Returns the open office's id, or null when there is none to give.
  */
+/** A copied office folder starts with the business's settings, without the
+ *  original's mailboxes or email grants, so the copy cannot read that mail. */
+function copiedOfficeSettings(settings: Partial<OfficeSettings>): Partial<OfficeSettings> {
+  const next = structuredClone(settings);
+  delete next.mailboxes;
+  const caps = next.agentCapabilities;
+  if (!caps) return next;
+  const kept: NonNullable<OfficeSettings['agentCapabilities']> = {};
+  for (const [agentId, cap] of Object.entries(caps)) {
+    if (!cap) continue;
+    const { email: _email, sendOnly: _sendOnly, ...rest } = cap;
+    if (Object.keys(rest).length > 0) kept[agentId] = rest;
+  }
+  if (Object.keys(kept).length > 0) next.agentCapabilities = kept;
+  else delete next.agentCapabilities;
+  return next;
+}
+
 export function adoptOpenOffice(): string | null {
   const cfg = readStoredConfig();
   if (!cfg.officesMigrated) return null;
@@ -97,7 +115,7 @@ export function adoptOpenOffice(): string | null {
     if (readOfficeId(elsewhere) === id) {
       const copyId = setOfficeId(home, randomUUID());
       if (!copyId) return null;
-      offices[copyId] = { home, settings: structuredClone(offices[id].settings) };
+      offices[copyId] = { home, settings: copiedOfficeSettings(offices[id].settings) };
       id = copyId;
     } else {
       offices[id] = { ...offices[id], home };

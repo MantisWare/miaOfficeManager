@@ -44,7 +44,7 @@ test('the release workflow signs from its own keychain, never CSC_LINK', () => {
 });
 
 test('RELEASE.md advertises the Mac DMG, and Windows only inside its strippable section', () => {
-  const md = read('RELEASE.md');
+  const md = read('docs/RELEASE.md');
   const outside = md.replace(/<!-- windows -->[\s\S]*?<!-- \/windows -->/g, '');
   const assets = [...outside.matchAll(/`(MiaOfficeManager-[^`]+)`/g)].map((m) => m[1]);
   assert.ok(assets.length > 0);

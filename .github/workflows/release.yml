@@ -168,7 +168,7 @@ jobs:
           TAG: ${{ github.ref_name }}
           WINDOWS_RELEASE: ${{ vars.WINDOWS_RELEASE }}
         run: |
-          node tools/release-assets.cjs artifacts release RELEASE.md release-notes.md
+          node tools/release-assets.cjs artifacts release docs/RELEASE.md release-notes.md
           ls -la release
 
       - name: Publish to GitHub Release

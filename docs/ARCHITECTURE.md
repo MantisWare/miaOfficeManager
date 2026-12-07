@@ -162,7 +162,7 @@ src/
                              roster backups, the owner's own files and the Claude sign in stay; with several businesses
                              it erases only the open one's (its place, secrets, rows and settings entry)
     backup.ts / backupArchive.ts / backupSecrets.ts   Settings, General, Backup (docs/designs/backup-restore.md):
-                             everything on this computer in one `.dbmbackup` gzip stream (the app's data folder by an
+                             everything on this computer in one `.miabackup` gzip stream (the app's data folder by an
                              allow list, a database snapshot, each office, business and team folder, the team's Claude
                              conversations), saved passwords and keys sealed with a backup password (scrypt,
                              AES-256-GCM), and restore with paths moved to the new home folder
@@ -216,7 +216,7 @@ src/
     modelCatalog.ts / hero.ts / fetchText.ts   the remote model catalog and the Settings hero card, fetched over https and
                              cached, never fatal; fetchText.ts is the one https fetcher they share
     doNotTrack.ts            the DO_NOT_TRACK check that stops failure reports from sending
-    failureReport.ts / failureSender.ts   automatic failure reports (docs/designs/auto-report-failures.md, TELEMETRY.md):
+    failureReport.ts / failureSender.ts   automatic failure reports (docs/designs/auto-report-failures.md, docs/TELEMETRY.md):
                              failures the developers can fix in code, folded by fingerprint into failures.jsonl in the
                              app's data folder, then filed as fixed fields to the private reports repo; on in this build
                              (AUTO_FAILURE_REPORTS), and DO_NOT_TRACK stops sending
@@ -453,7 +453,7 @@ docs/designs/                design docs, including business-mode-office-packs.m
                              (the old project's website files still here are tracked for removal in TODOS.md)
 branding/reference/studio/   the app's reference screens, also the README's images (npm run shoot)
 landing-remotion/            Remotion project that renders the landing page's "how it works" clips
-HIVE.md · SPEC.md · DESIGN.md   multi-agent · terminal/event · visual design
+docs/HIVE.md · docs/SPEC.md · docs/DESIGN.md   multi-agent · terminal/event · visual design
 docs/message-queue.md        who may type into an agent's terminal, and when
 ```
 

@@ -14,12 +14,12 @@ const { EventEmitter } = require('node:events');
 const loadTs = require('./load-ts.cjs');
 
 test('a check folder left by a quit is removed at launch; a recent one and other folders stay', () => {
-  // Value: protects=a private file checked when the app quit mid check; fails_when=dbm-check folders stay in the temp folder with the checked text; why_new=cycle 2 security review (no startup sweep); seam=real temp folder via TMPDIR; no_claim=that the sweep runs at app launch (index.ts pin below)
+  // Value: protects=a private file checked when the app quit mid check; fails_when=mia-check folders stay in the temp folder with the checked text; why_new=cycle 2 security review (no startup sweep); seam=real temp folder via TMPDIR; no_claim=that the sweep runs at app launch (index.ts pin below)
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sweep-root-'));
   try {
     const { sweepIsolatedLeftovers } = loadTs('src/main/isolatedSweep.ts');
-    const old = path.join(root, 'dbm-check-old');
-    const fresh = path.join(root, 'dbm-check-fresh');
+    const old = path.join(root, 'mia-check-old');
+    const fresh = path.join(root, 'mia-check-fresh');
     const other = path.join(root, 'someone-else');
     for (const d of [old, fresh, other]) { fs.mkdirSync(d); fs.writeFileSync(path.join(d, 'history.jsonl'), 'x'); }
     const hourAgo = new Date(Date.now() - 60 * 60_000);

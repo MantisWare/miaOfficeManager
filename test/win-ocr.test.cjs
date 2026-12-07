@@ -175,7 +175,7 @@ test('a scan past the page limit says so', { skip: winSkip }, async () => {
 
 test('a file name is only ever a name, never a command', { skip: winSkip }, async () => {
   // Run as a command, the name would create this file in PowerShell's working folder.
-  const marker = 'dbm-ocr-name-ran';
+  const marker = 'mia-ocr-name-ran';
   const odd = drawText(`odd $(New-Item ${marker}) ; name.png`, 'Opening hours are 9 to 5');
   const r = await extractDocumentText(odd);
   assert.equal(r.kind, 'text');

@@ -197,17 +197,17 @@ test('the app refuses a trimmed file call that arrives without its path', async 
 
 test('each agent\'s session scratch folder is its own; Mia reads them all', { skip: process.platform === 'win32' ? 'posix paths' : false }, () => {
   // Value: protects=one teammate can't read another's command output; fails_when=agent-tmp is left out of the walls; why_new=red team pass 2; seam=none
-  const home = '/Users/x/.dbm';
+  const home = '/Users/x/.mia';
   const d = (id, isGod, tool, target) => F.agentTmpDecision(home, id, isGod, tool, target, true).deny;
-  assert.equal(d('pam', false, 'Read', '/Users/x/.dbm/agent-tmp/jim/out.txt'), true);
-  assert.equal(d('pam', false, 'Grep', '/Users/x/.dbm/agent-tmp'), true, 'the whole scratch area');
-  assert.equal(d('pam', false, 'Write', '/Users/x/.dbm/agent-tmp/pam/a.md'), false);
-  assert.equal(d('god', true, 'Read', '/Users/x/.dbm/agent-tmp/jim/out.txt'), false);
-  assert.equal(d('pam', false, 'Bash', '/Users/x/.dbm/agent-tmp/jim'), false, 'shell commands are the sandbox\'s');
+  assert.equal(d('pam', false, 'Read', '/Users/x/.mia/agent-tmp/jim/out.txt'), true);
+  assert.equal(d('pam', false, 'Grep', '/Users/x/.mia/agent-tmp'), true, 'the whole scratch area');
+  assert.equal(d('pam', false, 'Write', '/Users/x/.mia/agent-tmp/pam/a.md'), false);
+  assert.equal(d('god', true, 'Read', '/Users/x/.mia/agent-tmp/jim/out.txt'), false);
+  assert.equal(d('pam', false, 'Bash', '/Users/x/.mia/agent-tmp/jim'), false, 'shell commands are the sandbox\'s');
   const base = { sandbox: { denyWrite: [], denyRead: ['/a'], allowRead: [] }, deny: [], sandboxOnly: true };
   const walled = F.withAgentTmpWall(base, home, 'pam', false);
-  assert.deepEqual(walled.sandbox.denyRead, ['/a', '/Users/x/.dbm/agent-tmp']);
-  assert.deepEqual(walled.sandbox.allowRead, ['/Users/x/.dbm/agent-tmp/pam']);
+  assert.deepEqual(walled.sandbox.denyRead, ['/a', '/Users/x/.mia/agent-tmp']);
+  assert.deepEqual(walled.sandbox.allowRead, ['/Users/x/.mia/agent-tmp/pam']);
   assert.equal(F.withAgentTmpWall(base, home, 'god', true), base);
   const idx = fs.readFileSync(path.join(__dirname, '..', 'src/main/index.ts'), 'utf8');
   assert.match(idx, /const walled = withMemberWall\(withAgentTmpWall\(withResearchWall\(base, researchFolders\(\)\), home, opts\.hive!\.id, !!opts\.hive!\.isGod\),\n\s+hiveRoot \?\? '', opts\.hive!\.id, Object\.keys\(hive\.registry\(\)\.agents \?\? \{\}\)\);/);
@@ -281,7 +281,7 @@ test('every agent gets a scratch folder of its own, a long or odd id included', 
   for (const odd of ['..', '../god', 'a/b']) assert.match(F.agentTmpName(odd), /^[\w-]+$/, odd);
   for (const dev of ['con', 'NUL', 'com1']) assert.notEqual(F.agentTmpName(dev), dev, `${dev}: a Windows device name`);
   if (process.platform !== 'win32') {
-    const home = '/Users/x/.dbm';
+    const home = '/Users/x/.mia';
     assert.equal(F.agentTmpDecision(home, long, false, 'Read', `${home}/agent-tmp/${name}/a`, true).deny, false, 'its own');
     assert.deepEqual(F.withAgentTmpWall({ sandbox: { denyWrite: [], denyRead: [], allowRead: [] }, deny: [], sandboxOnly: true }, home, long, false).sandbox.allowRead, [`${home}/agent-tmp/${name}`]);
   }

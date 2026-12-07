@@ -18,7 +18,7 @@ export const DEFAULT_HOME = '~/HarnessAgents';
 const NAME_MAX = 48;
 
 /** A business name as folder words: letters and digits only, joined by
- *  underscores ("MiaOfficeManager" → "Dont_Be_Mia"). '' when none. */
+ *  underscores ("Northgate Realty" → "Northgate_Realty"). '' when none. */
 export function folderWords(businessName: string): string {
   const words = String(businessName ?? '')
     .normalize('NFKC')

@@ -323,7 +323,7 @@ test('before setup the git check runs from a folder it cannot write, and never t
   assert.equal(lg.hasGit(), true);
   assert.equal(lg.notPrepared(), undefined);
   assert.deepEqual(fs.readdirSync(stuck), [], 'nothing is made in the folder the app started in');
-  assert.equal(fs.readdirSync(tmp).filter((n) => n.startsWith('dbm-git-')).length, 1, 'one temp folder of this run');
+  assert.equal(fs.readdirSync(tmp).filter((n) => n.startsWith('mia-git-')).length, 1, 'one temp folder of this run');
   lg.dispose();
   assert.deepEqual(fs.readdirSync(tmp), [], 'quitting removes the temp folder');
 });

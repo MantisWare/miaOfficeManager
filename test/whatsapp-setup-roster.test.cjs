@@ -53,7 +53,7 @@ test('the hook appends the line after both the team and solo branches, for Mia o
 test('Mia\'s rule answers setup questions with the link, never handles a key, and is gated by the build flag', () => {
   // Value: protects=the rule text the replay checks; fails_when=the sentence, link or key rule is dropped, or it ships without the flag; why_new=new sentence; seam=none; no_claim=whether Mia follows it (replay)
   assert.match(WHATSAPP_SETUP_RULE, /When the roster says WhatsApp is not connected/);
-  assert.match(WHATSAPP_SETUP_RULE, /\[Connect WhatsApp\]\(dbm:settings\/connections\/whatsapp\)/);
+  assert.match(WHATSAPP_SETUP_RULE, /\[Connect WhatsApp\]\(mia:settings\/connections\/whatsapp\)/);
   assert.match(WHATSAPP_SETUP_RULE, /"act": "query"/);
   assert.match(WHATSAPP_SETUP_RULE, /never ask for the key; if the owner pastes a key to you, never repeat, store or use it/);
   assert.match(WHATSAPP_SETUP_RULE, /Otherwise never bring WhatsApp setup up/);

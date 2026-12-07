@@ -44,7 +44,7 @@ export function WhatsAppSettings({ focus }: { focus?: { seq: number } } = {}) {
   const focusFirstStep = (): void => {
     setTimeout(() => rootRef.current?.querySelector<HTMLElement>(`[id="${stepsId}"] button`)?.focus(), 0);
   };
-  // Mia's [Connect WhatsApp](dbm:settings/connections/whatsapp) opens the steps.
+  // Mia's [Connect WhatsApp](mia:settings/connections/whatsapp) opens the steps.
   useEffect(() => {
     if (!focus || acct) return;
     setUnfolded(true);

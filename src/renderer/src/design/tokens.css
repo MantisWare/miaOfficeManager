@@ -4,7 +4,7 @@
    Two layers live here while the app migrates:
 
    1. The v2 tokens (--cth-bg, --cth-card, --cth-ink, --cth-coral-base ...). Names
-      match the kit's --dbm-* tokens after the prefix (branding/colors/colors.css).
+      match the kit's --mia-* tokens after the prefix (branding/colors/colors.css).
       New and rewritten components use only these.
    2. The v1 names (--cth-cream-*, --cth-ink-900, --cth-mint ...), kept so the
       hundreds of existing inline styles keep working, but REMAPPED onto v2 values.

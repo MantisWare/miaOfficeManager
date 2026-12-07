@@ -8,8 +8,8 @@
 # Release, signing and CI plumbing. Breaking these breaks shipping for everyone.
 /.github/workflows/    @agentvivekkumar
 /electron-builder.yml  @agentvivekkumar
-/RELEASE.md            @agentvivekkumar
-/RELEASE-CHECKLIST.md  @agentvivekkumar
+/docs/RELEASE.md            @agentvivekkumar
+/docs/RELEASE-CHECKLIST.md  @agentvivekkumar
 
 # Licensing and attribution. Changes here have legal weight.
 /LICENSE                                  @agentvivekkumar
@@ -17,8 +17,8 @@
 /src/renderer/src/assets/ATTRIBUTION.md    @agentvivekkumar
 
 # Security and privacy surface.
-/SECURITY.md   @agentvivekkumar
-/TELEMETRY.md  @agentvivekkumar
+/docs/SECURITY.md   @agentvivekkumar
+/docs/TELEMETRY.md  @agentvivekkumar
 
 # Public credit for contributors. Adding a name here is a public claim about someone's work.
 /.github/contributors-extra.json  @agentvivekkumar

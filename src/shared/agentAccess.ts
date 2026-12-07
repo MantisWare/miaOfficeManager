@@ -65,7 +65,7 @@ export function unheldMailboxesLine(cfg: {
     .flatMap(([id, c]) => (c?.email?.enabled && (present?.(id) ?? true) ? c.email.mailboxes ?? [] : [])));
   const free = (cfg.mailboxes ?? []).filter((m) => !held.has(m.id)).map((m) => m.address);
   if (!free.length) return null;
-  return `Mailboxes nobody reads yet: ${free.join(', ')}. Only the owner gives one to a member, on their Access tab, Email: link it as [<name>, Access, Email](dbm:member/<id>/access/email).`;
+  return `Mailboxes nobody reads yet: ${free.join(', ')}. Only the owner gives one to a member, on their Access tab, Email: link it as [<name>, Access, Email](mia:member/<id>/access/email).`;
 }
 
 /** Mia's roster line while WhatsApp is not connected
