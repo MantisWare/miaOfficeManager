@@ -1,0 +1,656 @@
+{
+  "_style": "Warm, hand-drawn editorial illustration for a developer blog. Flat colors, visible texture, generous negative space, no text in the image. The recurring world is a cozy pixel-art office of small AI agents at desks (The Office homage): terminals, sticky notes, coffee mugs, a kanban wall. Palette keyed to the post's topic color. 16:9, crisp at 1600x900.",
+  "agents-ran-our-launch-week-analytics": {
+    "title": "Our Agents Ran Our Launch-Week Analytics",
+    "category": "use-cases",
+    "hero": {
+      "file": "assets/media/agents-ran-our-launch-week-analytics/hero.png",
+      "alt": "Illustration: Our Agents Ran Our Launch-Week Analytics",
+      "prompt": "Hero image for a blog post titled \"Our Agents Ran Our Launch-Week Analytics\". The post is about: Ten Reddit threads, 501 comments, a Product Hunt page, GitHub traffic and PostHog funnels — read, cross-referenced, and reported by a hive of agents. The workflow, and how to point it at your own launch.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/agents-ran-our-launch-week-analytics/note-1.png",
+        "alt": "Hand-drawn sketch from “Our Agents Ran Our Launch-Week Analytics”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/agents-ran-our-launch-week-analytics/note-2.png",
+        "alt": "Hand-drawn sketch from “Our Agents Ran Our Launch-Week Analytics”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "claude-code-automation-while-you-sleep": {
+    "title": "Claude Code Automation: Let Agents Build While You Sleep",
+    "category": "guides",
+    "hero": {
+      "file": "assets/media/claude-code-automation-while-you-sleep/hero.png",
+      "alt": "Illustration: Claude Code Automation: Let Agents Build While You Sleep",
+      "prompt": "Hero image for a blog post titled \"Claude Code Automation: Let Agents Build While You Sleep\". The post is about: Claude Code automation that runs overnight: an autonomous Stop-hook loop, safe permission bypass, and guardrails so you wake up to progress, not chaos.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/claude-code-automation-while-you-sleep/note-1.png",
+        "alt": "Hand-drawn sketch from “Claude Code Automation: Let Agents Build While You Sleep”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/claude-code-automation-while-you-sleep/note-2.png",
+        "alt": "Hand-drawn sketch from “Claude Code Automation: Let Agents Build While You Sleep”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "claude-code-orchestration-guide": {
+    "title": "Orchestrating Claude Code Agents: A Practical Guide",
+    "category": "orchestration",
+    "hero": {
+      "file": "assets/media/claude-code-orchestration-guide/hero.png",
+      "alt": "Illustration: Orchestrating Claude Code Agents: A Practical Guide",
+      "prompt": "Hero image for a blog post titled \"Orchestrating Claude Code Agents: A Practical Guide\". The post is about: How to orchestrate Claude Code agents in practice: what orchestration means, how a GOD orchestrator routes and escalates work, and how to wire it up.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/claude-code-orchestration-guide/note-1.png",
+        "alt": "Hand-drawn sketch from “Orchestrating Claude Code Agents: A Practical Guide”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/claude-code-orchestration-guide/note-2.png",
+        "alt": "Hand-drawn sketch from “Orchestrating Claude Code Agents: A Practical Guide”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "command-center-guide": {
+    "title": "The Command Center: Kanban, Fleet, and Budgets in One Place",
+    "category": "guides",
+    "hero": {
+      "file": "assets/media/command-center-guide/hero.png",
+      "alt": "Illustration: The Command Center: Kanban, Fleet, and Budgets in One Place",
+      "prompt": "Hero image for a blog post titled \"The Command Center: Kanban, Fleet, and Budgets in One Place\". The post is about: A guide to Munder Difflin's Command Center — the task kanban, live fleet monitoring, per-agent budgets and cost telemetry — and when to watch the board instead of the floor.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/command-center-guide/note-1.png",
+        "alt": "Hand-drawn sketch from “The Command Center: Kanban, Fleet, and Budgets in One Place”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/command-center-guide/note-2.png",
+        "alt": "Hand-drawn sketch from “The Command Center: Kanban, Fleet, and Budgets in One Place”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "crewai-autogen-vs-a-local-agent-harness": {
+    "title": "CrewAI and AutoGen vs a Local Agent Harness: Framework or App?",
+    "category": "comparisons",
+    "hero": {
+      "file": "assets/media/crewai-autogen-vs-a-local-agent-harness/hero.png",
+      "alt": "Illustration: CrewAI and AutoGen vs a Local Agent Harness: Framework or App?",
+      "prompt": "Hero image for a blog post titled \"CrewAI and AutoGen vs a Local Agent Harness: Framework or App?\". The post is about: CrewAI, AutoGen (now Microsoft Agent Framework), and LangGraph are frameworks — Python you write to build your own agent system. A multi-agent harness is an app you download that runs a team on your repos today. Here's how to tell which one you actually need.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/crewai-autogen-vs-a-local-agent-harness/note-1.png",
+        "alt": "Hand-drawn sketch from “CrewAI and AutoGen vs a Local Agent Harness: Framework or App?”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/crewai-autogen-vs-a-local-agent-harness/note-2.png",
+        "alt": "Hand-drawn sketch from “CrewAI and AutoGen vs a Local Agent Harness: Framework or App?”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "deploy-a-blog-writer-agent": {
+    "title": "Deploy a Blog-Writer Agent: The One That Wrote This Post",
+    "category": "use-cases",
+    "hero": {
+      "file": "assets/media/deploy-a-blog-writer-agent/hero.png",
+      "alt": "Illustration: Deploy a Blog-Writer Agent: The One That Wrote This Post",
+      "prompt": "Hero image for a blog post titled \"Deploy a Blog-Writer Agent: The One That Wrote This Post\". The post is about: How Munder Difflin's blog is written by an automated writer agent in the hive — drafts in a worktree, single-committer integration, Eleventy build, human-gated deploy. Build your own.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/deploy-a-blog-writer-agent/note-1.png",
+        "alt": "Hand-drawn sketch from “Deploy a Blog-Writer Agent: The One That Wrote This Post”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/deploy-a-blog-writer-agent/note-2.png",
+        "alt": "Hand-drawn sketch from “Deploy a Blog-Writer Agent: The One That Wrote This Post”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "from-one-terminal-to-a-team": {
+    "title": "From One Terminal to a Team: Scaling Your Claude Code Workflow",
+    "category": "use-cases",
+    "hero": {
+      "file": "assets/media/from-one-terminal-to-a-team/hero.png",
+      "alt": "Illustration: From One Terminal to a Team: Scaling Your Claude Code Workflow",
+      "prompt": "Hero image for a blog post titled \"From One Terminal to a Team: Scaling Your Claude Code Workflow\". The post is about: The workflow shift from a single Claude Code session to a coordinated team of agents — what changes, where it breaks, and the concrete before-and-after.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/from-one-terminal-to-a-team/note-1.png",
+        "alt": "Hand-drawn sketch from “From One Terminal to a Team: Scaling Your Claude Code Workflow”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/from-one-terminal-to-a-team/note-2.png",
+        "alt": "Hand-drawn sketch from “From One Terminal to a Team: Scaling Your Claude Code Workflow”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "how-to-install-and-use-munder-difflin": {
+    "title": "How to Install and Use Munder Difflin: A Beginner's Guide",
+    "category": "guides",
+    "hero": {
+      "file": "assets/media/how-to-install-and-use-munder-difflin/hero.png",
+      "alt": "The first Munder Difflin onboarding screen, asking whether you are technical or non-technical",
+      "prompt": "",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/note-1.png",
+        "alt": "Hand-drawn sketch from “How to Install and Use Munder Difflin”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/note-2.png",
+        "alt": "Hand-drawn sketch from “How to Install and Use Munder Difflin”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-terminal": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-terminal.png",
+        "alt": "A macOS Terminal window showing claude --version and codex --version both returning version numbers",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-download": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-download.png",
+        "alt": "The Munder Difflin download page showing builds for macOS, Windows and Linux",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-persona": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-persona.png",
+        "alt": "The first onboarding screen asking whether you are technical or non-technical",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-welcome": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-welcome.png",
+        "alt": "The onboarding screen introducing the office floor and its parts",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-home": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-home.png",
+        "alt": "The onboarding step for choosing an empty home folder for the app",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-engine": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-engine.png",
+        "alt": "The onboarding step for naming your clone and picking its AI engine",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-repos": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-repos.png",
+        "alt": "The onboarding step for adding a project folder",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-permissions": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-permissions.png",
+        "alt": "The onboarding step choosing how much agents can do on their own",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-floor": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-floor.png",
+        "alt": "The Munder Difflin office floor on a fresh setup, with Mia the orchestrator at his desk and the Command Center panel on the right",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-addagent": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-addagent.png",
+        "alt": "The Add Agent panel showing the identity step, a name field, and a grid of selectable Office characters",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-triggers": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-triggers.png",
+        "alt": "The triggers tab showing schedules, context, webhooks and organisation",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-schedule": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-schedule.png",
+        "alt": "The new schedule form with label, recipient and prompt fields",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-settings": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-settings.png",
+        "alt": "The Munder Difflin settings panel with the Prerequisites section open, listing uv, git and Node.js as ready",
+        "prompt": "",
+        "status": "ready"
+      },
+      "shot-focus": {
+        "file": "assets/media/how-to-install-and-use-munder-difflin/shot-focus.png",
+        "alt": "Munder Difflin in focus mode, showing a single agent's terminal at full width with the agent list on the left",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "how-to-run-multiple-claude-code-agents": {
+    "title": "How to Run Multiple Claude Code Agents (Without Losing Track)",
+    "category": "guides",
+    "hero": {
+      "file": "assets/media/how-to-run-multiple-claude-code-agents/hero.png",
+      "alt": "Illustration: How to Run Multiple Claude Code Agents (Without Losing Track)",
+      "prompt": "Hero image for a blog post titled \"How to Run Multiple Claude Code Agents (Without Losing Track)\". The post is about: Run several Claude Code agents in parallel without the chaos: give each a role, let them coordinate, and stop alt-tabbing between terminal windows.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/how-to-run-multiple-claude-code-agents/note-1.png",
+        "alt": "Hand-drawn sketch from “How to Run Multiple Claude Code Agents (Without Losing Track)”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/how-to-run-multiple-claude-code-agents/note-2.png",
+        "alt": "Hand-drawn sketch from “How to Run Multiple Claude Code Agents (Without Losing Track)”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "how-to-talk-to-your-orchestrator": {
+    "title": "How to Brief Your Orchestrator (So the Floor Actually Ships)",
+    "category": "guides",
+    "hero": {
+      "file": "assets/media/how-to-talk-to-your-orchestrator/hero.png",
+      "alt": "Illustration: How to Brief Your Orchestrator (So the Floor Actually Ships)",
+      "prompt": "Hero image for a blog post titled \"How to Brief Your Orchestrator (So the Floor Actually Ships)\". The post is about: A practical guide to briefing Munder Difflin's GOD orchestrator: state the goal not the steps, set constraints and budgets, name the deliverable, and let Mia staff the floor. With bad-vs-good brief examples, mid-run steering, and Talk mode.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/how-to-talk-to-your-orchestrator/note-1.png",
+        "alt": "Hand-drawn sketch from “How to Brief Your Orchestrator (So the Floor Actually Ships)”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/how-to-talk-to-your-orchestrator/note-2.png",
+        "alt": "Hand-drawn sketch from “How to Brief Your Orchestrator (So the Floor Actually Ships)”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "human-in-the-loop-ai-agents": {
+    "title": "Human-in-the-Loop AI Agents: Approvals That Don't Slow You Down",
+    "category": "orchestration",
+    "hero": {
+      "file": "assets/media/human-in-the-loop-ai-agents/hero.png",
+      "alt": "Illustration: Human-in-the-Loop AI Agents: Approvals That Don't Slow You Down",
+      "prompt": "Hero image for a blog post titled \"Human-in-the-Loop AI Agents: Approvals That Don't Slow You Down\". The post is about: Design human-in-the-loop AI agents that stay autonomous: an approvals queue that escalates only spend, destructive ops, and scope changes.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/human-in-the-loop-ai-agents/note-1.png",
+        "alt": "Hand-drawn sketch from “Human-in-the-Loop AI Agents: Approvals That Don't Slow You Down”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/human-in-the-loop-ai-agents/note-2.png",
+        "alt": "Hand-drawn sketch from “Human-in-the-Loop AI Agents: Approvals That Don't Slow You Down”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "munder-difflin-faq": {
+    "title": "Munder Difflin FAQ: Everything People Ask",
+    "category": "concepts",
+    "hero": {
+      "file": "assets/media/munder-difflin-faq/hero.png",
+      "alt": "Illustration: Munder Difflin FAQ: Everything People Ask",
+      "prompt": "Hero image for a blog post titled \"Munder Difflin FAQ: Everything People Ask\". The post is about: Answers to the top Munder Difflin questions — what it is, is it free, does it run locally, which platforms, and how it differs from many terminals.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/munder-difflin-faq/note-1.png",
+        "alt": "Hand-drawn sketch from “Munder Difflin FAQ: Everything People Ask”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "run-a-mixed-engine-office": {
+    "title": "Run a Mixed-Engine Office: the Right CLI for Every Desk",
+    "category": "guides",
+    "hero": {
+      "file": "assets/media/run-a-mixed-engine-office/hero.png",
+      "alt": "Illustration: Run a Mixed-Engine Office: the Right CLI for Every Desk",
+      "prompt": "Hero image for a blog post titled \"Run a Mixed-Engine Office: the Right CLI for Every Desk\". The post is about: A practical guide to mixing agent engines on one Munder Difflin floor: Claude Code as orchestrator, Codex for coding bursts, Copilot for dispatched tasks, and OpenCode/Crush/pi.dev for BYOK keys and local models.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/run-a-mixed-engine-office/note-1.png",
+        "alt": "Hand-drawn sketch from “Run a Mixed-Engine Office: the Right CLI for Every Desk”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/run-a-mixed-engine-office/note-2.png",
+        "alt": "Hand-drawn sketch from “Run a Mixed-Engine Office: the Right CLI for Every Desk”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "run-an-office-of-ai-agents": {
+    "title": "Run an Office of AI Agents While You Sleep",
+    "category": "use-cases",
+    "hero": {
+      "file": "assets/media/run-an-office-of-ai-agents/hero.png",
+      "alt": "Illustration: Run an Office of AI Agents While You Sleep",
+      "prompt": "Hero image for a blog post titled \"Run an Office of AI Agents While You Sleep\". The post is about: What it takes to run a self-coordinating office of AI coding agents that keeps shipping after you log off — and the guardrails that keep it sane.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/run-an-office-of-ai-agents/note-1.png",
+        "alt": "Hand-drawn sketch from “Run an Office of AI Agents While You Sleep”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/run-an-office-of-ai-agents/note-2.png",
+        "alt": "Hand-drawn sketch from “Run an Office of AI Agents While You Sleep”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "shareable-agent-roles": {
+    "title": "Shareable Agent Roles: A Portable Format for Hiring AI Coworkers",
+    "category": "concepts",
+    "hero": {
+      "file": "assets/media/shareable-agent-roles/hero.png",
+      "alt": "Illustration: Shareable Agent Roles: A Portable Format for Hiring AI Coworkers",
+      "prompt": "Hero image for a blog post titled \"Shareable Agent Roles: A Portable Format for Hiring AI Coworkers\". The post is about: Why agent roles should be portable: what a hire manifest encodes, how one-click hiring stays safe, and how The Hiring Fair turns tacit setup into a shareable artifact.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/shareable-agent-roles/note-1.png",
+        "alt": "Hand-drawn sketch from “Shareable Agent Roles: A Portable Format for Hiring AI Coworkers”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/shareable-agent-roles/note-2.png",
+        "alt": "Hand-drawn sketch from “Shareable Agent Roles: A Portable Format for Hiring AI Coworkers”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "small-team-ai-agents-playbook": {
+    "title": "A Small-Team Playbook for AI Coding Agents",
+    "category": "guides",
+    "hero": {
+      "file": "assets/media/small-team-ai-agents-playbook/hero.png",
+      "alt": "Illustration: A Small-Team Playbook for AI Coding Agents",
+      "prompt": "Hero image for a blog post titled \"A Small-Team Playbook for AI Coding Agents\". The post is about: How a small team adopts a hive of AI coding agents without chaos — the roles to assign, the cadence to run, and the guardrails that keep it safe.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/small-team-ai-agents-playbook/note-1.png",
+        "alt": "Hand-drawn sketch from “A Small-Team Playbook for AI Coding Agents”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/small-team-ai-agents-playbook/note-2.png",
+        "alt": "Hand-drawn sketch from “A Small-Team Playbook for AI Coding Agents”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "the-clone-army-trap-mixed-swarm-vs-identical-agents": {
+    "title": "The Clone Army Is a Trap: Why a Mixed Swarm Beats Ten Identical Agents",
+    "category": "concepts",
+    "hero": {
+      "file": "assets/media/the-clone-army-trap-mixed-swarm-vs-identical-agents/hero.png",
+      "alt": "Illustration: The Clone Army Is a Trap: Why a Mixed Swarm Beats Ten Identical Agents",
+      "prompt": "Hero image for a blog post titled \"The Clone Army Is a Trap: Why a Mixed Swarm Beats Ten Identical Agents\". The post is about: Spinning up tens of identical top-tier CLI agents feels powerful and burns tokens on work a cheaper agent could do. A mixed-capability swarm with shared memory wins on cost — and often on quality.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/the-clone-army-trap-mixed-swarm-vs-identical-agents/note-1.png",
+        "alt": "Hand-drawn sketch from “The Clone Army Is a Trap: Why a Mixed Swarm Beats Ten Identical Agents”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/the-clone-army-trap-mixed-swarm-vs-identical-agents/note-2.png",
+        "alt": "Hand-drawn sketch from “The Clone Army Is a Trap: Why a Mixed Swarm Beats Ten Identical Agents”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "the-office-parody-behind-munder-difflin": {
+    "title": "The Office Parody Behind Munder Difflin (and Why It Helps)",
+    "category": "story",
+    "hero": {
+      "file": "assets/media/the-office-parody-behind-munder-difflin/hero.png",
+      "alt": "Illustration: The Office Parody Behind Munder Difflin (and Why It Helps)",
+      "prompt": "Hero image for a blog post titled \"The Office Parody Behind Munder Difflin (and Why It Helps)\". The post is about: Why Munder Difflin is a loving parody of The Office — and how the office metaphor makes a hive of AI agents genuinely easier to understand and trust.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/the-office-parody-behind-munder-difflin/note-1.png",
+        "alt": "Hand-drawn sketch from “The Office Parody Behind Munder Difflin (and Why It Helps)”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/the-office-parody-behind-munder-difflin/note-2.png",
+        "alt": "Hand-drawn sketch from “The Office Parody Behind Munder Difflin (and Why It Helps)”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "turn-feedback-into-a-backlog-with-agents": {
+    "title": "Turn a Firehose of Feedback into a Backlog with Agents",
+    "category": "use-cases",
+    "hero": {
+      "file": "assets/media/turn-feedback-into-a-backlog-with-agents/hero.png",
+      "alt": "Illustration: Turn a Firehose of Feedback into a Backlog with Agents",
+      "prompt": "Hero image for a blog post titled \"Turn a Firehose of Feedback into a Backlog with Agents\". The post is about: 516 Reddit comments, 27 Product Hunt threads, GitHub issues and Discord — launch week buries you in feedback that decays if unprocessed. The agent workflow that turned ours into a ranked backlog, with receipts.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/turn-feedback-into-a-backlog-with-agents/note-1.png",
+        "alt": "Hand-drawn sketch from “Turn a Firehose of Feedback into a Backlog with Agents”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/turn-feedback-into-a-backlog-with-agents/note-2.png",
+        "alt": "Hand-drawn sketch from “Turn a Firehose of Feedback into a Backlog with Agents”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "voice-as-a-control-plane-for-agent-fleets": {
+    "title": "Voice Is a Control Plane, Not a Gimmick",
+    "category": "concepts",
+    "hero": {
+      "file": "assets/media/voice-as-a-control-plane-for-agent-fleets/hero.png",
+      "alt": "Illustration: Voice Is a Control Plane, Not a Gimmick",
+      "prompt": "Hero image for a blog post titled \"Voice Is a Control Plane, Not a Gimmick\". The post is about: Voice is a terrible way to write code and a great way to run a fleet. Why low-bandwidth commands over high-bandwidth work is the right split — with Munder Difflin's Talk mode (echo-back confirmation, spend caps, mia-voice attribution) as the case study.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/voice-as-a-control-plane-for-agent-fleets/note-1.png",
+        "alt": "Hand-drawn sketch from “Voice Is a Control Plane, Not a Gimmick”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/voice-as-a-control-plane-for-agent-fleets/note-2.png",
+        "alt": "Hand-drawn sketch from “Voice Is a Control Plane, Not a Gimmick”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "what-is-a-multi-agent-harness": {
+    "title": "What Is a Multi-Agent Harness? (Plain-English Guide)",
+    "category": "concepts",
+    "hero": {
+      "file": "assets/media/what-is-a-multi-agent-harness/hero.png",
+      "alt": "Illustration: What Is a Multi-Agent Harness? (Plain-English Guide)",
+      "prompt": "Hero image for a blog post titled \"What Is a Multi-Agent Harness? (Plain-English Guide)\". The post is about: A multi-agent harness coordinates several AI coding agents into one team — here's what that means, and how it differs from a single agent or a framework.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/what-is-a-multi-agent-harness/note-1.png",
+        "alt": "Hand-drawn sketch from “What Is a Multi-Agent Harness? (Plain-English Guide)”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/what-is-a-multi-agent-harness/note-2.png",
+        "alt": "Hand-drawn sketch from “What Is a Multi-Agent Harness? (Plain-English Guide)”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "why-local-first-matters-for-ai-agents": {
+    "title": "Why Local-First Matters for Your AI Agents",
+    "category": "use-cases",
+    "hero": {
+      "file": "assets/media/why-local-first-matters-for-ai-agents/hero.png",
+      "alt": "Illustration: Why Local-First Matters for Your AI Agents",
+      "prompt": "Hero image for a blog post titled \"Why Local-First Matters for Your AI Agents\". The post is about: The control, privacy, and cost case for keeping your AI agents and their memory on your own machine — and what cloud orchestration quietly costs.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/why-local-first-matters-for-ai-agents/note-1.png",
+        "alt": "Hand-drawn sketch from “Why Local-First Matters for Your AI Agents”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/why-local-first-matters-for-ai-agents/note-2.png",
+        "alt": "Hand-drawn sketch from “Why Local-First Matters for Your AI Agents”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  },
+  "why-we-built-munder-difflin": {
+    "title": "Why We Built Munder Difflin",
+    "category": "story",
+    "hero": {
+      "file": "assets/media/why-we-built-munder-difflin/hero.png",
+      "alt": "Illustration: Why We Built Munder Difflin",
+      "prompt": "Hero image for a blog post titled \"Why We Built Munder Difflin\". The post is about: The origin story of Munder Difflin — how the pain of juggling Claude Code terminals led to a coordinated, memory-backed hive of agents you can watch.",
+      "status": "ready"
+    },
+    "inline": {
+      "note-1": {
+        "file": "assets/media/why-we-built-munder-difflin/note-1.png",
+        "alt": "Hand-drawn sketch from “Why We Built Munder Difflin”",
+        "prompt": "",
+        "status": "ready"
+      },
+      "note-2": {
+        "file": "assets/media/why-we-built-munder-difflin/note-2.png",
+        "alt": "Hand-drawn sketch from “Why We Built Munder Difflin”",
+        "prompt": "",
+        "status": "ready"
+      }
+    },
+    "youtube": []
+  }
+}
