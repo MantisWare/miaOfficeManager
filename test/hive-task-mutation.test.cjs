@@ -1,0 +1,153 @@
+'use strict';
+
+/**
+ * Regression for the 2026-08-15 webhook-card loss: ASK ME had read an eight-card
+ * ledger, the webhook appended card nine, then ASK ME overwrote tasks.json with
+ * its stale eight-card snapshot while recording an answer. Renderer actions must
+ * mutate one card against the latest main-process ledger instead of replacing the
+ * whole collection they happened to read earlier.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const loadTs = require('./load-ts.cjs');
+
+const { HiveManager } = loadTs('src/main/hive.ts');
+
+function floor(t) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'md-task-mutate-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  return new HiveManager(() => home);
+}
+
+function card(id, extra = {}) {
+  return {
+    id,
+    title: id,
+    status: 'todo',
+    dependsOn: [],
+    priority: 3,
+    createdAt: '2026-08-15T08:00:00.000Z',
+    ...extra
+  };
+}
+
+function tasks(hive) {
+  return hive.tasks().tasks;
+}
+
+test('patching a stale UI card preserves a concurrently appended webhook card', (t) => {
+  const hive = floor(t);
+  const question = card('needs-human', {
+    status: 'blocked',
+    humanQA: [{ q: 'Which option?', askedAt: '2026-08-15T08:00:00.000Z' }]
+  });
+  hive.writeTasks([question]);
+
+  // The renderer still holds this one-card snapshot when the webhook arrives.
+  const staleQuestion = structuredClone(tasks(hive)[0]);
+  const webhook = card('webhook-1', {
+    webhook: { tokenHash: 'a'.repeat(64) }
+  });
+  assert.equal(hive.addTask(webhook), true);
+
+  staleQuestion.humanQA[0].a = 'Option B';
+  staleQuestion.humanQA[0].answeredAt = '2026-08-15T08:00:01.000Z';
+  assert.equal(hive.patchTask(staleQuestion.id, { humanQA: staleQuestion.humanQA }), true);
+
+  assert.deepEqual(tasks(hive).map((task) => task.id), ['needs-human', 'webhook-1']);
+  assert.equal(tasks(hive)[0].humanQA[0].a, 'Option B');
+  assert.equal(tasks(hive)[1].webhook.tokenHash, 'a'.repeat(64));
+});
+
+test('atomic add is idempotent, and the app has no way to delete a card', (t) => {
+  const hive = floor(t);
+  hive.writeTasks([card('existing')]);
+
+  assert.equal(hive.addTask(card('new')), true);
+  assert.equal(hive.addTask(card('new', { title: 'duplicate' })), false);
+  assert.equal(hive.deleteTask, undefined, 'a card ends only as Done (ship 2026-10-03)');
+
+  assert.deepEqual(tasks(hive).map((task) => task.id), ['existing', 'new']);
+  assert.equal(tasks(hive)[1].title, 'new');
+});
+
+test('patch refuses an unknown card without rewriting the ledger', (t) => {
+  const hive = floor(t);
+  hive.writeTasks([card('existing')]);
+
+  assert.equal(hive.patchTask('missing', { status: 'done' }), false);
+  assert.deepEqual(tasks(hive), [card('existing')]);
+});
+
+test('renderer task actions never send a whole stale ledger back to main', () => {
+  const root = path.resolve(__dirname, '..');
+  const preload = fs.readFileSync(path.join(root, 'src/preload/index.ts'), 'utf8');
+  const main = fs.readFileSync(path.join(root, 'src/main/index.ts'), 'utf8');
+  const sources = [
+    'src/renderer/src/components/AskMeTab.tsx',
+    'src/renderer/src/components/TaskDetailOverlay.tsx',
+    'src/renderer/src/components/TasksKanban.tsx',
+    'src/renderer/src/hooks/useHive.ts'
+  ].map((file) => fs.readFileSync(path.join(root, file), 'utf8'));
+
+  for (const source of sources) {
+    assert.doesNotMatch(source, /hiveWriteTasks\s*\(/,
+      'renderer code must use atomic task IPC rather than overwrite tasks.json');
+  }
+  assert.doesNotMatch(preload, /hiveWriteTasks\s*:/,
+    'the renderer bridge must not expose the unsafe whole-ledger write primitive');
+  assert.doesNotMatch(main, /ipcMain\.handle\('hive:writeTasks'/,
+    'main must not accept whole-ledger writes from a stale renderer');
+  assert.match(sources[0], /hivePatchTask\s*\(/);
+  assert.match(sources[1], /hiveMoveTask\s*\(/);
+  assert.match(sources[2], /hiveCloseTask\s*\(/);
+  assert.doesNotMatch(preload, /'hive:addTask'/, 'the renderer has no raw card append');
+});
+
+test('the owner closing a card ends it as Done by their decision, keeps it, and tells Mia', async (t) => {
+  // Value: protects=D2, a dropped card is Done marked as the owner's call and Mia hears of every owner change; fails_when=dismiss deletes the card, closedBy is missing, moving out of Done keeps the mark, or Mia is not told; why_new=dismiss used to delete (card-lifecycle.md T6); seam=none
+  const hive = floor(t);
+  await hive.ensureAgent({ id: 'god', name: 'Mia', provider: 'claude', cwd: os.tmpdir(), isGod: true });
+  hive.writeTasks([card('t1', { status: 'blocked', title: 'Pay the supplier', notes: 'kept' })]);
+  assert.equal(hive.ownerCloseTask('t1', 'Not needed this month'), true);
+  let c = tasks(hive)[0];
+  assert.deepEqual([c.status, c.closedBy, c.closedReason, c.notes], ['done', 'owner', 'Not needed this month', 'kept']);
+  // Out of Done only into To do, with a reason (owner, 2026-10-11).
+  assert.equal(hive.ownerMoveTask('t1', 'doing', 'wrong'), false, 'never straight to Doing');
+  assert.equal(hive.ownerMoveTask('t1', 'todo'), false, 'a reason is needed');
+  assert.equal(hive.ownerMoveTask('t1', 'todo', 'Marked done by mistake'), true);
+  c = tasks(hive)[0];
+  assert.deepEqual([c.status, c.closedBy, c.closedReason], ['todo', undefined, undefined], 'moving out of Done clears the mark');
+  assert.equal(hive.ownerMoveTask('t1', 'done'), true);
+  assert.equal(tasks(hive)[0].closedBy, 'owner', 'a move to Done is the owner\'s decision');
+  assert.equal(hive.ownerMoveTask('t1', 'blocked'), false, 'Blocked is Mia\'s, for a question on Ask me');
+  assert.equal(tasks(hive)[0].status, 'done');
+  assert.equal(hive.ownerCloseTask('missing'), false);
+  const inbox = path.join(hive.root(), 'agents', 'god', 'inbox');
+  const notes = fs.readdirSync(inbox).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(inbox, f), 'utf8')));
+  assert.deepEqual(notes.map((m) => m.subject).sort(), ['OWNER CLOSED card t1', 'OWNER CLOSED card t1', 'OWNER MOVED card t1 to To do'].sort());
+  assert.match(notes.find((m) => /MOVED/.test(m.subject)).body, /from Done to To do\. Reason: Marked done by mistake/);
+  assert.ok(notes.every((m) => m.act === 'inform' && m.from === 'human' && m.conversation === 'card:t1'));
+  assert.match(notes.find((m) => /Reason/.test(m.body)).body, /The owner closed card t1 "Pay the supplier" as Done\. Reason: Not needed this month/);
+});
+
+test('the renderer can no longer delete a card', () => {
+  // Value: protects=Done is the only ending (D2); fails_when=a delete path comes back to the bridge or IPC; why_new=T6; seam=source pin
+  const root = path.resolve(__dirname, '..');
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'src/preload/index.ts'), 'utf8'), /hiveDeleteTask/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'src/main/index.ts'), 'utf8'), /'hive:deleteTask'/);
+});
+
+test('the owner cannot move a card to Blocked or Waiting from Task detail or the IPC', () => {
+  // Value: protects=Blocked always means a question waits on Ask me, which only Mia raises; fails_when=the status menu offers Blocked again or the IPC accepts it; why_new=owner, ship 2026-10-03; seam=source pin
+  const root = path.resolve(__dirname, '..');
+  const kanban = fs.readFileSync(path.join(root, 'src/renderer/src/components/TasksKanban.tsx'), 'utf8');
+  // Waiting names who the card waits on, so it is Mia's too (owner, 2026-10-03).
+  assert.match(kanban, /COLUMNS\.filter\(\(c\) => \(\(c\.key !== 'blocked' && c\.key !== 'waiting'\) \|\| task\.status === c\.key\) && !\(task\.status === 'done' && c\.key === 'doing'\)\)/);
+  assert.match(kanban, /disabled=\{c\.key === 'blocked' \|\| c\.key === 'waiting'\}/);
+  assert.match(fs.readFileSync(path.join(root, 'src/main/index.ts'), 'utf8'), /!\['todo', 'doing', 'done'\]\.includes\(status as string\)/);
+});
