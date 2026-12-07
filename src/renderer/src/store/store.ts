@@ -616,7 +616,7 @@ type PersistedAgent = Omit<Agent, 'recentAssistantText' | 'recentTextTs' | 'bloc
 // ─── The roster mirror ──────────────────────────────────────────────────────
 //
 // localStorage is partitioned by ORIGIN, and the two ways this app runs do not
-// share one: `npm run dev` serves the renderer from http://localhost:5173, a
+// share one: `pnpm run dev` serves the renderer from http://localhost:5173, a
 // packaged build loads it from file://. So the roster — agents, their private
 // notes, worktree paths, archived entries, parked queues — was invisible to
 // whichever of the two you were not currently in, even though the hive on disk

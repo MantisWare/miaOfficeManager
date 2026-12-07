@@ -2,9 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { ErrorBoundary, reportRendererFailure } from './components/ErrorBoundary';
-// The brand kit's Struck M (branding/logo/mark), for the window icon and the
-// loading screen. It replaced the old Mia portrait (owner, 2026-09-25).
-import brandMark from '@brandkit/logo/mark/struck-m-light.svg?url';
+// The brand kit's M (branding/logo/mark), for the window icon and the
+// loading screen.
+import brandMark from '@brandkit/logo/mark/mark-light.svg?url';
 import './design/global.css';
 import './i18n';
 

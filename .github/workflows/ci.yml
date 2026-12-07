@@ -25,26 +25,27 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+          cache: pnpm
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       - name: Typecheck (node + web)
-        run: npm run typecheck
+        run: pnpm run typecheck
       # Release gate: every advertised download link and docs version string must
       # match package.json. A version left behind in RELEASE.md / docs turns the
       # download buttons into 404s the moment the next release ships — this catches
       # it on the release branch, before a tag, instead of on launch day.
       - name: Release links consistent
-        run: npm run check:links
+        run: pnpm run check:links
 
       # Release gate: every bold lead in under What's new must end in . ! ? or a comma, the
       # rule miaofficemanager.com's /download list reads (website latest.js whatsNew). 0.2.4
       # shipped "**Company foundations:**" and the site dropped its headline.
       - name: Release lead ins show on the website
-        run: npm run check:leadins
+        run: pnpm run check:leadins
 
   build:
     name: Build
@@ -52,12 +53,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
 
   # macOS ships first, and tests scoped to macOS or POSIX (test/platform.cjs)
   # run only here. Supersedes R6 in docs/designs/windows-11-installer.md.
@@ -67,15 +69,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+          cache: pnpm
       # Install scripts must run: they finish the Electron runtime and node-pty.
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       - name: Test suite
-        run: npm run test:focused
+        run: pnpm run test:focused
 
   test-windows:
     name: Tests (Windows)
@@ -85,11 +88,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      # node-gyp (native node-pty rebuild in npm ci) needs distutils.
+          cache: pnpm
+      # node-gyp (native node-pty rebuild during pnpm install) needs distutils.
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -97,6 +101,6 @@ jobs:
         run: python -m pip install --upgrade setuptools
       # Install scripts must run: they finish the Electron runtime and node-pty.
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       - name: Test suite
-        run: npm run test:focused
+        run: pnpm run test:focused

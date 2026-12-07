@@ -4,8 +4,8 @@
  * app's real components: builds tools/studio-lab/reference.tsx into one page,
  * then captures each screen with headless Chrome at 1440 x 900.
  *
- *   npm run shoot                 every screen
- *   npm run shoot -- home-dark    just the ones named
+ *   pnpm run shoot                 every screen
+ *   pnpm run shoot -- home-dark    just the ones named
  *
  * Then `python3 branding/source/build.py social guide` rebuilds the social
  * card and the brand guide PDF, which use these screens.

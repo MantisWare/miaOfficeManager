@@ -4,7 +4,7 @@
  * file: script, styles, fonts and images all inlined, so it opens offline by
  * double-click, can be shared as a file, and records cleanly for demo videos.
  *
- *   npm run lab              writes docs/demo/studio-lab.html
+ *   pnpm run lab              writes docs/demo/studio-lab.html
  *   node tools/studio-lab/build.mjs <out.html>
  *
  * It is built from the app's real studio components, so rebuilding after a
@@ -38,7 +38,7 @@ const urlAsDataUrl = {
 };
 
 /** Build the lab; returns the HTML. Writes it to `out` unless `out` is null.
- *  `entry` builds another page the same way (reference.tsx, for `npm run shoot`). */
+ *  `entry` builds another page the same way (reference.tsx, for `pnpm run shoot`). */
 export async function buildLab(out = DEFAULT_OUT, { entry = 'lab.tsx', title = 'Studio lab', minify = true } = {}) {
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
   const res = await build({

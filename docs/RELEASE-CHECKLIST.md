@@ -15,11 +15,11 @@ successful release never touches.
 
 ## Before the tag: mechanical gates (run these first)
 
-- [ ] **`npm run check:links` passes.** Every download link in `RELEASE.md` and every advertised
+- [ ] **`pnpm run check:links` passes.** Every download link in `RELEASE.md` and every advertised
   version in `docs/index.html` must match `package.json`. electron-builder bakes
   the version into each artifact name, so a version left behind here turns the release page's
   download buttons into 404s the moment the tag ships. This is also enforced in CI on `release/**`,
-  but run it locally before you tag. After publishing, `npm run check:links -- --live` HEADs every
+  but run it locally before you tag. After publishing, `pnpm run check:links -- --live` HEADs every
   URL and requires 200.
 - [ ] **`package.json` version is the real release version** (not an `-rc` string), and `RELEASE.md`,
   `build/release-notes.md` and `CHANGELOG.md` all name that same version.
@@ -28,7 +28,7 @@ successful release never touches.
   as "New in vN" (a bold part must end in `.`, `!`, `?` or `,` to count), and the update toast
   starts from the same bullets. Put owner facing items first and bold only the ones the site
   should show; write fun, fixes and developer items as plain bullets after them.
-  `npm run check:leadins` (also in CI on `release/**`) fails on a bold part the site would skip.
+  `pnpm run check:leadins` (also in CI on `release/**`) fails on a bold part the site would skip.
 - [ ] **A hand edit to a published release body is also made in `RELEASE.md`.** The body is built
   from `RELEASE.md` at the tag (`tools/release-assets.cjs`), so re-running that tag's release
   workflow puts the tag's text back. Edit both, and do not re-run an old tag's workflow after.

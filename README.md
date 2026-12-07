@@ -328,25 +328,26 @@ it.
 
 ### Build from source
 
-You need Node.js 20 or newer, npm, and a C/C++ toolchain for `node-pty` (on a Mac:
+You need Node.js 20 or newer, pnpm 11 (the version in `packageManager`), and a C/C++ toolchain for `node-pty` (on a Mac:
 `xcode-select --install`; on Windows, [`node-pty`'s prerequisites](https://github.com/microsoft/node-pty#dependencies)).
 
 ```bash
 git clone https://github.com/agentvivekkumar/miaofficemanager.git
 cd miaofficemanager
-npm install        # also rebuilds node-pty for Electron
-npm run dev        # the app with hot reload
+pnpm install       # also rebuilds node-pty for Electron
+pnpm run dev       # the app with hot reload
 ```
 
 ```bash
-npm run typecheck     # main, preload and renderer
-npm run test:focused  # the node:test suite in test/
-npm run build         # production build
-npm run dist:mac      # the Mac installer, in dist/
-npm run dist:win      # the Windows installer, in dist/
+pnpm run typecheck     # main, preload and renderer
+pnpm run test:focused  # the node:test suite in test/
+pnpm run build         # production build
+pnpm run dist:mac      # the Mac installer, in dist/
+pnpm run dist:win      # the Windows installer, in dist/
 ```
 
-If `node-pty` fails to load after an Electron upgrade, run `npm install` again.
+If `node-pty` fails to load after an Electron upgrade, run `pnpm install` again.
+`blog/` and `landing-remotion/` are separate packages and still install with npm.
 
 ### Where to read next
 

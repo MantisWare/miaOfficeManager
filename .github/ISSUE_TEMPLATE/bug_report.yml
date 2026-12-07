@@ -92,7 +92,7 @@ body:
           required: false
         - label: I'm on the latest release, or I've said above why I can't be.
           required: true
-        - label: I re-ran `npm install` so `node-pty` is rebuilt for the current Electron ABI (source installs only).
+        - label: I re-ran `pnpm install` so `node-pty` is rebuilt for the current Electron ABI (source installs only).
           required: true
         - label: I searched existing issues and this isn't a duplicate.
           required: true

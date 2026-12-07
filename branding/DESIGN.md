@@ -49,7 +49,7 @@ Mia can't settle comes to you.
 The app grew out of Munder Difflin, and v1 kept its shape: a pixel office floor in
 the middle, a strip of agent cards along the bottom, a Command Center on the right, and
 pixel type and arcade color throughout. People read v1 as a copy. v2 keeps what is
-ours (the name, the Struck M, Mia, the cast, the delegation idea, the business
+ours (the name, the M mark, Mia, the cast, the delegation idea, the business
 features) and replaces everything that was shared: the floor, the layout, the pixel UI
 and the arcade palette.
 
@@ -67,50 +67,45 @@ illustration. The difference is scale, not volume.
 There is no louder web palette. A hue means the same thing everywhere: coral means
 "needs you", green means "done" or "on", blue means "working".
 
-### 1.4 The mark: Struck M
+### 1.4 The mark
 
-The mark is unchanged from v1. It is the one pixel element in the brand, kept on
-purpose as a signature.
+A drawn capital M standing on a short coral desk. The desk is the work. The M is Mia,
+who stands on it. There is no slash: a line through the letter was the old mark.
 
-A pixel capital M with a coral slash through it.
+**Construction.** One filled path and one rounded bar, in a 16 × 16 box. Origin
+top-left, `x` right, `y` down. The path, in order:
 
-**Construction.** 16 × 16 cell grid. Origin top-left, `x` right, `y` down.
+`(2.1, 2.8) (2.1, 13.2) (4.55, 13.2) (4.55, 8.15) (8, 11.85) (11.45, 8.15) (11.45, 13.2) (13.9, 13.2) (13.9, 2.8) (11.15, 2.8) (8, 6.85) (4.85, 2.8)`
 
-- Stems: columns 2, 3, 12 and 13, rows 3 to 13.
-- Diagonals, each two cells thick: (4,3) (4,4) (5,4) (5,5) (6,5) (6,6) (7,6) (7,7),
-  mirrored across x = 7.5 for the right side.
-- Slash: every cell with `x + y ∈ {15, 16}` for `1 ≤ x ≤ 14`, drawn over the M with no
-  knockout gap.
+The desk is a rounded rectangle at `x 3.4, y 14.35, width 9.2, height 1.05, radius 0.52`.
 
 **Colors.** The mark does not follow the theme.
 
-| Use | M | Slash | Ground |
+| Use | M | Desk | Ground |
 |---|---|---|---|
 | On light | `#1A1320` | `#FF6B6B` | transparent or `#F7F7FB` |
 | On dark | `#ECEAF4` | `#FF6B6B` | transparent or `#14131C` |
 
-The slash is always `#FF6B6B`, which is the logo coral, not the UI coral (§3.2). The mark
+The desk is always `#FF6B6B`, which is the logo coral, not the UI coral (§3.2). The mark
 is a logo, not UI.
 
 **Size and space**
 
-- Render only at integer multiples of 16 px, or as SVG with `shape-rendering:
-  crispEdges`. Never blur, anti-alias or resample it at a fraction. Minimum 16 px.
-- Clear space is 2 cells (1/8 of the mark's width) on every side.
-- In the app top bar the mark is 26 px, drawn as SVG (the one allowed non-multiple,
-  because it is vector and crisp-edged).
+- Draw it as SVG, or as a raster of that SVG. Minimum 16 px.
+- Clear space is 2 units (1/8 of the mark's width) on every side.
+- In the app top bar the mark is 26 px.
 
 **Don't**
 
 - Don't rotate, outline, add a shadow to, or recolor the mark.
-- Don't redraw the slash as a smooth line. It is pixels.
+- Don't put a line through the M, and don't draw it as pixels.
 - Don't put the mark on coral or on a busy image.
-- Don't use pixel art anywhere else in the brand. The mark is the only one.
+- Don't use pixel art in the brand.
 
 ### 1.5 Wordmark
 
 `MiaOfficeManager` in **Sora SemiBold (600)**,
-letter-spacing `-0.02em`, all in ink. Coral appears only in the mark's slash.
+letter-spacing `-0.02em`, all in ink. Coral appears only in the mark's desk.
 
 - Beside the mark, the wordmark's cap height is 55 to 60% of the mark's height, and the
   gap is 10 px at 26 px mark size (scale proportionally).
@@ -120,7 +115,7 @@ letter-spacing `-0.02em`, all in ink. Coral appears only in the mark's slash.
 
 ### 1.6 App icon [App]
 
-Unchanged: the Struck M on a tile. Canvas 1024 × 1024, tile inset 100 px (824 × 824),
+The M on a tile. Canvas 1024 × 1024, tile inset 100 px (824 × 824),
 macOS continuous corner radius 185 px, tile fill `#FFFDF5` with a 2 px inner line
 `#1A1320` at 12% opacity, mark at 512 × 512 centered. Windows `.ico` and Linux PNGs use
 the square tile with no radius. Favicons and the Apple touch icon use the same `#FFFDF5`
@@ -158,7 +153,7 @@ ground.
 7. **Modern and flat, with depth only where it explains.** Soft shadows lift cards off
    the stage; the isometric studio gives the office a place. No skeuomorphism beyond that.
 
-**Not:** pixel UI or pixel type (the mark excepted), arcade saturation, hard offset
+**Not:** pixel UI or pixel type, arcade saturation, hard offset
 shadows, chunky frames, glassmorphism as a style (Mia's glass pod is illustration,
 not UI), gradients as decoration (the exceptions are listed in §3.8), dense tables as a
 home screen, an email client look.
@@ -216,7 +211,7 @@ Rules:
 - Coral is reserved. No decorative coral, no coral CTA on the website, no coral for
   errors that the owner doesn't have to act on (use `ink-2` with an icon).
 - A new accent needs all six columns at once, or none.
-- The logo coral `#FF6B6B` (§1.4) is not a UI token.
+- The logo coral `#FF6B6B` (§1.4), the desk under the M, is not a UI token.
 
 ### 3.3 Message acts [Both]
 
@@ -2859,6 +2854,7 @@ Needs you rework on `design/studio-v2`, through 2026-10-01). Each row is **Fix**
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | The mark is a drawn M on a coral desk (§1.4, §1.6). The pixel M with a slash through it is retired. Files are `logo/mark/mark-*`. |
 | 2026-10-03 | Floor character: each person is drawn as their character's prop, and each department has a line icon (§3.4, §7.10, §7.14, §7.17); desks carry their person's prop, and the floor has plants and a water cooler (§8.3); the ring holds up to 9 pods, operations and team included (§8.9); banter goes to a partner who would say it (§8.8). The right column shows on the Office view only (§7.6). No pack caption beside Hire (§7.19). Tasks view: a Waiting column that only Mia sets (§7.20, §7.21). Who talks to whom: a time range instead of the last 200 messages, people as their props, no Topics (§7.22). |
 | 2026-10-03 | Tasks view: the dismiss `x` closes a card as Done by the owner's decision ("Closed by owner"), never deletes it; "With Mia", "Mia hasn't moved this" and "Nothing asked" on cards; Task detail's status offers To do, Doing and Done (§7.20, §7.21). |
 | 2026-10-05 | Web: platform switch, Beta tag and install dialog drawings for the download page (§9.8 to §9.10). |

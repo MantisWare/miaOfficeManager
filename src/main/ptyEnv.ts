@@ -10,7 +10,7 @@
  */
 
 /**
- * The app is often launched from INSIDE a Claude Code session (`npm run dev`
+ * The app is often launched from INSIDE a Claude Code session (`pnpm run dev`
  * typed into a claude terminal), so that session's identity markers arrive via
  * `process.env` and would flow into every agent CLI. CLAUDE_CODE_CHILD_SESSION
  * makes the agent believe it is a child session and silently DISABLES

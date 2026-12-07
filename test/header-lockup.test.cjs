@@ -27,7 +27,7 @@ test('the header uses the brand kit lockup, one per theme', () => {
 
 test('the window icon, loading screen and app icon come from the brand kit', () => {
   const main = read('src/renderer/src/main.tsx');
-  assert.match(main, /import brandMark from '@brandkit\/logo\/mark\/struck-m-light\.svg\?url';/);
+  assert.match(main, /import brandMark from '@brandkit\/logo\/mark\/mark-light\.svg\?url';/);
   assert.match(main, /favicon\.href = brandMark;/);
   assert.match(main, /img\.src = brandMark;/);
   assert.doesNotMatch(main, /@brand\/logo\.png/);

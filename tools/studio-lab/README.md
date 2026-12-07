@@ -17,7 +17,7 @@ Use it for demos, screenshots and demo videos.
 ## Build
 
 ```
-npm run lab
+pnpm run lab
 ```
 
 writes `docs/demo/studio-lab.html`: one self-contained file (script, styles,
@@ -43,7 +43,7 @@ For example: `studio-lab.html?hour=22&clean&autoplay#dark`.
 ## Reference screens
 
 ```
-npm run shoot
+pnpm run shoot
 ```
 
 re-shoots the brand kit's reference screens (`branding/reference/studio/*.png`,
@@ -53,7 +53,7 @@ Mia's office schedule, a task open, who talks to whom, the Business, Meet
 and Team steps of setup, the hire wizard, Settings at Agents, and Kelly's
 WhatsApp suggestion open on Needs you (`whatsapp`, the source of the /whatsapp
 social card: `python3 branding/source/build.py social-whatsapp`).
-`npm run shoot -- home-dark` re-shoots just the ones named. The clock reads
+`pnpm run shoot -- home-dark` re-shoots just the ones named. The clock reads
 10:42 and the dice are seeded, so a re-shoot changes only what the app changed.
 Then rebuild what uses them:
 

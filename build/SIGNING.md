@@ -6,7 +6,7 @@ instead of on every agent action. Notarization clears Gatekeeper so the app
 opens without the "unidentified developer" warning.
 
 Local and dry builds need none of this: with no credentials present,
-`npm run dist:mac` and a manual (`workflow_dispatch`) run of the release
+`pnpm run dist:mac` and a manual (`workflow_dispatch`) run of the release
 workflow produce a working build sealed ad hoc (`build/notarize.cjs`). A tagged
 release is different: since v0.2.6 every release is signed and notarized, and
 RELEASE.md tells Mac owners to click Open, so a tag pushed without the
@@ -32,7 +32,7 @@ export CSC_KEY_PASSWORD="<the .p12 export password>"
 export APPLE_ID="you@example.com"
 export APPLE_APP_SPECIFIC_PASSWORD="xxxx-xxxx-xxxx-xxxx"
 export APPLE_TEAM_ID="XXXXXXXXXX"
-npm run dist:mac
+pnpm run dist:mac
 ```
 
 Keep these out of git — `.env.signing`, `*.p12`, and `*.p8` are gitignored.

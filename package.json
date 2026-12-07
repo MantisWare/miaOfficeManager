@@ -7,6 +7,7 @@
   "engines": {
     "node": ">=20"
   },
+  "packageManager": "pnpm@11.5.2",
   "author": "Vivek Kumar",
   "homepage": "https://github.com/agentvivekkumar/miaofficemanager",
   "repository": {
@@ -16,23 +17,23 @@
   "scripts": {
     "predev": "node tools/name-dev-electron.cjs",
     "dev": "electron-vite dev",
-    "build": "electron-vite build && npm run copy:main-assets",
+    "build": "electron-vite build && pnpm run copy:main-assets",
     "copy:main-assets": "node tools/copy-main-assets.cjs",
     "preview": "electron-vite preview",
     "postinstall": "electron-rebuild -f && node tools/ensure-pty-perms.cjs && node tools/patch-node-pty-conpty.cjs && node tools/name-dev-electron.cjs",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
-    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "typecheck": "pnpm run typecheck:node && pnpm run typecheck:web",
     "test": "node tools/run-tests.cjs",
     "test:focused": "node tools/run-tests.cjs",
     "check:links": "node tools/check-release-links.cjs",
     "check:leadins": "node tools/check-release-leadins.cjs",
     "lab": "node tools/studio-lab/build.mjs",
     "shoot": "node tools/studio-lab/shoot.mjs",
-    "dist": "npm run build && electron-builder",
-    "dist:mac": "npm run build && electron-builder --mac",
-    "dist:win": "npm run build && electron-builder --win",
-    "dist:linux": "npm run build && electron-builder --linux"
+    "dist": "pnpm run build && electron-builder",
+    "dist:mac": "pnpm run build && electron-builder --mac",
+    "dist:win": "pnpm run build && electron-builder --win",
+    "dist:linux": "pnpm run build && electron-builder --linux"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.10.0",
@@ -74,10 +75,5 @@
     "smtp-server": "^3.19.13",
     "typescript": "^5.6.3",
     "vite": "^5.4.8"
-  },
-  "overrides": {
-    "app-builder-lib": {
-      "@electron/rebuild": "$@electron/rebuild"
-    }
   }
 }

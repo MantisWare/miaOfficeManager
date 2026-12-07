@@ -1,7 +1,7 @@
 // electron-builder `afterSign` hook — notarize + staple the macOS app.
 //
 // A local build with no notarization credentials (a contributor without an
-// Apple account running `npm run dist:mac`) skips notarization and still works.
+// Apple account running `pnpm run dist:mac`) skips notarization and still works.
 // In CI with a Developer ID cert, the build must be signed by RELEASE_TEAM_ID,
 // needs the credentials below, and fails if notarization fails; the .app/.dmg
 // is then signed, notarized and stapled, so end users get one macOS prompt.

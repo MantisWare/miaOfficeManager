@@ -8,7 +8,7 @@ CHROME to the Chrome binary if it is not at the default macOS path. `iconutil`
 (macOS only) builds the .icns; elsewhere that one file is skipped.
 
 Everything is derived from two sources so nothing can drift:
-  - the Struck M cell grid below (DESIGN.md section 1.4)
+  - the M mark below (DESIGN.md section 1.4)
   - the token tables below (DESIGN.md section 3)
 """
 import json
@@ -29,7 +29,7 @@ CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacO
 
 # ---------------------------------------------------------------- tokens
 # Logo colors (DESIGN.md 1.4, 3.6). Fixed: the mark does not follow the theme.
-INK, CORAL = "#1A1320", "#FF6B6B"          # M on light, the slash
+INK, CORAL = "#1A1320", "#FF6B6B"          # M on light, the desk
 MARK_DARK = "#ECEAF4"                      # M on dark
 CREAM = "#FFFDF5"                          # app icon tile and favicon ground (1.6)
 GROUND_LIGHT, GROUND_DARK = "#F7F7FB", "#14131C"
@@ -91,39 +91,39 @@ def dark_dept(m, acc):
 
 
 # ---------------------------------------------------------------- the mark
-N = 16
+# A drawn M standing on a coral desk. 16-unit box. DESIGN.md section 1.4.
+MARK_PTS = (
+    (2.1, 2.8), (2.1, 13.2), (4.55, 13.2), (4.55, 8.15), (8, 11.85), (11.45, 8.15),
+    (11.45, 13.2), (13.9, 13.2), (13.9, 2.8), (11.15, 2.8), (8, 6.85), (4.85, 2.8),
+)
+DESK = (3.4, 14.35, 9.2, 1.05, 0.52)  # x, y, w, h, radius
+MARK_PATH = "M " + " L ".join(f"{x} {y}" for x, y in MARK_PTS) + " Z"
 
 
-def mark_cells(ink=INK, slash=CORAL):
-    """The Struck M on its 16 x 16 grid. DESIGN.md section 1.3."""
-    c = {}
-    for y in range(3, 14):
-        for x in (2, 3, 12, 13):
-            c[(x, y)] = ink
-    for x, y in [(4, 3), (4, 4), (5, 4), (5, 5), (6, 5), (6, 6), (7, 6), (7, 7)]:
-        c[(x, y)] = ink
-        c[(15 - x, y)] = ink
-    for x in range(1, 15):
-        for y in range(N):
-            if x + y in (15, 16):
-                c[(x, y)] = slash
-    return c
+def hex_rgb(color):
+    h = color.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def mark_parts(ink=INK):
+    x, y, w, h, r = DESK
+    return (f'<path d="{MARK_PATH}" fill="{ink}"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{CORAL}"/>')
 
 
 def mark_svg(ink=INK, ground=None):
     back = f'<rect width="16" height="16" fill="{ground}"/>' if ground else ""
-    rects = "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{f}"/>'
-                    for (x, y), f in sorted(mark_cells(ink).items()))
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" '
-            f'shape-rendering="crispEdges">{back}{rects}</svg>\n')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">{back}{mark_parts(ink)}</svg>\n')
 
 
 def mark_png(px, ink=INK, ground=None):
-    """Integer-scaled mark. px must be a multiple of 16."""
-    s = px // N
-    img = Image.new("RGBA", (px, px), ground or (0, 0, 0, 0))
-    for (x, y), f in mark_cells(ink).items():
-        img.paste(f, (x * s, y * s, (x + 1) * s, (y + 1) * s))
+    """The mark rasterized into a square of `px` pixels."""
+    s = px / 16
+    img = Image.new("RGBA", (px, px), hex_rgb(ground) + (255,) if ground else (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.polygon([(x * s, y * s) for x, y in MARK_PTS], fill=hex_rgb(ink) + (255,))
+    x, y, w, h, r = DESK
+    draw.rounded_rectangle((x * s, y * s, (x + w) * s, (y + h) * s), radius=r * s, fill=hex_rgb(CORAL) + (255,))
     return img
 
 
@@ -228,12 +228,9 @@ def lockup_svg(layout, ink=INK, mark_ink=INK):
         h = base + pad
         mark_at, m = ((w - m2) / 2, pad), m2
     s_ = m / 16
-    cells = "".join(
-        f'<rect x="{mark_at[0] + x * s_:.2f}" y="{mark_at[1] + y * s_:.2f}" width="{s_:.2f}" height="{s_:.2f}" fill="{c}"/>'
-        for (x, y), c in sorted(mark_cells(mark_ink).items()))
+    mark = (f'<g transform="translate({mark_at[0]:.2f} {mark_at[1]:.2f}) scale({s_:.4f})">{mark_parts(mark_ink)}</g>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" width="{w:.0f}" height="{h:.0f}">'
-            f'<g shape-rendering="crispEdges">{cells}</g>'
-            f'<path d="{d}" fill="{ink}"/></svg>\n'), w, h
+            f'{mark}<path d="{d}" fill="{ink}"/></svg>\n'), w, h
 
 
 # ---------------------------------------------------------------- helpers
@@ -296,9 +293,9 @@ def build_logos():
     variants = {"light": (INK, None), "dark": (MARK_DARK, None),
                 "on-cream": (INK, CREAM), "on-ink": (MARK_DARK, GROUND_DARK)}
     for name, (ink, ground) in variants.items():
-        write(f"logo/mark/struck-m-{name}.svg", mark_svg(ink, ground))
+        write(f"logo/mark/mark-{name}.svg", mark_svg(ink, ground))
         for px in (16, 32, 64, 128, 256, 512, 1024):
-            mark_png(px, ink, ground).save(out(f"logo/mark/png/struck-m-{name}-{px}.png"))
+            mark_png(px, ink, ground).save(out(f"logo/mark/png/mark-{name}-{px}.png"))
     for layout in ("horizontal", "stacked"):
         for name, ink, dark_mark in (("light", "#1E1B2E", INK), ("dark", MARK_DARK, MARK_DARK)):
             svg, w, h = lockup_svg(layout, ink, dark_mark)
@@ -319,18 +316,14 @@ def app_icon(px):
 
 def square_icon(px):
     """Square tile, no radius, for Windows, Linux and tiny sizes."""
-    if px % N == 0:
-        return mark_png(px, INK, CREAM)
-    return mark_png(N * (px // N + 1), INK, CREAM).resize((px, px), Image.NEAREST)
+    return mark_png(px, INK, CREAM)
 
 
 def build_app_icon():
     print("app-icon/")
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">'
            f'<rect x="100" y="100" width="824" height="824" rx="185" fill="{CREAM}" stroke="{INK}" stroke-opacity=".12" stroke-width="2"/>'
-           f'<g transform="translate(256 256) scale(32)" shape-rendering="crispEdges">'
-           + "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{c}"/>' for (x, y), c in sorted(mark_cells().items()))
-           + "</g></svg>\n")
+           f'<g transform="translate(256 256) scale(32)">{mark_parts()}</g></svg>\n')
     write("app-icon/icon.svg", svg)
     for px in (1024, 512, 256, 128):
         app_icon(px).save(out(f"app-icon/icon-{px}.png"))
@@ -375,7 +368,7 @@ def build_colors():
               "shadows": {t: {"light": l, "dark": d} for t, (l, d) in SHADOWS.items()},
               "radii_px": RADII,
               "fonts": {"ui": "Sora", "mono": "IBM Plex Mono", "terminal": "JetBrains Mono"},
-              "logo": {"m_on_light": INK, "m_on_dark": MARK_DARK, "slash": CORAL,
+              "logo": {"m_on_light": INK, "m_on_dark": MARK_DARK, "desk": CORAL,
                        "icon_tile": CREAM, "ground_light": GROUND_LIGHT, "ground_dark": GROUND_DARK}}
     write("colors/colors.json", json.dumps(tokens, indent=2) + "\n")
 

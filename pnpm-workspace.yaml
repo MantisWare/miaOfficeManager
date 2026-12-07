@@ -1,0 +1,23 @@
+# pnpm 11 reads install settings from this file. The app is the only member.
+# blog/ and landing-remotion/ keep their own npm lockfiles.
+packages:
+  - "."
+
+# Flat node_modules, the layout Electron and electron-rebuild expect.
+nodeLinker: hoisted
+
+# Dependency lifecycle scripts do not run unless listed. The root postinstall
+# then rebuilds node-pty and better-sqlite3 for Electron.
+allowBuilds:
+  better-sqlite3: true
+  electron: true
+  esbuild: true
+  fsevents: true
+  node-pty: true
+
+# Keep electron-builder on this repo's @electron/rebuild.
+overrides:
+  "app-builder-lib>@electron/rebuild": "$@electron/rebuild"
+
+# pnpm 11 otherwise refuses any release published in the last day.
+minimumReleaseAge: 0

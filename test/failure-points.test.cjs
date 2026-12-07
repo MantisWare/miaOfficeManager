@@ -103,7 +103,7 @@ test('release builds carry the reports key into the app, and only a keyed build 
   assert.match(vite, /const defineMain = \{[\s\S]*?__REPORT_KEY__: JSON\.stringify\(process\.env\.FAILURE_REPORT_KEY \?\? ''\)[\s\S]*?\};/);
   assert.match(vite, /main: \{[\s\S]*?define: defineMain/);
   const release = read('.github/workflows/release.yml');
-  const compile = release.slice(release.indexOf('run: npm run build'), release.indexOf('\n      - ', release.indexOf('run: npm run build')));
+  const compile = release.slice(release.indexOf('run: pnpm run build'), release.indexOf('\n      - ', release.indexOf('run: pnpm run build')));
   assert.ok(compile.length > 0, 'the release Compile step exists');
   assert.match(compile, /FAILURE_REPORT_KEY: \$\{\{ secrets\.FAILURE_REPORT_KEY \}\}/);
   const index = read('src/main/index.ts');

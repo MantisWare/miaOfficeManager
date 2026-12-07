@@ -17,7 +17,7 @@
  *
  * This restores +x on every spawn-helper we can find so whichever one node-pty
  * resolves is runnable. No-op on Windows (conpty, no helper). Best-effort: a
- * missing node-pty or a chmod failure must never break `npm install`.
+ * missing node-pty or a chmod failure must never break `pnpm install`.
  */
 const { chmodSync, existsSync, readdirSync, statSync } = require('node:fs');
 const { join } = require('node:path');

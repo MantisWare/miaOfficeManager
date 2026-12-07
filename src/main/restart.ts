@@ -1,4 +1,4 @@
-/** Whether app.relaunch() brings up a working window: not under `npm run dev`
+/** Whether app.relaunch() brings up a working window: not under `pnpm run dev`
  *  (see restartApp). Closing time asks too, so it only says "Reopening" when
  *  the app will. */
 export function canRelaunch(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -16,7 +16,7 @@ export function beforeRestart(f: () => void): void {
 /** Restart the app after a reset or a home change.
  *
  *  Packaged (and `electron-vite preview`) builds load the renderer from disk, so
- *  app.relaunch() brings up a working window. Under `npm run dev` it cannot:
+ *  app.relaunch() brings up a working window. Under `pnpm run dev` it cannot:
  *  electron-vite spawns Electron with `ps.on('close', process.exit)`, so the dev
  *  server dies with the first process, and the relaunched copy still points at
  *  ELECTRON_RENDERER_URL and opens blank. In dev we exit without relaunching and
@@ -28,7 +28,7 @@ export function restartApp(
 ): 'relaunched' | 'exited-dev' {
   for (const f of cleanups) { try { f(); } catch { /* never block a restart */ } }
   if (!canRelaunch(env)) {
-    log('[restart] dev mode: the dev server stops with this process, so not relaunching. Run npm run dev again.');
+    log('[restart] dev mode: the dev server stops with this process, so not relaunching. Run pnpm run dev again.');
     app.exit(0);
     return 'exited-dev';
   }

@@ -19,7 +19,7 @@ source of truth. The brand guide is the summary.
 
 | Folder | Contents | Use it for |
 |---|---|---|
-| [`logo/mark/`](./logo/mark/) | The Struck M: SVG in four versions (light, dark, on cream, on ink), and PNG at 16, 32, 64, 128, 256, 512 and 1024 px | Avatars, stickers, small spaces |
+| [`logo/mark/`](./logo/mark/) | The M: SVG in four versions (light, dark, on cream, on ink), and PNG at 16, 32, 64, 128, 256, 512 and 1024 px | Avatars, stickers, small spaces |
 | [`logo/lockup/`](./logo/lockup/) | Mark plus name, horizontal and stacked, light and dark. SVG text is converted to outlines, so no font is needed. PNG at three widths each. | Headers, slides, documents |
 | [`app-icon/`](./app-icon/) | App icon: `icon.svg`, PNG 128 to 1024, macOS `icon.icns`, Windows `icon.ico` | App stores, installers, press |
 | [`web/`](./web/) | `favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png` | Websites |
@@ -48,7 +48,7 @@ source of truth. The brand guide is the summary.
 
 ## Using the name and logo
 
-The MiaOfficeManager name and the Struck M identify this project. You're welcome to use
+The MiaOfficeManager name and the M mark identify this project. You're welcome to use
 them to refer to it: in articles, reviews, talks, integrations and links. Please don't
 modify the mark, combine it with your own logo, or use it in a way that suggests the
 project endorses or is run by you.

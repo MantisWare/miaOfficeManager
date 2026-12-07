@@ -4,7 +4,7 @@
 /**
  * Name the development build "My Office" on macOS.
  *
- * `npm run dev` runs Electron's own app bundle, so the Mac menu bar and every
+ * `pnpm run dev` runs Electron's own app bundle, so the Mac menu bar and every
  * notification said "Electron" (owner, 2026-09-24). macOS reads that name from
  * the bundle's Info.plist, which the app cannot change while running, so this
  * sets CFBundleName and CFBundleDisplayName in node_modules/electron's bundle

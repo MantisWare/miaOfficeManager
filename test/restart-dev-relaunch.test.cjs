@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Regression for the blank window after Reset & Restart under `npm run dev`.
+ * Regression for the blank window after Reset & Restart under `pnpm run dev`.
  * electron-vite stops its dev server when the first Electron exits, so a
  * relaunched copy loads ELECTRON_RENDERER_URL from a dead server and shows
  * nothing. In dev the app exits without relaunching; built apps still relaunch.
@@ -26,7 +26,7 @@ test('dev mode exits without relaunching into a dead dev server', () => {
   const out = restartApp(app, { ELECTRON_RENDERER_URL: 'http://localhost:5173' }, (l) => lines.push(l));
   assert.equal(out, 'exited-dev');
   assert.deepEqual(app.calls, ['exit:0']);
-  assert.match(lines.join('\n'), /npm run dev/);
+  assert.match(lines.join('\n'), /pnpm run dev/);
 });
 
 test('a built app relaunches, then exits', () => {
