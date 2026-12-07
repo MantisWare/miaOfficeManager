@@ -1,0 +1,58 @@
+/* Self-hosted typography.
+ *
+ * The app's faces used to load from fonts.googleapis.com at runtime. Both that
+ * host and fonts.gstatic.com are blocked in mainland China, so the app booted
+ * there with every face silently falling back: the brand chrome
+ * rendered as generic fallbacks and the whole UI looked broken to exactly the
+ * users we had just added a zh-CN locale for. A desktop app should not need the
+ * network to render its own typography, so the files ship inside the bundle.
+ *
+ * Latin subsets only. Sora and JetBrains Mono are VARIABLE fonts, so one file
+ * per family covers every weight; IBM Plex Mono ships its three weights. CJK and Arabic are
+ * deliberately NOT bundled: a full CJK face is 8-10MB, which is not worth it
+ * when every OS we ship on already has a good one. The token stacks in
+ * tokens.css name those system faces instead.
+ *
+ * Vite fingerprints and inlines these URLs at build time, so the paths below are
+ * source paths, not runtime ones. */
+
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  /* Variable: one file for every weight the v2 tokens ask for (400 to 700). */
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../assets/fonts/sora-latin-var.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/ibm-plex-mono-regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/ibm-plex-mono-medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/ibm-plex-mono-semibold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../assets/fonts/jetbrains-mono-latin-var.woff2') format('woff2');
+}
