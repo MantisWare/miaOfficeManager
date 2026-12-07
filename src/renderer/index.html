@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MiaOfficeManager</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.openai.com https://*.openai.com wss://api.openai.com wss://*.openai.com; media-src 'self' blob: mediastream:;" />
+    <!-- Fonts are bundled (src/renderer/src/design/fonts.css), never fetched:
+         Google's font hosts are blocked in mainland China. The splash uses
+         the v2 tokens (branding/DESIGN.md 3) before the stylesheet loads. -->
+    <style>
+      #cth-splash {
+        position: fixed; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 12px;
+        background: #FAFAF8; color: #1A1A1A;
+        font-family: "Sora", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        #cth-splash { background: #0B0C0E; color: #ECECEE; }
+        #cth-splash .hint { color: #85858A; }
+      }
+      /* Holds the mark's place until main.tsx swaps in the brand kit's Struck M. */
+      #cth-splash .mk { width: 56px; height: 56px; }
+      #cth-splash .title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+      #cth-splash .hint { font-size: 13px; color: #6C6C70; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="cth-splash">
+        <div class="mk"></div>
+        <div class="title">MiaOfficeManager</div>
+        <div class="hint">Opening the office…</div>
+      </div>
+    </div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
