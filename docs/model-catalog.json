@@ -1,0 +1,34 @@
+{
+  "_comment": "The agent model pickers. Edited HERE, on main, and fetched by every installed copy of the app at runtime, so a new model ships WITHOUT a release. Data only, never markup: every field renders as escaped text and `id` is length-capped before it reaches a --model flag. Unknown fields are ignored; a provider whose entries are all malformed falls back to the list compiled into the build (src/shared/modelCatalog.json), so a bad edit costs a list, never a picker.",
+  "_howToAddAModel": "Add one line to the right provider array: {\"id\": \"<the exact --model value>\", \"label\": \"<what the picker shows>\"}. `id` is what the CLI is invoked with, so copy it from that CLI's own list (`codex` models.json, `gemini` model list, `claude --model`). Omit `id` entirely for a 'pass no --model flag' row. Optional `minAppVersion` / `maxAppVersion` are INCLUSIVE app-version bounds for a model only some releases can run; a prerelease counts as its release (0.4.6-rc.1 is 0.4.6). Apps refresh within 6 hours of a push to main.",
+  "_schema": "version MUST stay 1 until the shape changes; a build ignores a catalog whose version it does not know, which is what stops a future schema from half-applying to an old build.",
+  "version": 1,
+  "providers": {
+    "claude": [
+      { "id": "claude-opus-5-5", "tier": "top", "label": "Opus 5.5 · 1M", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "claude-fable-5-1", "label": "Fable 5.1", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "claude-fable-5", "label": "Fable 5", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "claude-opus-5", "tier": "top", "label": "Opus 5 · 1M", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "claude-opus-4-8", "tier": "top", "label": "Opus 4.8", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "claude-opus-4-8[1m]", "tier": "top", "label": "Opus 4.8 · 1M", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "claude-sonnet-5", "tier": "middle", "label": "Sonnet 5", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "claude-sonnet-4-6", "tier": "middle", "label": "Sonnet 4.6", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "claude-sonnet-4-6[1m]", "tier": "middle", "label": "Sonnet 4.6 · 1M", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "claude-haiku-4-5-20251001", "tier": "small", "label": "Haiku 4.5", "minAppVersion": null, "maxAppVersion": null }
+    ],
+    "codex": [
+      { "label": "CLI default", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "gpt-6-astra", "label": "GPT-6 Astra", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "gpt-5.6-sol", "label": "GPT-5.6 Sol", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "gpt-5.6-terra", "label": "GPT-5.6 Terra", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "gpt-5.6-luna", "label": "GPT-5.6 Luna", "minAppVersion": null, "maxAppVersion": null }
+    ],
+    "gemini": [
+      { "label": "CLI default", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "auto", "label": "Auto", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "pro", "label": "Pro", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "flash", "label": "Flash", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "flash-lite", "label": "Flash Lite", "minAppVersion": null, "maxAppVersion": null }
+    ]
+  }
+}
