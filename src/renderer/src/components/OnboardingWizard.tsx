@@ -581,13 +581,23 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
       display: 'flex', flexDirection: 'column'
     }}>
       <div className={`cth-onb-glow${hasStudio ? ' is-studio' : ''}`} aria-hidden />
-      <div className="cth-titlebar-drag" style={{
-        flexShrink: 0, height: 72, display: 'flex', alignItems: 'center', gap: 20,
-        paddingInlineStart: 88, paddingInlineEnd: 28
-      }}>
+      <div className="cth-titlebar-drag" style={{ flexShrink: 0, height: 72, display: 'flex', alignItems: 'center' }}>
+        {/* Same 1440 column as the card below, so the steps sit over the card
+            instead of at the left edge of a wide window. */}
+        <div style={{
+          width: '100%', maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box',
+          display: 'flex', alignItems: 'center', gap: 20, position: 'relative',
+          paddingInlineStart: 88, paddingInlineEnd: 28
+        }}>
         <img className="cth-lockup-light" src={lockupLight} alt="MiaOfficeManager" style={{ height: 24, width: 'auto' }} />
         <img className="cth-lockup-dark" src={lockupDark} alt="MiaOfficeManager" style={{ height: 24, width: 'auto' }} />
-        {stepIndex >= 0 && <StepIndicator steps={steps} current={stepIndex} />}
+        {stepIndex >= 0 && (
+          <div style={{ position: 'absolute', left: 0, right: 0, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
+            <div className="cth-titlebar-nodrag" style={{ pointerEvents: 'auto' }}>
+              <StepIndicator steps={steps} current={stepIndex} />
+            </div>
+          </div>
+        )}
         {stepIndex >= 0 && (
           <span style={{ marginInlineStart: 'auto', fontSize: 14, color: 'var(--cth-ink-3)' }}>
             {t('onboarding.stepOf', { n: stepIndex + 1, total: steps.length })}
@@ -602,6 +612,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
             </PixelButton>
           </span>
         )}
+        </div>
       </div>
       {/* `margin: auto` centers while the card fits and falls back to a normal
           scroll once it doesn't (a centered flex item that overflows is clipped

@@ -3062,6 +3062,22 @@ interface WindowBounds { x?: number; y?: number; width: number; height: number }
 const DEFAULT_WIN = { width: 1440, height: 900 };
 const MIN_WIN = { width: 1280, height: 800 };
 
+/** The size a launch opens at. A large display used to get a maximized window,
+ *  which left the setup wizard's steps at the left edge and its card in the
+ *  middle. The green button still maximizes; this only caps the first rect. */
+function launchBounds(geom: WindowBounds | null): WindowBounds {
+  const width = Math.min(geom?.width ?? DEFAULT_WIN.width, DEFAULT_WIN.width);
+  const height = Math.min(geom?.height ?? DEFAULT_WIN.height, DEFAULT_WIN.height);
+  const x = geom?.x;
+  const y = geom?.y;
+  if (typeof x === 'number' && typeof y === 'number') {
+    const wa = screen.getDisplayMatching({ x, y, width: 1, height: 1 }).workArea;
+    return { x, y, width: Math.min(width, wa.width), height: Math.min(height, wa.height) };
+  }
+  const wa = screen.getPrimaryDisplay().workArea;
+  return { width: Math.min(width, wa.width), height: Math.min(height, wa.height) };
+}
+
 /** Validate + clamp restored bounds: enforce the minimum size, and drop a
  *  position that no longer lands on any connected display (monitor unplugged) so
  *  the window can't open off-screen. Returns null for unusable input. */
@@ -3200,10 +3216,11 @@ function createWindow(): BrowserWindow {
   let geom: WindowBounds | null = null;
   try { geom = clampBounds(persist.getKv('window.bounds')); } catch { geom = null; }
 
+  const opening = launchBounds(geom);
   const win = new BrowserWindow({
-    width: geom?.width ?? DEFAULT_WIN.width,
-    height: geom?.height ?? DEFAULT_WIN.height,
-    ...(geom && geom.x !== undefined && geom.y !== undefined ? { x: geom.x, y: geom.y } : {}),
+    width: opening.width,
+    height: opening.height,
+    ...(opening.x !== undefined && opening.y !== undefined ? { x: opening.x, y: opening.y } : {}),
     minWidth: MIN_WIN.width,
     minHeight: MIN_WIN.height,
     title: APP_NAME,
@@ -3262,12 +3279,10 @@ function createWindow(): BrowserWindow {
     });
   }
 
-  // Every launch opens filling the screen (owner, 2026-10-03 and 2026-10-20:
-  // it kept coming back smaller). It no longer follows how the last run was
-  // left: a dragged title bar, a display change or quitting from full screen
-  // all read as "not maximized", and that one moment stuck for every launch.
+  // Open at launchBounds, not maximized. A large display stretched the setup
+  // wizard: the steps sat at the left edge and the card in the middle. The
+  // window has no maxWidth, so the green button still fills the screen.
   win.once('ready-to-show', () => {
-    win.maximize();
     win.show();
   });
 
