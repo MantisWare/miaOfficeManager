@@ -1,0 +1,700 @@
+@import './fonts.css';
+@import './tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Declare the scheme per theme, so native form controls, carets and scrollbars
+   match the tokens instead of the OS setting (DESIGN.md 15). */
+:root { color-scheme: light; }
+:root[data-cth-theme='dark'] { color-scheme: dark; }
+
+html, body, #root {
+  margin: 0;
+  height: 100%;
+  background: var(--cth-bg);
+  color: var(--cth-ink);
+  font-family: var(--cth-font-ui);
+  font-size: var(--cth-text-body-md);
+  line-height: var(--cth-lh-body-md);
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* Belt + suspenders for the caret: follow the ink, never the UA scheme. */
+input, textarea { caret-color: var(--cth-ink-900); }
+
+/* The MOUSE text-select pointer (the I-beam) is a different beast from the
+   caret: it comes from the OS cursor scheme, which `color-scheme` can't touch.
+   On Windows several schemes (and HiDPI variants) draw it white with a hairline
+   outline — invisible hovering over our cream inputs. Replace it with our own
+   inked I-beam wearing a cream halo, so it reads on cream AND on the dark
+   terminal. Falls back to the UA `text` cursor if SVG cursors are unavailable. */
+input, textarea, [contenteditable='true'] {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='17' height='18'><g fill='none' stroke='%23fdf6e3' stroke-width='4' stroke-linecap='round'><path d='M5 2.5h7M8.5 3v12M5 15.5h7'/></g><g fill='none' stroke='%23261d31' stroke-width='1.6' stroke-linecap='round'><path d='M5 2.5h7M8.5 3v12M5 15.5h7'/></g></svg>") 8 9, text;
+}
+
+/* Command Center tab bar scrolls horizontally when it overflows a narrow
+   sidebar; hide the scrollbar (overlay on mac, hidden elsewhere) — scroll with
+   trackpad or the mouse wheel (PanelTabs turns it sideways), and an edge fades
+   while tabs are hidden past it. */
+.cth-tabbar { scrollbar-width: none; -ms-overflow-style: none; }
+.cth-tabbar::-webkit-scrollbar { height: 0; display: none; }
+
+/* Canvases (the terminal's renderer) keep crisp pixel edges. Vector art (the
+   studio, the lockup, icons) renders smooth. */
+canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+/* Focus ring: 2px indigo, 2px offset, on everything (DESIGN.md 12). */
+:focus-visible {
+  outline: 2px solid var(--cth-indigo);
+  outline-offset: 2px;
+}
+/* On an ink fill (the What's new popover) indigo is too faint in dark mode:
+   the ring takes the page colour, which is the fill's opposite. */
+.cth-onink :focus-visible { outline-color: var(--cth-bg); }
+
+/* Text inputs — resting border faint, focused border dark and thicker.
+   The resting 1px ink-100 is deliberately quiet so a panel full of boxes stays
+   calm, but that left NOTHING saying which box has the keyboard: these inputs
+   set `outline: none` (the global focus ring above sits OUTSIDE the inset
+   border and reads as detached from it), so the browser's own signal was gone
+   too. Focus now darkens and thickens the inset border instead.
+
+   Inset, so 1px to 2px changes no geometry and the text does not shift when you
+   click into the box. Both :focus and :focus-visible: a textarea you clicked
+   into is exactly as focused as one you tabbed into, and here we WANT the mouse
+   case — it is the one the founder is looking at while typing. */
+.cth-input { box-shadow: inset 0 0 0 1px var(--cth-line-input); border-radius: var(--cth-r-md); }
+.cth-input:focus,
+.cth-input:focus-visible { box-shadow: inset 0 0 0 2px var(--cth-indigo); }
+/* A field flagged as missing (aria-invalid) wears a coral ring, and still shows
+   focus: the indigo ring with a coral halo. */
+.cth-input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--cth-coral-base); }
+.cth-input[aria-invalid="true"]:focus,
+.cth-input[aria-invalid="true"]:focus-visible { box-shadow: inset 0 0 0 2px var(--cth-indigo), 0 0 0 3px var(--cth-coral-soft); }
+
+/* Scrollbars: thin and quiet. The thumb is the only visible part. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--cth-line-2);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: var(--cth-r-pill);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--cth-ink-4); background-clip: padding-box; }
+
+/* Drag region for hidden inset title bar (mac) */
+.cth-titlebar-drag { -webkit-app-region: drag; }
+.cth-titlebar-nodrag { -webkit-app-region: no-drag; }
+
+/* In-app tooltip for title-bar controls.
+   The native `title` attribute does not reliably render on buttons inside the
+   hiddenInset title bar, so those labels were correct in the markup and simply
+   invisible in the running app. CSS-only on purpose: no state, no re-render, and
+   nothing for the drag region to swallow. Usage: className="cth-tip"
+   data-tip="…". Keep aria-label for screen readers; drop `title` so a native
+   tooltip can never double up on this one. */
+.cth-tip { position: relative; }
+.cth-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  white-space: nowrap;
+  padding: 4px 8px;
+  font-family: var(--cth-font-ui);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--cth-bg);
+  background: var(--cth-ink);
+  border-radius: var(--cth-r-md);
+  box-shadow: var(--cth-shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  /* Delay matches the native tooltip feel, so it does not flash while the
+     pointer is just crossing the title bar on its way somewhere else. */
+  transition: opacity 90ms ease-out 400ms;
+  z-index: 100;
+}
+.cth-tip:hover::after,
+.cth-tip:focus-visible::after { opacity: 1; }
+
+/* Left-anchored variant, for a tip on a control that is NOT near the right edge
+   — the default right:0 would run the bubble off toward the sidebar. */
+.cth-tip-left::after { left: 0; right: auto; }
+
+/* Wrapping variant. `nowrap` is right for a two-word title-bar hint and wrong
+   for a sentence that has to say what a button actually does: at 60+ characters
+   a nowrap bubble is wider than the panel it explains. */
+.cth-tip-wrap::after {
+  white-space: normal;
+  width: max-content;
+  max-width: 260px;
+  line-height: 15px;
+}
+
+/* Title bar icon buttons (DESIGN.md 7.1): quiet until hovered. */
+.cth-settings-btn { transition: background var(--cth-dur-fast) var(--cth-ease), box-shadow var(--cth-dur-fast) var(--cth-ease); }
+.cth-settings-btn:hover {
+  background: var(--cth-card) !important;
+  box-shadow: inset 0 0 0 1px var(--cth-line) !important;
+}
+.cth-settings-btn:active { background: var(--cth-neutral-soft) !important; }
+
+/* Keyframes (DESIGN.md 11.1): smooth, eased. */
+@keyframes cth-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+@keyframes cth-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+/* The office opening's end card fades as its shown time runs out (7.24). */
+@keyframes cth-opening-out { to { opacity: 0; } }
+@keyframes cth-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .55; }
+}
+@keyframes cth-ring {
+  0% { transform: scale(.6); opacity: .9; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+/* A portrait hopping while the hire check reads that teammate's job. */
+@keyframes cth-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* ── The studio (branding/DESIGN.md 8, 11) ──────────────────────────────── */
+.cth-st-breathe { animation: cth-breathe 2.4s ease-in-out infinite; }
+.cth-st-blink { animation: cth-blink 1.6s ease-in-out infinite; }
+.cth-st-ring { transform-box: fill-box; transform-origin: center; animation: cth-ring 1.8s ease-out infinite; }
+.cth-st-spin { transform-box: fill-box; transform-origin: center; animation: cth-spin 2.4s linear infinite; }
+.cth-st-burst { transform-box: fill-box; transform-origin: center; animation: cth-burst 900ms var(--cth-ease) both; }
+.cth-st-idle { filter: saturate(.25); opacity: .82; }
+:root[data-cth-theme='dark'] .cth-st-idle { filter: saturate(.45) brightness(1.15); opacity: .95; }
+.cth-studio-paused * { animation-play-state: paused !important; }
+/* A quiet pod's card rolls down from under its chip (DESIGN.md 7.14a). The clip
+   only runs while it opens, so the card's shadow and tab are whole after. */
+.cth-st-roll { animation: cth-roll 240ms var(--cth-ease) backwards; }
+@keyframes cth-roll {
+  from { clip-path: inset(-16px -16px 100% -16px); transform: translateY(-6px); opacity: .5; }
+  to { clip-path: inset(-16px -16px -40px -16px); transform: none; opacity: 1; }
+}
+.cth-st-quote {
+  position: absolute; pointer-events: none; max-width: 250px; width: max-content; z-index: 2;
+  display: flex; flex-direction: column; gap: 3px; padding: 7px 11px 8px;
+  border-radius: 14px 14px 14px 4px; background: var(--cth-card); color: var(--cth-ink); text-align: start;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--q-acc, var(--cth-indigo)) 45%, transparent), var(--cth-shadow-md);
+  transform-origin: var(--q-tail, 10px) 100%; --q-x: 0%; --q-y: 0%;
+  animation: cth-quote 8s var(--cth-ease) both;
+}
+/* The tail, pointing down at the speaker's avatar on the chip. */
+.cth-st-quote::after {
+  content: ''; position: absolute; left: var(--q-tail, 10px); bottom: -6px; width: 11px; height: 11px;
+  background: var(--cth-card); transform: rotate(45deg); border-radius: 0 0 3px 0;
+  box-shadow: 1.5px 1.5px 0 0 color-mix(in srgb, var(--q-acc, var(--cth-indigo)) 45%, transparent);
+}
+.cth-st-quote-below { transform-origin: var(--q-tail, 10px) 0%; border-radius: 4px 14px 14px 14px; }
+.cth-st-quote-below::after { bottom: auto; top: -6px; transform: rotate(225deg); }
+.cth-st-quote-end { transform-origin: calc(100% - 14px) 100%; border-radius: 14px 14px 4px 14px; }
+.cth-st-quote-end::after { left: auto; right: 12px; }
+.cth-st-quote-who { font-size: 11px; font-weight: 600; color: var(--q-acc, var(--cth-ink-2)); }
+.cth-st-quote-text { font-size: 12.5px; line-height: 17px; color: var(--cth-ink); }
+.cth-st-speak { animation: cth-speak 8s ease-in-out both; }
+@keyframes cth-speak { 0%, 100% { transform: translateY(0); } 3% { transform: translateY(-3px); } 6% { transform: translateY(0); } 9% { transform: translateY(-2px); } 12% { transform: translateY(0); } }
+@keyframes cth-quote {
+  0% { opacity: 0; transform: translate(var(--q-x), var(--q-y)) translateY(8px) scale(.7); }
+  6% { opacity: 1; transform: translate(var(--q-x), var(--q-y)) scale(1.04); }
+  10% { transform: translate(var(--q-x), var(--q-y)) scale(1); }
+  92% { opacity: 1; transform: translate(var(--q-x), var(--q-y)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--q-x), var(--q-y)) translateY(-6px) scale(1); }
+}
+@keyframes cth-spin { to { transform: rotate(360deg); } }
+@keyframes cth-burst { 0% { transform: scale(.4); opacity: 0; } 40% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes cth-fade { 0% { opacity: 0; } 7% { opacity: 1; } 93% { opacity: 1; } 100% { opacity: 0; } }
+.cth-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Reduce motion */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0s !important; transition-duration: 0s !important; }
+}
+
+/* Pulse (docs/designs/pulse-smart-view.md): a quiet tile's chip (5A), and a
+   tile or chip that just moved between the grid and the chip row (3A). */
+.cth-quiet-chip {
+  height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px;
+  border: none; border-radius: var(--cth-r-pill); background: var(--cth-neutral-soft);
+  color: var(--cth-ink-3); font-family: var(--cth-font-ui); cursor: pointer;
+}
+.cth-quiet-chip:hover { background: var(--cth-card); box-shadow: inset 0 0 0 1px var(--cth-line-2); }
+.cth-quiet-chip-name { font-size: 11px; line-height: 15px; color: var(--cth-ink-2); }
+.cth-quiet-chip-n { font-family: var(--cth-font-mono); font-size: 11px; line-height: 15px; color: var(--cth-ink-3); }
+/* Company foundations pills on Pulse: the strip's jobs and member detail's questions. */
+.cth-foundation-pill { transition: box-shadow var(--cth-dur-fast) var(--cth-ease); }
+.cth-foundation-pill:hover { box-shadow: inset 0 0 0 1px var(--cth-line-2); }
+.cth-foundation-pill:focus-visible { outline: 2px solid var(--cth-indigo); outline-offset: 2px; }
+.cth-tile-in { animation: cth-tile-in 150ms var(--cth-ease) both; }
+@keyframes cth-tile-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .cth-tile-in { animation: none; } }
+
+/* xterm: disable font ligatures.
+ * Some browsers (e.g. Firefox 130+) treat sequences like "ff"/"ft"/"fi" as
+ * ligatures, which breaks xterm's per-char width measuring: an "f" gets measured
+ * too narrow and renders with a trailing gap ("f or" instead of "for"). Forcing
+ * ligatures off on both the measure container and the rendered rows keeps the
+ * monospace grid correct. See xtermjs/xterm.js#5156. */
+.xterm,
+.xterm-rows,
+.xterm-width-cache-measure-container {
+  font-variant-ligatures: none !important;
+  font-feature-settings: "liga" 0, "clig" 0, "calt" 0 !important;
+}
+
+/* ─── Markdown preview (v0.3.4) ──────────────────────────────────────────────
+   All colors ride the tokens, so light + dark themes come for free. */
+/* Memory tab rows (MemoryNotes): a divided list, one hairline between rows (DESIGN.md §7.10). */
+.cth-memory-row + .cth-memory-row { border-top: 1px solid var(--cth-ink-100); }
+/* Messages tab conversation rows (ThreadsPanel), the same divided list. */
+.cth-thread-row + .cth-thread-row { border-top: 1px solid var(--cth-ink-100); }
+
+.cth-md-preview {
+  font-family: var(--cth-font-ui);
+  font-size: 14px; line-height: 1.65;
+  color: var(--cth-ink-900);
+  max-width: 72ch;
+  padding: 16px 20px 32px;
+}
+/* An open file tab has the whole pane: no reading cap there (owner 2026-10-11). */
+.cth-file-tab .cth-md-preview { max-width: none; }
+/* A chip and the punctuation right after it break as one (remarkFileChips). */
+.cth-nowrap { white-space: nowrap; }
+.cth-md-preview h1, .cth-md-preview h2, .cth-md-preview h3,
+.cth-md-preview h4, .cth-md-preview h5 {
+  color: var(--cth-ink-900);
+  line-height: 1.3;
+  margin: 1.4em 0 0.5em;
+}
+.cth-md-preview h1 { font-size: 24px; border-bottom: 1px solid var(--cth-ink-100); padding-bottom: 6px; }
+.cth-md-preview h2 { font-size: 19px; border-bottom: 1px solid var(--cth-ink-100); padding-bottom: 4px; }
+.cth-md-preview h3 { font-size: 16px; }
+.cth-md-preview h4 { font-size: 14px; }
+.cth-md-preview p { margin: 0.6em 0; }
+.cth-md-preview a { color: var(--cth-indigo-text); }
+.cth-md-preview code {
+  font-family: var(--cth-font-mono); font-size: 12.5px;
+  background: var(--cth-cream-200); padding: 1px 5px; border-radius: var(--cth-r-xs);
+}
+.cth-md-preview pre {
+  background: var(--cth-cream-200);
+  box-shadow: inset 0 0 0 1px var(--cth-ink-100);
+  padding: 10px 12px; overflow-x: auto; border-radius: var(--cth-r-md);
+}
+.cth-md-preview pre code { background: transparent; padding: 0; }
+/* Code is LTR no matter what language the prose around it is in: an inline
+   `code` inherits dir from the paragraph holding it, which would flip a shell
+   command or a path. `isolate` keeps it from disturbing the surrounding run.
+   For LTR prose this is what already happened, so nothing moves. */
+.cth-md-preview code, .cth-md-preview pre {
+  direction: ltr; unicode-bidi: isolate; text-align: start;
+}
+/* The text a draft is meant to post or send (PostBox): the page's own type,
+   in a soft box, with its Copy at the top. Paragraphs keep the page spacing. */
+.cth-md-preview .cth-md-post {
+  margin: 0.8em 0; padding: 8px 14px 10px; border-radius: var(--cth-r-md);
+  background: var(--cth-card); box-shadow: inset 0 0 0 1px var(--cth-line-2);
+}
+.cth-md-preview .cth-md-post-bar { display: flex; justify-content: flex-end; margin-bottom: 2px; }
+.cth-md-preview .cth-md-post-copy {
+  border: 0; background: var(--cth-neutral-soft); color: var(--cth-indigo-text); cursor: pointer;
+  font-family: var(--cth-font-ui); font-size: 12px; font-weight: 600; height: 24px; padding: 0 10px; border-radius: var(--cth-r-sm);
+}
+.cth-md-preview .cth-md-post-copy:focus-visible { outline: 2px solid var(--cth-indigo); outline-offset: 2px; }
+.cth-md-preview .cth-md-post p:first-of-type { margin-top: 0; }
+.cth-md-preview .cth-md-post p:last-child { margin-bottom: 0; }
+.cth-md-preview blockquote {
+  margin: 0.8em 0; padding-block: 2px; padding-inline-start: 14px;
+  border-inline-start: 3px solid var(--cth-ink-300); color: var(--cth-ink-700);
+}
+.cth-md-preview ul, .cth-md-preview ol { padding-inline-start: 22px; margin: 0.5em 0; }
+.cth-md-preview li { margin: 3px 0; }
+.cth-md-preview li::marker { color: var(--cth-ink-500); }
+.cth-md-preview input[type="checkbox"] { accent-color: var(--cth-indigo); margin-inline-end: 6px; }
+/* A table sits in its own box (MarkdownPreview), which scrolls sideways when
+   the table is too wide and takes Tab, so a keyboard can scroll it too. */
+.cth-md-preview .cth-md-table { margin: 0.8em 0; overflow-x: auto; border-radius: 3px; }
+.cth-md-preview .cth-md-table:focus-visible { outline: 2px solid var(--cth-indigo); outline-offset: 2px; }
+.cth-md-preview table { border-collapse: collapse; }
+.cth-md-preview th, .cth-md-preview td {
+  border: 1px solid var(--cth-ink-100); padding: 5px 10px; text-align: start;
+  font-size: 13px;
+}
+.cth-md-preview th { background: var(--cth-cream-200); font-weight: 600; }
+.cth-md-preview hr { border: none; border-top: 1px solid var(--cth-ink-100); margin: 1.4em 0; }
+/* Real (local) images inside rendered markdown. `max-width: 100%` is the whole
+   trick: agent screenshots are routinely 3000px wide and would otherwise force
+   a horizontal scrollbar on the entire preview pane. The hairline gives a light
+   screenshot an edge against the paper background so it doesn't bleed away. */
+.cth-md-preview .cth-md-image {
+  display: block; max-width: 100%; height: auto; margin: 0.6em 0;
+  box-shadow: inset 0 0 0 1px var(--cth-ink-100);
+  border-radius: var(--cth-r-md);
+}
+.cth-md-preview .cth-md-img {
+  display: inline-block; padding: 2px 8px; font-size: 12px;
+  background: var(--cth-cream-200); box-shadow: inset 0 0 0 1px var(--cth-ink-100);
+  color: var(--cth-ink-500); border-radius: var(--cth-r-sm);
+}
+
+/* ─── Markdown inside a card (v0.4.6) ────────────────────────────────────────
+   The same renderer, hosted in a surface that already has its own type: the
+   ASK ME question and the task detail's Q&A trail. It inherits the host's face
+   and size (the mono face those cards set, not the UI face) and drops the document
+   chrome — no 72ch measure, no page padding — so a one-line question is still
+   one line. Every size below is relative, so the host sets the scale. */
+.cth-md-preview.cth-md-card {
+  font-family: inherit; font-size: inherit; line-height: inherit;
+  max-width: none; padding: 0;
+  /* A long path or URL in an agent's question wraps rather than widening the
+     card: the ASK ME column is narrow and does not scroll sideways. */
+  overflow-wrap: anywhere;
+}
+.cth-md-card > :first-child { margin-top: 0; }
+/* A named link in agent text (docs/designs/named-links.md): the name, an arrow
+   or mail icon, and the real site in grey when the words name another one. */
+.cth-md-card a.cth-md-named {
+  font-weight: 500; text-decoration-thickness: 1px; text-underline-offset: 2px; border-radius: 3px;
+}
+.cth-md-card a.cth-md-named:hover { text-decoration-thickness: 2px; }
+.cth-md-card a.cth-md-named:focus-visible { outline: 2px solid var(--cth-indigo); outline-offset: 2px; }
+.cth-md-card .cth-md-linkhost { color: var(--cth-ink-3); font-weight: 400; }
+.cth-md-card > :last-child { margin-bottom: 0; }
+.cth-md-card p { margin: 1.1em 0; }
+.cth-md-card h1, .cth-md-card h2, .cth-md-card h3,
+.cth-md-card h4, .cth-md-card h5 {
+  margin: 0.8em 0 0.3em; border-bottom: none; padding-bottom: 0;
+}
+.cth-md-card h1 { font-size: 1.25em; }
+.cth-md-card h2 { font-size: 1.15em; }
+.cth-md-card h3, .cth-md-card h4, .cth-md-card h5 { font-size: 1.05em; }
+.cth-md-card code { font-size: 0.9em; padding: 0 3px; }
+.cth-md-card pre { margin: 0.5em 0; padding: 6px 8px; }
+/* 22px, not less: the list marker is painted OUTSIDE the padding box, and a
+   tighter indent clips "1." against the card's own 9px edge.
+   Logical, to match `.cth-md-preview` above — a card's list indent has to end
+   up on whichever side the list actually starts on, and an ASK ME question or a
+   task Q&A entry is exactly the agent-written text most likely to be Arabic. */
+.cth-md-card ul, .cth-md-card ol { padding-inline-start: 22px; margin: 0.4em 0; }
+.cth-md-card li { margin: 1px 0; }
+.cth-md-card blockquote { margin: 0.5em 0; padding-inline-start: 10px; }
+.cth-md-card hr { margin: 0.8em 0; }
+.cth-md-card .cth-md-table { margin: 0.5em 0; }
+
+/* Mia's replies in the conversation dock (docs/designs/mia-replies.md
+   18A, design review 2026-10-17): the answer first, then lists, small tables
+   or short labelled paragraphs, read in a ~292 px column. */
+.cth-dock-reply .cth-md-card p { margin: 0.6em 0; }
+.cth-dock-reply .cth-md-card p:has(> strong:only-child) { margin: 0.8em 0 0.15em; }
+.cth-dock-reply .cth-md-card ul, .cth-dock-reply .cth-md-card ol { margin: 0.2em 0 0.4em; padding-inline-start: 16px; }
+.cth-dock-reply .cth-md-card li { margin: 1px 0; }
+.cth-dock-reply .cth-md-card li::marker { color: var(--cth-ink-3); }
+.cth-dock-reply .cth-md-card .cth-md-table { margin: 0.3em 0 0.5em; }
+.cth-dock-reply .cth-md-card table { width: 100%; }
+.cth-dock-reply .cth-md-card th, .cth-dock-reply .cth-md-card td {
+  border: none; border-bottom: 1px solid var(--cth-line); padding-block: 4px; padding-inline: 0 8px; font-size: 12.5px;
+}
+.cth-dock-reply .cth-md-card th { background: none; font-size: 11px; font-weight: 600; color: var(--cth-ink-3); }
+.cth-dock-reply .cth-md-card tr:last-child td { border-bottom: none; }
+.cth-dock-reply .cth-md-card .cth-md-num { padding-inline-end: 0; }
+/* Amounts the owner scans are mono (DESIGN.md 4.1); headers stay Sora. */
+.cth-dock-reply .cth-md-card td.cth-md-num {
+  font-family: var(--cth-font-mono); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* The wide 1:1 (design review 2026-10-17): text at t-read 14 / 22 (5A);
+   tables as wide as their columns need, up to the bubble, 24 px apart (4A). */
+.cth-dock-wide .cth-dock-reply { font-size: 14px; line-height: 22px; }
+.cth-dock-wide .cth-dock-reply .cth-md-card table { width: auto; }
+.cth-dock-wide .cth-dock-reply .cth-md-card th, .cth-dock-wide .cth-dock-reply .cth-md-card td {
+  font-size: 14px; padding-block: 6px; padding-inline: 24px 0;
+}
+.cth-dock-wide .cth-dock-reply .cth-md-card th:first-child,
+.cth-dock-wide .cth-dock-reply .cth-md-card td:first-child { padding-inline-start: 0; }
+.cth-dock-wide .cth-dock-reply .cth-md-card th { font-size: 12px; }
+.cth-dock-wide .cth-dock-reply .cth-md-card td.cth-md-num { font-size: 13px; }
+/* The fold's fade, into the bubble's own background (card, or card-2 for notes). */
+.cth-dock-fade {
+  position: absolute; inset-inline: 0; bottom: 0; height: 24px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--dock-reply-bg, var(--cth-card)));
+}
+.cth-md-card th, .cth-md-card td { padding: 3px 7px; font-size: 0.9em; }
+
+/* Toasts (DESIGN.md 7.23): card, line, r-xl, shadow-lg, 360px max. */
+.cth-toast {
+  position: fixed; z-index: 400; max-width: 360px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
+  background: var(--cth-card); color: var(--cth-ink); font-family: var(--cth-font-ui);
+  border-radius: var(--cth-r-xl); box-shadow: inset 0 0 0 1px var(--cth-line), var(--cth-shadow-lg);
+}
+.cth-toast-title { font-size: 13px; font-weight: 600; color: var(--cth-ink); }
+.cth-toast-body { font-size: 12.5px; line-height: 18px; color: var(--cth-ink-2); }
+.cth-toast-btn {
+  height: 28px; padding: 0 12px; border: none; cursor: pointer; border-radius: var(--cth-r-md);
+  font: 600 12.5px var(--cth-font-ui); background: var(--cth-card); color: var(--cth-ink);
+  box-shadow: inset 0 0 0 1px var(--cth-line-2);
+}
+.cth-toast-btn.primary { background: var(--cth-ink); color: var(--cth-bg); box-shadow: none; }
+.cth-toast-btn:disabled { opacity: .6; cursor: default; }
+
+/* Studio life (DESIGN.md 8.12): motion that follows real work. */
+.cth-st-scroll { animation: cth-scroll 2.6s linear infinite; }
+@keyframes cth-scroll { from { transform: translateY(0); } to { transform: translateY(-15px); } }
+.cth-st-steam { opacity: 0; animation: cth-steam 2.4s ease-out infinite; }
+@keyframes cth-steam { 0% { opacity: 0; transform: translateY(2px); } 30% { opacity: .55; } 100% { opacity: 0; transform: translateY(-8px); } }
+.cth-st-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: cth-sway 5.5s ease-in-out infinite; }
+@keyframes cth-sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+.cth-st-dot { animation: cth-dot 1.1s ease-in-out infinite; }
+@keyframes cth-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .55; } 30% { transform: translateY(-3px); opacity: 1; } }
+.cth-st-pop { transform-box: fill-box; transform-origin: center; animation: cth-burst 700ms var(--cth-ease) both; }
+.cth-st-doing { animation: cth-burst 700ms var(--cth-ease) both, cth-breathe 2.4s ease-in-out 700ms infinite; }
+.cth-st-write { animation: cth-write 4.5s ease-in-out infinite; }
+@keyframes cth-write { 0% { stroke-dashoffset: 1; opacity: .9; } 55% { stroke-dashoffset: 0; opacity: .9; } 85% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
+.cth-st-shake { transform-box: fill-box; transform-origin: center; animation: cth-shake 1.6s ease-in-out both; }
+@keyframes cth-shake { 0%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(-12deg); } 20%, 40%, 60% { transform: rotate(12deg); } 70% { transform: rotate(0); } }
+.cth-st-ringout { transform-box: fill-box; transform-origin: center; animation: cth-ringout 1.1s ease-out both; }
+@keyframes cth-ringout { from { transform: scale(1); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
+.cth-st-hop { animation: cth-posthop 2.4s var(--cth-ease) both; }
+@keyframes cth-posthop { 0%, 100% { transform: translateY(0); } 8% { transform: translateY(-5px); } 16% { transform: translateY(0); } 24% { transform: translateY(-2px); } 32% { transform: translateY(0); } }
+.cth-st-flag { transform-box: fill-box; transform-origin: 0% 100%; animation: cth-flag 2.4s var(--cth-ease) both; }
+@keyframes cth-flag { 0% { transform: rotate(0); } 15%, 80% { transform: rotate(-35deg); } 100% { transform: rotate(0); } }
+.cth-st-flow { animation: cth-flow 1.1s linear infinite; }
+@keyframes cth-flow { to { stroke-dashoffset: -32; } }
+.cth-st-trail { animation-name: cth-trail; animation-timing-function: cubic-bezier(.45,0,.25,1); animation-fill-mode: both; }
+@keyframes cth-trail { from { stroke-dashoffset: 0.16; } to { stroke-dashoffset: -1; } }
+.cth-st-ping { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cth-ping 900ms ease-out both; }
+@keyframes cth-ping { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1.4); opacity: 0; } }
+.cth-st-tokenhead { animation: cth-burst 300ms var(--cth-ease) both; }
+.cth-st-pop-rise { animation: cth-poprise 1.5s var(--cth-ease) both; }
+@keyframes cth-poprise { 0% { transform: translateY(6px) scale(.6); opacity: 0; } 18% { transform: translateY(0) scale(1); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-16px) scale(1); opacity: 0; } }
+.cth-st-done { animation: cth-done 1.4s var(--cth-ease) both; }
+@keyframes cth-done { 0% { transform: scale(.3); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 40% { transform: scale(1); } 75% { transform: translateY(-6px); opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+.cth-st-tick { display: inline-block; animation: cth-tick 420ms var(--cth-ease) both; }
+@keyframes cth-tick { from { transform: translateY(6px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.cth-st-sched {
+  position: absolute; white-space: nowrap; pointer-events: none; max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 7px; border-radius: 999px;
+  background: var(--cth-card); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cth-amber) 55%, transparent), var(--cth-shadow-md);
+  font-size: 11px; font-weight: 600; color: var(--cth-amber-text);
+  animation: cth-fade 4.5s var(--cth-ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cth-st-scroll, .cth-st-steam, .cth-st-sway, .cth-st-dot, .cth-st-write, .cth-st-flow, .cth-st-doing { animation: none !important; }
+}
+.cth-st-beam { animation: cth-beam 1.3s var(--cth-ease) both; }
+@keyframes cth-beam { 0% { opacity: 0; } 25% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+.cth-st-confetti { opacity: 0; animation: cth-confetti 1.6s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes cth-confetti {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  60% { transform: translate(var(--cx), var(--cy)) rotate(var(--cr)); opacity: 1; }
+  100% { transform: translate(var(--cx), calc(var(--cy) + 26px)) rotate(var(--cr)); opacity: 0; }
+}
+.cth-st-arrive { animation: cth-arrive 900ms cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes cth-arrive { 0% { transform: translateY(-60px); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
+.cth-st-lightsout { filter: brightness(.66) saturate(.3); transition: filter 1.4s var(--cth-ease); }
+.cth-st-lightsout * { animation-play-state: paused !important; }
+/* Closing time: a pod whose people have all gone home loses its chip as its
+   lights go out, over the same 1.4 s (docs/designs/closing-floor.md, 8A). */
+.cth-st-gone { pointer-events: none; animation: cth-st-gone 1.4s var(--cth-ease) forwards; }
+@keyframes cth-st-gone { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .cth-st-gone { animation: none; opacity: 0; visibility: hidden; } }
+.cth-st-welcome { color: var(--cth-green-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cth-green) 55%, transparent), var(--cth-shadow-md); }
+.cth-needs-bump { animation: cth-needs-bump 700ms cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes cth-needs-bump { 0% { transform: scale(1); } 30% { transform: scale(1.14) rotate(-3deg); } 60% { transform: scale(.97) rotate(1deg); } 100% { transform: scale(1); } }
+/* The right column slides in and out over 240 ms while the office eases to
+   its new size (docs/designs/needs-you-empty-state.md, D9 and eng R3). */
+.cth-col-in { animation: cth-col-in 240ms cubic-bezier(.2,0,0,1) backwards; } /* not `both`: a finished
+   animation that keeps a transform makes the column the containing block for fixed dialogs */
+.cth-col-out { animation: cth-col-out 240ms cubic-bezier(.2,0,0,1) both; pointer-events: none; }
+@keyframes cth-col-in { from { transform: translateX(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cth-col-out { from { transform: none; opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cth-col-in, .cth-col-out { animation: none; } }
+/* The minimized column's count pulses once when an ask arrives
+   (docs/designs/needs-you-minimize.md, D3). */
+.cth-rail-pulse { animation: cth-rail-pulse 900ms var(--cth-ease) 1; }
+@keyframes cth-rail-pulse { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .cth-rail-pulse { animation: none; } }
+/* The top bar's Needs you pill eases out while the column shows and back in
+   (docs/designs/needs-you-pill-hides.md).
+   Coming back: the gap opens (0 to 440 ms), then the pill fades in (160 to
+   520 ms). Going away: the pill fades and slides first on the compositor
+   (0 to 340 ms), then the gap closes once the column has slid in (260 to
+   700 ms), so the office's busy first frames never eat the motion. */
+.cth-pill-slot { display: inline-grid; grid-template-columns: 1fr; margin-inline-start: 0;
+  transition: grid-template-columns 440ms cubic-bezier(.4,0,.2,1), margin-inline-start 440ms cubic-bezier(.4,0,.2,1); }
+.cth-pill-slot[data-hidden] { grid-template-columns: 0fr; margin-inline-start: -8px;
+  transition-duration: 440ms; transition-delay: 260ms; }
+.cth-pill-face { will-change: opacity, transform; opacity: 1; transform: none;
+  transition: opacity 360ms cubic-bezier(.4,0,.2,1) 160ms, transform 360ms cubic-bezier(.4,0,.2,1) 160ms; }
+.cth-pill-slot[data-hidden] .cth-pill-face { opacity: 0; transform: translateX(14px) scale(.94);
+  transition-duration: 340ms; transition-delay: 0ms; }
+@media (prefers-reduced-motion: reduce) { .cth-pill-slot, .cth-pill-face { transition: none; } }
+/* An email's attachment the owner can open (docs/designs/source-attachments.md). */
+.cth-email-attachment:hover:not(:disabled) { background: var(--cth-neutral-soft); }
+.cth-email-attachment:focus-visible { outline: 2px solid var(--cth-indigo); outline-offset: 1px; }
+/* The wide panel (wide panel WD2, WD8): its text at most 720 px across and
+   centered, the terminal across the whole panel; the office dims behind it.
+   Padding, not a max width, so a tab's own ground still fills the panel; it
+   wins over the tab's inline padding. */
+[data-wide-panel] [data-panel-body]:not([data-tab="terminal"]) > * { padding-inline: max(16px, calc((100% - 720px) / 2)) !important; }
+.cth-wide-scrim { animation: cth-wide-fade 200ms var(--cth-ease) both; }
+@keyframes cth-wide-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cth-wide-scrim { animation: none; } }
+/* A pod's "for you" chip is a button (D11). */
+.cth-for-you { background: var(--cth-coral-soft); }
+.cth-for-you:hover { background: color-mix(in srgb, var(--cth-coral-base) 22%, var(--cth-card)); }
+.cth-for-you:focus-visible { outline: 2px solid var(--cth-coral-base); outline-offset: 2px; }
+.cth-st-daylight { transition: background 2s var(--cth-ease); }
+.cth-st-wire { animation: cth-wire 3.2s var(--cth-ease) both; }
+@keyframes cth-wire { 0% { opacity: 0; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+.cth-st-lightson { animation: cth-lightson 1s steps(1, end) both; }
+@keyframes cth-lightson {
+  0% { filter: brightness(.66) saturate(.3); } 12% { filter: brightness(1.12); } 22% { filter: brightness(.7) saturate(.4); }
+  34% { filter: brightness(1.08); } 46% { filter: brightness(.85); } 60%, 100% { filter: none; }
+}
+/* Mia's name plate is drawn on the glass; this is its invisible hit area. */
+.cth-st-plate { padding: 0; border: none; background: transparent; cursor: pointer; border-radius: 4px; z-index: 2; }
+/* Ask me cards (DESIGN.md 7.8). */
+.cth-askme-head:hover .cth-askme-title { color: var(--cth-indigo-text) !important; }
+.cth-askme-head:focus-visible { outline: 2px solid var(--cth-indigo); outline-offset: 4px; border-radius: 6px; }
+/* Focus moves to the Needs you heading from code: no ring for a mouse, one for the keyboard. */
+.cth-needs-heading:focus { outline: none; }
+.cth-needs-heading:focus-visible { outline: 2px solid var(--cth-indigo); outline-offset: 4px; border-radius: 6px; }
+/* Focus lands on the closing time list from code when the row it was on is gone:
+   the global ring shows for the keyboard only, drawn inside because the panel
+   around the list scrolls and would clip an outer ring. */
+.cth-closing-list:focus-visible { outline-offset: -2px; }
+.cth-askme-card:not(.is-open):hover { box-shadow: inset 0 0 0 1px var(--cth-line-2), var(--cth-shadow-md) !important; }
+.cth-askme-card:hover .cth-askme-chevron, .cth-askme-chevron:hover { background: var(--cth-neutral-soft); color: var(--cth-ink) !important; }
+/* The paperclip beside Reply (docs/designs/ask-me-answer-box.md). */
+.cth-askme-attach:hover:not(:disabled) { background: var(--cth-neutral-soft); color: var(--cth-ink-2); }
+.cth-askme-attach:disabled { opacity: .5; cursor: default; }
+/* Option rows and chips on an Ask me card (DESIGN.md §7.8, ask-me-options.md). */
+.cth-askme-opt {
+  display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; border-radius: var(--cth-r-md);
+  background: var(--cth-card); box-shadow: inset 0 0 0 1px var(--cth-line-2); cursor: pointer;
+  font-size: 12.5px; line-height: 18px; color: var(--cth-ink); outline: none;
+  transition: box-shadow 120ms var(--cth-ease), background 120ms var(--cth-ease);
+}
+.cth-askme-opt:hover { background: var(--cth-card-2); box-shadow: inset 0 0 0 1px var(--cth-line-input); }
+.cth-askme-opt.is-on { background: var(--cth-indigo-soft); box-shadow: inset 0 0 0 1.5px var(--cth-indigo); }
+.cth-askme-opt:focus-visible { box-shadow: inset 0 0 0 2px var(--cth-indigo); }
+.cth-askme-dot {
+  flex-shrink: 0; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--cth-line-input); display: grid; place-items: center;
+}
+.cth-askme-opt.is-on .cth-askme-dot { box-shadow: inset 0 0 0 1.5px var(--cth-indigo); }
+.cth-askme-opt.is-on .cth-askme-dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--cth-indigo); }
+.cth-askme-chip {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border: none; border-radius: var(--cth-r-pill);
+  background: var(--cth-card); box-shadow: inset 0 0 0 1px var(--cth-line-2); cursor: pointer;
+  font-family: var(--cth-font-ui); font-size: 11.5px; color: var(--cth-ink);
+}
+.cth-askme-chip:hover { background: var(--cth-card-2); box-shadow: inset 0 0 0 1px var(--cth-line-input); }
+.cth-askme-chip.is-on { background: var(--cth-indigo-soft); box-shadow: inset 0 0 0 1.5px var(--cth-indigo); }
+.cth-askme-chip:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--cth-indigo); }
+.cth-askme-q p:first-child { margin-top: 0; }
+.cth-askme-q p:last-child { margin-bottom: 0; }
+.cth-splitter .cth-splitter-grip { opacity: 0; transition: opacity 120ms var(--cth-ease); }
+.cth-splitter:hover .cth-splitter-grip,
+.cth-splitter:focus-visible .cth-splitter-grip { opacity: .9; }
+
+/* Talk to Mia (DESIGN.md 7.19): its ring, and a focus ring around the whole
+   composer while its message box has focus. */
+.cth-composer { box-shadow: inset 0 0 0 1px var(--cth-line-2), var(--cth-shadow-lg); }
+.cth-composer:focus-within { box-shadow: inset 0 0 0 2px var(--cth-indigo), var(--cth-shadow-lg); }
+/* In the wide 1:1 the box sits inside the sheet: its ring only, no shadow. */
+.cth-dock-sheet .cth-composer { box-shadow: inset 0 0 0 1px var(--cth-line-2); }
+.cth-dock-sheet .cth-composer:focus-within { box-shadow: inset 0 0 0 2px var(--cth-indigo); }
+
+/* The program mark on the studio platform's side (StudioStage): quiet at rest,
+   full and underlined under the pointer or keyboard focus. */
+.cth-st-mark { text-decoration: none; cursor: pointer; opacity: var(--mark-op, 0.9); }
+.cth-st-mark:hover, .cth-st-mark:focus-visible { opacity: 1; text-decoration: underline; }
+.cth-st-mark:focus-visible { outline: 2px solid var(--cth-indigo); outline-offset: 2px; border-radius: 2px; }
+
+/* Mia's conversation dock (docs/designs/mia-replies.md, 21A): slides
+   180 ms up from the composer's top edge; reduced motion snaps. */
+.cth-dock { animation: cth-dock-in 180ms ease-out; }
+@keyframes cth-dock-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cth-dock { animation: none; }
+}
+
+/* Onboarding (docs/designs/onboarding-centered.md): the card is centered while
+   the studio isn't showing and glides 320 ms to its column when it appears; the
+   glow behind the page follows, 50% alone and over the studio after. */
+@property --cth-onb-glow-x { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+.cth-onb-body { transition: grid-template-columns var(--cth-dur-slow) var(--cth-ease); }
+.cth-onb-glow {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(900px 600px at var(--cth-onb-glow-x) 55%, color-mix(in srgb, var(--cth-card) 90%, transparent) 0%, transparent 70%);
+  transition: --cth-onb-glow-x var(--cth-dur-slow) var(--cth-ease);
+}
+.cth-onb-glow.is-studio { --cth-onb-glow-x: 72%; }
+/* Opacity only: a finished transform would make the studio the containing block for fixed dialogs. */
+.cth-onb-studio-in { animation: cth-onb-studio-in var(--cth-dur-slow) var(--cth-ease) backwards; }
+@keyframes cth-onb-studio-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cth-onb-body, .cth-onb-glow { transition: none; }
+  .cth-onb-studio-in { animation: none; }
+}
+
+/* Get Mia ready (docs/designs/get-mia-ready.md): the install's moving
+   bar and the rows' spinner; reduced motion shows them still. */
+.cth-engine-spin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--cth-indigo-soft); border-top-color: var(--cth-indigo); animation: cth-engine-spin 800ms linear infinite; }
+@keyframes cth-engine-spin { to { transform: rotate(360deg); } }
+.cth-engine-bar { height: 4px; margin-top: 8px; border-radius: 2px; background: var(--cth-neutral-soft); overflow: hidden; }
+.cth-engine-bar > i { display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--cth-indigo); animation: cth-engine-bar 1.4s var(--cth-ease) infinite; }
+@keyframes cth-engine-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) {
+  .cth-engine-spin { animation: none; }
+  .cth-engine-bar > i { animation: none; width: 100%; opacity: .5; }
+}
+
+/* File chips in replies and Ask me cards (docs/designs/open-file-tab.md, DD1). */
+.cth-file-chip:hover:not(:disabled) { background: var(--cth-indigo-soft) !important; }
+.cth-file-chip:focus-visible { outline: 2px solid var(--cth-indigo); outline-offset: 1px; }
+/* The email tab's From, To, Cc and Date rows stack in a narrow window (original-email-view.md, DD8). */
+@media (max-width: 560px) { .cth-email-rows { grid-template-columns: 1fr !important; } }
+.cth-file-action { min-height: 32px; padding: 0 10px; border: none; border-radius: var(--cth-r-md); cursor: pointer; text-align: start; font-family: var(--cth-font-ui); font-size: 13px; color: var(--cth-ink); background: transparent; }
+.cth-file-action:hover, .cth-file-action:focus-visible { background: var(--cth-neutral-soft); }
+.cth-file-action:focus-visible { outline: 2px solid var(--cth-indigo); }
+.cth-file-action[aria-disabled="true"] { cursor: default; color: var(--cth-ink-3); }
+.cth-file-tab-close:hover { background: var(--cth-neutral-soft) !important; color: var(--cth-ink) !important; opacity: 1 !important; }
+
+/* A Settings group a place in agent text asked for (settings-links-in-replies.md):
+   a ring that fades over 2 s, so the eye lands on it. */
+.cth-place-highlight { animation: cth-place-glow 2s ease-out; border-radius: var(--cth-r-lg); }
+@keyframes cth-place-glow {
+  0%, 40% { box-shadow: 0 0 0 3px var(--cth-indigo); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .cth-place-highlight { animation: none; box-shadow: 0 0 0 3px var(--cth-indigo); } }
+
+/* The business menu in the top bar (separate-businesses.md, DT1): the name is a
+   quiet button with the icon button hover (DESIGN.md 7.1), its rows the menu
+   hover. Keyboard focus keeps the global ring. */
+.cth-business-button:hover { background: var(--cth-neutral-soft) !important; }
+.cth-business-row:hover:not(:disabled) { background: var(--cth-neutral-soft) !important; }
+.cth-business-row:disabled { cursor: default !important; opacity: 0.6; }
