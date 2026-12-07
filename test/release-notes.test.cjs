@@ -363,13 +363,15 @@ test('the notes file we actually ship fits the toast', () => {
   assert.doesNotMatch(notes, /<[a-z]/i, 'the notes file must stay free of HTML');
 });
 
-test('package-lock.json carries the version in package.json', () => {
-  // Value: protects=a release names one version everywhere; fails_when=a bump edits one file and not the other; why_new=the lockfile had no check of its own; seam=none; no_claim=the published version
-  const read = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'));
-  const { version } = read('package.json');
-  const lock = read('package-lock.json');
-  assert.equal(lock.version, version);
-  assert.equal(lock.packages[''].version, version);
+test('pnpm-lock.yaml is the root lockfile', () => {
+  // Value: protects=installs resolve from one lockfile; fails_when=package-lock.json returns or the pnpm lock drops the electron-rebuild override; why_new=the app moved from npm to pnpm; seam=none; no_claim=the published version
+  const root = path.join(__dirname, '..');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.packageManager, 'pnpm@11.5.2');
+  assert.equal(fs.existsSync(path.join(root, 'package-lock.json')), false);
+  const lock = fs.readFileSync(path.join(root, 'pnpm-lock.yaml'), 'utf8');
+  assert.match(lock, /^lockfileVersion: '9\.0'/);
+  assert.match(lock, /^overrides:\n {2}app-builder-lib>@electron\/rebuild:/m);
 });
 
 test('electron-builder points the release notes at a file that exists', () => {

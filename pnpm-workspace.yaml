@@ -21,3 +21,6 @@ overrides:
 
 # pnpm 11 otherwise refuses any release published in the last day.
 minimumReleaseAge: 0
+
+# @electron/rebuild depends on @electron/node-gyp from a git tag.
+blockExoticSubdeps: false

@@ -1,15 +1,13 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./branding/logo/lockup/miaofficemanager-lockup-horizontal-dark.svg">
-  <img src="./branding/logo/lockup/miaofficemanager-lockup-horizontal-light.svg" alt="MiaOfficeManager" width="420">
+  <source media="(prefers-color-scheme: dark)" srcset="./branding/logo/lockup/png/miaofficemanager-lockup-horizontal-dark-600.png">
+  <img src="./branding/logo/lockup/png/miaofficemanager-lockup-horizontal-light-600.png" alt="MiaOfficeManager" width="420">
 </picture>
 
 ### An AI office for your small business
 
 A MantisWare product. Mia runs the office. You run the business. She only taps you when a decision actually needs a human, which is the entire point of having a manager.
-
-**[miaofficemanager.com](https://miaofficemanager.com)**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./branding/reference/studio/home-dark.png">
