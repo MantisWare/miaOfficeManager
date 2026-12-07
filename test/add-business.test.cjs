@@ -62,6 +62,28 @@ test('the new business gets its own entry; the open one keeps running on its own
   assert.deepEqual(cfg.offices[s.bakeryId].settings, s.bakerySettings, 'the open business untouched');
 });
 
+test('a second business cannot take the first business\'s documents folder', (t) => {
+  // Value: protects=two businesses never share one documents folder; fails_when=add a business or a settings save writes a folder another business holds, or the open office cannot keep its own; why_new=separate businesses; seam=none
+  const s = scene(t);
+  const docs = path.join(s.userData, 'Documents', 'Harbor');
+  const cfg = s.stored();
+  cfg.offices[s.bakeryId].settings.businessFolder = docs;
+  fs.writeFileSync(path.join(s.userData, 'config.json'), JSON.stringify(cfg));
+  const realty = path.join(s.userData, 'realty');
+  assert.deepEqual(
+    s.settings.addBusiness({ home: realty, settings: { businessName: 'Northgate Realty', businessFolder: docs } }),
+    { ok: false, error: 'folderUsed', businessName: 'Harbor & Pine Bakery' }
+  );
+  const other = path.join(s.userData, 'Documents', 'Northgate');
+  const added = s.settings.addBusiness({ home: realty, settings: { businessName: 'Northgate Realty', businessFolder: other } });
+  assert.equal(added.ok, true);
+  const config = loadTs('src/main/config.ts');
+  assert.equal(config.writeConfig({ businessFolder: docs }).businessFolder, docs, 'the open office keeps its own folder');
+  assert.equal(config.writeConfig({ businessFolder: other }).businessFolder, docs, 'a settings save cannot take the other folder');
+  assert.equal(s.stored().offices[s.bakeryId].settings.businessFolder, docs);
+  assert.equal(s.stored().offices[added.id].settings.businessFolder, other);
+});
+
 test('never the open office\'s folder, never over a business that finished setup', (t) => {
   const s = scene(t);
   assert.deepEqual(s.settings.addBusiness({ home: s.bakery, settings: { businessName: 'X' } }), { ok: false, error: 'isOpen' });

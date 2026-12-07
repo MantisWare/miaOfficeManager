@@ -116,6 +116,20 @@ test('a report holds closed fields only', () => {
   assert.equal(S.cleanOsVersion('6.5.0-1025-azure'), '6.5.0');
 });
 
+test('a report names the office by its id, and an old row without one still loads', () => {
+  // Value: protects=two businesses stay apart in a report, and a name or mailbox never takes the id's place; fails_when=an office id is refused, a business name or email is accepted, or an old row without the field fails; why_new=separate businesses, the office id on failure rows; seam=none
+  const id = '0a1b2c3d-4e5f-6789-abcd-ef0123456789';
+  const withId = goodReport({ officeId: id });
+  assert.equal(S.validateReport(withId), null);
+  assert.match(S.issueBody(withId), new RegExp(`\\| officeId \\| \`${id}\` \\|`));
+  assert.doesNotMatch(S.issueTitle(withId), /office|0a1b2c3d/);
+  assert.equal(S.fingerprintInput('main-uncaught', 'none', 'TypeError', ['out/main/index.js:f:1']).includes(id), false);
+  assert.equal(S.validateReport(goodReport({ officeId: 'Harbor Bakery' })), 'officeId');
+  assert.equal(S.validateReport(goodReport({ officeId: 'owner@cafe.example' })), 'officeId');
+  assert.equal(S.validateReport(goodReport()), null, 'an old row without officeId still loads');
+  assert.deepEqual(S.parseIssueBody(S.issueBody(withId)), withId);
+});
+
 test('an issue body reads back exactly and carries nothing but the fields', () => {
   const r = goodReport();
   const body = S.issueBody(r);

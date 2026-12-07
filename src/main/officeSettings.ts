@@ -24,7 +24,7 @@ import { BUSINESS_DATA_FILES, configDefaults, keepConfigCopy, moveIntoOffice, of
 import { copySecretsToOffices } from './integrations';
 import { describesBusiness, type OfficeRecord } from '../shared/officeRecord';
 import {
-  BUSINESS_KEYS, businessKeySet, installKeySet, officeIdIn, officesWith, pick, samePath, settingsIn,
+  BUSINESS_KEYS, businessFolderHeldBy, businessKeySet, installKeySet, officeIdIn, officesWith, pick, samePath, settingsIn,
   type InstallConfig, type OfficeEntry, type OfficeSettings
 } from './officeKeys';
 import { randomUUID } from 'node:crypto';
@@ -39,7 +39,7 @@ export function businessDefaults(): OfficeSettings {
 }
 
 export {
-  BUSINESS_KEYS, INSTALL_KEYS, splitPatch, officeIdIn, officesWith,
+  BUSINESS_KEYS, INSTALL_KEYS, businessFolderHeldBy, splitPatch, officeIdIn, officesWith,
   type BusinessKey, type InstallKey, type OfficeSettings, type InstallConfig, type OfficeEntry
 } from './officeKeys';
 
@@ -253,7 +253,7 @@ export function removeMissingBusiness(id: string): boolean {
  */
 export function addBusiness(p: {
   id?: string; home: string; settings: Partial<OfficeSettings>; install?: Partial<InstallConfig>;
-}): { ok: true; id: string } | { ok: false; error: 'notPerOffice' | 'isOpen' | 'exists' } {
+}): { ok: true; id: string } | { ok: false; error: 'notPerOffice' | 'isOpen' | 'exists' | 'folderUsed'; businessName?: string } {
   const cfg = readStoredConfig();
   if (!cfg.officesMigrated) return { ok: false, error: 'notPerOffice' };
   if (cfg.harnessHome && samePath(cfg.harnessHome, p.home)) return { ok: false, error: 'isOpen' };
@@ -270,6 +270,9 @@ export function addBusiness(p: {
   // members they were set for.
   const { agentTokenCaps: _members, ...budget } = spendCaps(readConfig());
   const settings = { ...budget, ...(pick(p.settings ?? {}, businessKeySet) as Partial<OfficeSettings>), onboardingComplete: true };
+  const wanted = typeof settings.businessFolder === 'string' ? settings.businessFolder : '';
+  const heldName = wanted ? businessFolderHeldBy(cfg.offices, wanted, id) : null;
+  if (heldName) return { ok: false, error: 'folderUsed', businessName: heldName };
   const { draft: _left, ...rest } = offices[id] ?? { home: p.home, settings: {} };
   offices[id] = { ...rest, home: p.home, settings };
   // Only how the app behaves; never which office is open (the switch does that).

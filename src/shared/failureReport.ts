@@ -494,6 +494,8 @@ export interface FailureReport {
   engine: string;
   engineVersion: string;
   count: number;
+  /** The open office, when the app has one. Never a business name or a mailbox. */
+  officeId?: string;
   /** Closed facts for this kind (cleanContext), absent when there are none. */
   context?: Record<string, string>;
 }
@@ -509,12 +511,19 @@ export function cleanOsVersion(v: unknown): string {
   return m ? m[0] : '0';
 }
 
+/** An office id: the same shape office.json uses. A business name or an
+ *  email does not fit, so neither can be stored in this field. */
+export function cleanOfficeId(v: unknown): string | undefined {
+  return typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v) ? v : undefined;
+}
+
 /** Why a report is not well formed, or null. One validator for the app and
  *  the Action. */
 export function validateReport(r: unknown): string | null {
   if (!r || typeof r !== 'object') return 'not an object';
   const x = r as Record<string, unknown>;
-  for (const k of Object.keys(x)) if (![...FIELDS, 'frames', 'context'].includes(k as keyof FailureReport)) return `unknown field ${k}`;
+  for (const k of Object.keys(x)) if (![...FIELDS, 'frames', 'context', 'officeId'].includes(k as keyof FailureReport)) return `unknown field ${k}`;
+  if (x.officeId !== undefined && cleanOfficeId(x.officeId) !== x.officeId) return 'officeId';
   if (!(FAILURE_KINDS as readonly string[]).includes(x.kind as string)) return 'kind';
   if (x.context !== undefined) {
     const c = x.context;
@@ -546,6 +555,8 @@ export function issueTitle(r: FailureReport): string {
  *  block, so nothing in them is linkified. Rendered by code, never copied. */
 export function issueBody(r: FailureReport): string {
   const rows = FIELDS.map((k) => `| ${k} | \`${String(r[k])}\` |`);
+  const officeId = cleanOfficeId(r.officeId);
+  if (officeId) rows.push(`| officeId | \`${officeId}\` |`);
   // Only context that checks out reaches the body, whatever the row holds.
   const context = cleanContext(r.kind, r.context);
   const contextRows = Object.keys(context).map((k) => `| context.${k} | \`${context[k]}\` |`);
@@ -575,7 +586,7 @@ export function parseIssueBody(body: string): FailureReport | null {
     const c = line.match(/^\| context\.(\w+) \| `([^`]*)` \|$/);
     if (c) { context[c[1]] = c[2]; continue; }
     const m = line.match(/^\| (\w+) \| `([^`]*)` \|$/);
-    if (m && (FIELDS as readonly string[]).includes(m[1])) x[m[1]] = m[1] === 'count' ? Number(m[2]) : m[2];
+    if (m && ((FIELDS as readonly string[]).includes(m[1]) || m[1] === 'officeId')) x[m[1]] = m[1] === 'count' ? Number(m[2]) : m[2];
   }
   if (Object.keys(context).length) x.context = context;
   const block = body.match(/```text\n([\s\S]*?)\n```/);

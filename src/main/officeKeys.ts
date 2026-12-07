@@ -89,6 +89,24 @@ export function splitPatch(patch: Partial<HarnessConfig>): { business: Partial<O
   };
 }
 
+/** The other business's name when `folder` is already its documents folder,
+ *  or null when nobody else holds it. `exceptId` is the office keeping its own. */
+export function businessFolderHeldBy(
+  offices: Record<string, OfficeEntry> | undefined,
+  folder: string,
+  exceptId?: string
+): string | null {
+  if (!folder) return null;
+  for (const [id, entry] of Object.entries(offices ?? {})) {
+    if (exceptId && id === exceptId) continue;
+    const held = entry?.settings?.businessFolder;
+    if (typeof held !== 'string' || !held || !samePath(held, folder)) continue;
+    const name = entry.settings?.businessName;
+    return typeof name === 'string' && name.trim() ? name.trim() : id;
+  }
+  return null;
+}
+
 export function samePath(a: string, b: string): boolean {
   const norm = (p: string) => {
     const t = resolve(p).replace(/[\\/]+$/, '');

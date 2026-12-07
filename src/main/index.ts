@@ -283,6 +283,7 @@ const failures = createFailureReporter({
   engineVersionFor: (agentId) => (failureEngineFor(agentId) === 'claude' ? lastClaudeCliVersion() : null),
   roleFor: (agentId) => (agentId === RESEARCH_ID ? 'research' : agentId === (hive.registry().godId ?? 'god') ? 'mia' : 'member'),
   uptimeMs: () => Date.now() - appStartedAt,
+  officeId: () => { try { return currentOfficeId(); } catch { return null; } },
   officeBreakActive: () => { try { return officeBreak.current() !== null; } catch { return false; } },
   doNotTrack: () => dntSet() || shellDnt === true,
   // Nothing is sent until the shell has been read: an opt out never fails open.

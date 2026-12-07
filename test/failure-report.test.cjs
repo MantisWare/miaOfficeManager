@@ -44,6 +44,31 @@ test('a repo fixable office event becomes one pending row; repeats only count', 
   assert.doesNotMatch(files.get('/ud/failures.jsonl'), /pam|oscar|kelly/, 'no names are kept');
 });
 
+test('two offices do not share one count, and an old row without an office id still loads', () => {
+  // Value: protects=one business's repeats do not raise another's count, and a ledger from before office ids still opens; fails_when=the key ignores the office id, or a row with no officeId is dropped; why_new=separate businesses; seam=none
+  const first = make();
+  first.r.observe({ kind: 'drop', reason: 'hop-cap', from: 'pam', to: 'kelly' });
+  first.r.flush();
+  const saved = first.files.get('/ud/failures.jsonl');
+  assert.equal(JSON.parse(saved).officeId, undefined);
+  let office = 'office-aaa11111';
+  const { r, files } = make({ files: [['/ud/failures.jsonl', saved]], deps: { officeId: () => office } });
+  r.observe({ kind: 'drop', reason: 'hop-cap', from: 'pam', to: 'kelly' });
+  office = 'office-bbb22222';
+  r.observe({ kind: 'drop', reason: 'hop-cap', from: 'pam', to: 'kelly' });
+  r.observe({ kind: 'drop', reason: 'hop-cap', from: 'pam', to: 'kelly' });
+  r.flush();
+  const rows = ledger(files);
+  const prior = rows.find((row) => row.officeId === undefined);
+  const a = rows.find((row) => row.officeId === 'office-aaa11111');
+  const b = rows.find((row) => row.officeId === 'office-bbb22222');
+  assert.equal(prior.count, 1, 'the old row still loads and is not the new office\'s count');
+  assert.equal(a.count, 1);
+  assert.equal(b.count, 2);
+  assert.equal(a.fingerprint, b.fingerprint);
+  assert.equal(a.fingerprint, prior.fingerprint);
+});
+
 test('an exit or failed check during an office break is the owner\'s, never kept', () => {
   const { r, files } = make({ deps: { officeBreakActive: () => true } });
   r.observe({ kind: 'agent-exit', agentId: 'kelly', signal: 11 });

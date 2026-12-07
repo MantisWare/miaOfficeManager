@@ -19,7 +19,7 @@ import { expandTilde, normalizeHiveHome } from './fs';
 import { isHeldRename, RENAME_RETRY_MS, sleepSync, writeFileAtomic } from './atomicFile';
 import type { IntegrationRecord } from '../shared/integrations';
 import { randomUUID } from 'node:crypto';
-import { businessKeySet, installKeySet, officeIdIn, officesWith, pick, settingsIn, type OfficeEntry, type OfficeSettings } from './officeKeys';
+import { businessFolderHeldBy, businessKeySet, installKeySet, officeIdIn, officesWith, pick, settingsIn, type OfficeEntry, type OfficeSettings } from './officeKeys';
 import { ensureOfficeId, readOfficeId } from './officeFile';
 import { homeFolderStatus } from './homeFolder';
 import { claudeJsonFile, claudeSettingsDir } from './claudeHome';
@@ -821,6 +821,14 @@ function routedToOffice(current: HarnessConfig, merged: HarnessConfig, patch: Pa
   if (Object.keys(business).length === 0) return out;
   const home = out.harnessHome;
   const id = officeIdForSave(current, home);
+  if (typeof business.businessFolder === 'string' && business.businessFolder && id) {
+    const held = businessFolderHeldBy(current.offices, business.businessFolder, id);
+    if (held) {
+      const previous = current.offices?.[id]?.settings?.businessFolder;
+      if (typeof previous === 'string') business.businessFolder = previous;
+      else delete business.businessFolder;
+    }
+  }
   if (!home || !id) {
     console.error('[config] business settings with no office to save them in were left out:', Object.keys(business).join(', '));
     return out;

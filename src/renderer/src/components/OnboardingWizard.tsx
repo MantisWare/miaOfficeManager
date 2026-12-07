@@ -526,7 +526,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
         // which closes the open office first (closing time, D10, D19).
         const saved = await window.cth.addBusiness({ id: draftId, home: harnessHome, settings: { ...patch, claudeLogin }, install: patch });
         if (!saved.ok) {
-          setError(saved.error === 'exists' ? t('addBusiness.exists') : saved.error === 'isOpen' ? t('addBusiness.isOpen') : t('onboarding.errSaveSetup'));
+          setError(saved.error === 'folderUsed' ? t('addBusiness.folderUsed', { name: saved.businessName ?? '' }) : saved.error === 'exists' ? t('addBusiness.exists') : saved.error === 'isOpen' ? t('addBusiness.isOpen') : t('onboarding.errSaveSetup'));
           setBusy(false);
           if (saved.error === 'exists' || saved.error === 'isOpen') setStep('home');
           return;

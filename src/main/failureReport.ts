@@ -14,7 +14,7 @@
  * uncaughtException. A write that fails keeps at most 50 rows in memory.
  */
 import {
-  agoBucket, classifyLogEvent, cleanContext, cleanOsVersion, errorCodeDetail, errorName, fingerprintInput, scrubFrames,
+  agoBucket, classifyLogEvent, cleanContext, cleanOfficeId, cleanOsVersion, errorCodeDetail, errorName, fingerprintInput, scrubFrames,
   validateReport, ERROR_NAME_RE, OWNER_ERROR_CODES, HIDDEN_CALL_KINDS, KIND_CLASS, type FailureKind, type FailureReport
 } from '../shared/failureReport';
 
@@ -55,6 +55,8 @@ export interface FailureReporterDeps {
   roleFor?: (agentId: string) => 'mia' | 'member' | 'research';
   /** How long the app has been running. */
   uptimeMs?: () => number;
+  /** The open office. Absent when none is open. Never a name or a mailbox. */
+  officeId?: () => string | null;
   officeBreakActive: () => boolean;
   doNotTrack: () => boolean;
   /** True while sending must wait (DO_NOT_TRACK not yet read from the shell). */
@@ -77,7 +79,10 @@ export function createFailureReporter(deps: FailureReporterDeps) {
   let writeFailed = false;
   let loaded = false;
   let lastReadFailure = 0;
-  const key = (fp: string, version: string) => `${fp}@${version}`;
+  const key = (fp: string, version: string, officeId?: string) => officeId ? `${fp}@${version}@${officeId}` : `${fp}@${version}`;
+  function officeNow(): string | undefined {
+    try { return cleanOfficeId(deps.officeId?.()); } catch { return undefined; }
+  }
   const os = (['darwin', 'win32', 'linux'].includes(deps.platform) ? deps.platform : 'linux') as FailureReport['os'];
   const arch = (deps.arch === 'arm64' ? 'arm64' : 'x64') as FailureReport['arch'];
 
@@ -106,7 +111,7 @@ export function createFailureReporter(deps: FailureReporterDeps) {
       if (validateReport(facts) !== null || typeof ts !== 'number') continue;
       const row: LedgerRow = { ...facts, ts, lastTs: typeof lastTs === 'number' ? lastTs : ts, state, issue, sentAt, why };
       if (row.state === 'pending' && now - row.ts > PENDING_MAX_AGE_MS) { row.state = 'dropped'; row.why = 'age'; dirty = true; }
-      const k = key(row.fingerprint, row.appVersion);
+      const k = key(row.fingerprint, row.appVersion, cleanOfficeId(row.officeId));
       // Seen while the file could not be read: the saved row wins, counts add up.
       const mem = rows.get(k);
       if (mem) {
@@ -140,7 +145,8 @@ export function createFailureReporter(deps: FailureReporterDeps) {
     if (!deps.enabled || KIND_CLASS[kind] !== 'repo') return;
     load();
     const fingerprint = deps.sha256(fingerprintInput(kind, detail, name, frames)).slice(0, 12);
-    const k = key(fingerprint, deps.appVersion);
+    const officeId = officeNow();
+    const k = key(fingerprint, deps.appVersion, officeId);
     const now = deps.now();
     const had = rows.get(k);
     if (had) {
@@ -153,6 +159,7 @@ export function createFailureReporter(deps: FailureReporterDeps) {
     const facts: FailureReport = {
       kind, detail, errorName: name, frames, fingerprint, appVersion: deps.appVersion, os,
       osVersion: cleanOsVersion(deps.osVersion), arch, engine: deps.engineFor(agentId), engineVersion: engineVersion(agentId), count: 1,
+      ...(officeId ? { officeId } : {}),
       ...(Object.keys(context).length ? { context } : {})
     };
     if (validateReport(facts) !== null) { deps.warn('invalid', validateReport(facts)); return; }
@@ -204,7 +211,7 @@ export function createFailureReporter(deps: FailureReporterDeps) {
         try { deps.writeFile(`${deps.ledgerPath.replace(/\.jsonl$/, '')}.1.jsonl`, text); } catch (e) { deps.warn('rotate', e); }
         list = list.filter((r) => r.state === 'pending' || typeof r.issue === 'number');
         rows.clear();
-        for (const r of list) rows.set(key(r.fingerprint, r.appVersion), r);
+        for (const r of list) rows.set(key(r.fingerprint, r.appVersion, cleanOfficeId(r.officeId)), r);
         text = serialize(list);
       }
       try {
@@ -283,7 +290,7 @@ export function createFailureReporter(deps: FailureReporterDeps) {
     },
 
     markSent(row: LedgerRow, issue: number): void {
-      const r = rows.get(key(row.fingerprint, row.appVersion));
+      const r = rows.get(key(row.fingerprint, row.appVersion, cleanOfficeId(row.officeId)));
       if (!r) return;
       r.state = 'sent';
       r.issue = issue;
@@ -298,7 +305,7 @@ export function createFailureReporter(deps: FailureReporterDeps) {
     },
 
     markDropped(row: LedgerRow, why: string): void {
-      const r = rows.get(key(row.fingerprint, row.appVersion));
+      const r = rows.get(key(row.fingerprint, row.appVersion, cleanOfficeId(row.officeId)));
       if (!r) return;
       r.state = 'dropped';
       r.why = why;
