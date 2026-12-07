@@ -1,0 +1,224 @@
+/* Design tokens, design system v2 "Studio" (branding/DESIGN.md sections 3 to 6).
+   Mirrors tokens.ts. Update both together.
+
+   Two layers live here while the app migrates:
+
+   1. The v2 tokens (--cth-bg, --cth-card, --cth-ink, --cth-coral-base ...). Names
+      match the kit's --dbm-* tokens after the prefix (branding/colors/colors.css).
+      New and rewritten components use only these.
+   2. The v1 names (--cth-cream-*, --cth-ink-900, --cth-mint ...), kept so the
+      hundreds of existing inline styles keep working, but REMAPPED onto v2 values.
+      They leave as each component moves to layer 1 (DESIGN.md section 17). */
+:root {
+  /* ── v2 neutrals (DESIGN.md 3.1) ─────────────────────────────────────────── */
+  --cth-bg:           #FAFAF8;
+  --cth-floor:        #F0F0ED;
+  --cth-card:         #FFFFFF;
+  --cth-card-2:       #F7F7F5;
+  --cth-rail:         #F4F4F1;
+  --cth-chrome:       #ECECE9;
+  --cth-ink:          #1A1A1A;
+  --cth-ink-2:        #3F3F42;
+  --cth-ink-3:        #6C6C70;
+  --cth-ink-4:        #A8A8A4;
+  --cth-line:         #E8E8E4;
+  --cth-line-2:       #DCDCD6;
+  --cth-line-input:   #8A8A86;
+  --cth-neutral-soft: #F0F0ED;
+
+  /* Accents follow the Mia surface system: ink for selection, red for needs
+     you, green for done, coordinator blue for work in progress. */
+  --cth-coral-base: #DC2626;  --cth-coral-soft: #FDECEC;  --cth-coral-text: #B91C1C;
+  --cth-green:      #1B7A32;  --cth-green-soft: #E5F4E9;  --cth-green-text: #166534;
+  --cth-blue:       #2965EC;  --cth-blue-soft:  #E8EEFC;  --cth-blue-text:  #1D4ED8;
+  --cth-violet:     #5E6A78;  --cth-violet-soft:#EEF1F4;  --cth-violet-text:#3E4854;
+  --cth-amber:      #B7791F;  --cth-amber-soft: #FBF3E4;  --cth-amber-text: #8A5A10;
+  --cth-indigo:     #1A1A1A;  --cth-indigo-soft:#EAEAE6;  --cth-indigo-text:#1A1A1A;
+  --cth-coral-strong: #DC2626;
+  --cth-on-coral:     #FFFFFF;
+  --cth-on-indigo:    #FAFAF8;
+  --cth-on-green:     #FAFAF8;
+  --cth-act-request:  #2965EC;
+
+  /* ── v2 shadows and radii (3.7, 6.2) ────────────────────────────────────── */
+  --cth-shadow-sm:    0 1px 2px rgba(20, 20, 22, .05);
+  --cth-shadow-md:    0 1px 2px rgba(20, 20, 22, .05), 0 6px 18px rgba(20, 20, 22, .08);
+  --cth-shadow-lg:    0 1px 2px rgba(20, 20, 22, .05), 0 10px 30px rgba(20, 20, 22, .10);
+  /* Behind a dialog (DESIGN.md 6.1). */
+  --cth-backdrop:     color-mix(in srgb, #FAFAF8 60%, transparent);
+  --cth-shadow-hub:   0 1px 2px rgba(20, 20, 22, .05), 0 10px 26px rgba(20, 20, 22, .12);
+  --cth-shadow-coral: 0 4px 14px rgba(220, 38, 38, .28);
+  --cth-ring-select:  0 0 0 3px rgba(26, 26, 26, .10);
+  --cth-r-xs: 3px;  --cth-r-sm: 6px;  --cth-r-md: 9px;  --cth-r-lg: 12px;
+  --cth-r-xl: 14px; --cth-r-2xl: 16px; --cth-r-pill: 999px;
+
+  /* ── v2 motion (11.1) ────────────────────────────────────────────────────── */
+  --cth-dur-fast: 120ms;  --cth-dur-base: 200ms;  --cth-dur-slow: 320ms;
+  --cth-ease: cubic-bezier(.2, .7, .2, 1);
+
+  /* ── v1 names, remapped onto v2 ──────────────────────────────────────────── */
+  /* Surfaces: the ground is bg, every panel and card is white. */
+  --cth-cream-50:  #FAFAF8;
+  --cth-cream-100: #FFFFFF;
+  --cth-cream-200: #F0F0ED;
+  --cth-cream-300: #E8E8E4;
+  --cth-paper-100: #FFFFFF;
+  --cth-paper-200: #F7F7F5;
+
+  /* Ink ramp */
+  --cth-ink-900: #1A1A1A;
+  --cth-ink-700: #3F3F42;
+  --cth-ink-500: #6C6C70;
+  --cth-ink-300: #A8A8A4;
+  --cth-ink-100: #E8E8E4;
+
+  /* Accents keep their v1 meaning. They are fills with light text on the strong hues. */
+  --cth-coral: #DC2626;       --cth-coral-light: #FDECEC;
+  --cth-mint:  #1B7A32;       --cth-mint-light:  #E5F4E9;
+  --cth-sky:   #2965EC;       --cth-sky-light:   #E8EEFC;
+  --cth-lemon: #B7791F;       --cth-lemon-light: #FBF3E4;
+  --cth-lilac: #5E6A78;       --cth-lilac-light: #EEF1F4;
+  --cth-peach: #1A1A1A;       --cth-peach-light: #EAEAE6;
+
+  /* Status (DESIGN.md 3.5) */
+  --cth-status-idle:       #A8A8A4;
+  --cth-status-thinking:   #5E6A78;
+  --cth-status-working:    #2965EC;
+  --cth-status-waiting:    #6C6C70;
+  --cth-status-blocked:    #DC2626;
+  --cth-status-success:    #1B7A32;
+  --cth-status-ghost:      #DCDCD6;
+  --cth-status-compacting: #3E4854;
+  --cth-status-looping:    #B7791F;
+  --cth-status-typing:     #1A1A1A;
+
+  /* Spacing, 4px grid (DESIGN.md 5.1) */
+  --cth-space-0: 0px;
+  --cth-space-1: 4px;
+  --cth-space-2: 8px;
+  --cth-space-3: 12px;
+  --cth-space-4: 16px;
+  --cth-space-5: 24px;
+  --cth-space-6: 32px;
+  --cth-space-7: 48px;
+  --cth-space-8: 64px;
+
+  /* Type (DESIGN.md 4.1). Sora for words, IBM Plex Mono for numbers, JetBrains
+     Mono for the terminal. The display slot was Press Start 2P; in v2 it is Sora,
+     so every v1 "display" label reads as a Sora micro label. Sora is latin only:
+     CJK and Arabic fall through to the system faces named after it. */
+  --cth-font-display: "Sora", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI Historic", sans-serif;
+  --cth-font-ui:      "Sora", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI Historic", sans-serif;
+  --cth-font-mono:    "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, "PingFang SC", "Microsoft YaHei", "Noto Sans Mono CJK SC", "Noto Sans CJK SC", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI Historic", monospace;
+  --cth-font-terminal: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, "PingFang SC", "Microsoft YaHei", "Noto Sans Mono CJK SC", "Noto Sans CJK SC", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI Historic", monospace;
+
+  /* Type scale (DESIGN.md 4.2). v1 "display" sizes were pixel sizes; they are
+     lifted so a Sora label is never under the 10px floor. */
+  --cth-text-display-lg: 16px;
+  --cth-text-display-md: 12px;
+  --cth-text-display-sm: 10px;
+  --cth-text-body-lg:    15px;
+  --cth-text-body-md:    13px;
+  --cth-text-body-sm:    12px;
+  --cth-text-mono-md:    13px;
+  --cth-text-mono-sm:    12px;
+
+  --cth-lh-display-lg: 22px;
+  --cth-lh-display-md: 16px;
+  --cth-lh-display-sm: 13px;
+  --cth-lh-body-lg:    20px;
+  --cth-lh-body-md:    18px;
+  --cth-lh-body-sm:    16px;
+  --cth-lh-mono:       18px;
+
+  /* v1 "hard shadow": now the soft card shadow. */
+  --cth-shadow-hard: var(--cth-shadow-md);
+
+  /* Panel borders: hairlines in v2 line colors. */
+  --cth-panel-border:          inset 0 0 0 1px var(--cth-line);
+  /* Text on an accent fill (a selected tab, a filled chip). */
+  --cth-on-accent: #FAFAF8;
+  --cth-panel-border-inset:    inset 0 0 0 1px var(--cth-line);
+  --cth-panel-border-terminal: inset 0 0 0 1px var(--cth-line-2);
+  --cth-panel-border-dialog:   inset 0 0 0 1px var(--cth-line-2);
+}
+
+/* ── Dark theme ──────────────────────────────────────────────────────────────
+   One token swap darkens the whole app (theme.ts stamps data-cth-theme on
+   <html>). Ground is #0B0C0E and text #ECECEE, the Mia dark surfaces. */
+:root[data-cth-theme='dark'] {
+  --cth-bg:           #0B0C0E;
+  --cth-floor:        #111215;
+  --cth-card:         #141518;
+  --cth-card-2:       #18191E;
+  --cth-rail:         #111215;
+  --cth-chrome:       #101114;
+  --cth-ink:          #ECECEE;
+  --cth-ink-2:        #C8C8CC;
+  --cth-ink-3:        #85858A;
+  --cth-ink-4:        #6E6E74;
+  --cth-line:         rgba(255, 255, 255, .08);
+  --cth-line-2:       rgba(255, 255, 255, .14);
+  --cth-line-input:   #6E6E74;
+  --cth-neutral-soft: #1A1B20;
+
+  --cth-coral-base: #EF4444;  --cth-coral-soft: rgba(239, 68, 68, .16);   --cth-coral-text: #FCA5A5;
+  --cth-green:      #4ECB71;  --cth-green-soft: rgba(78, 203, 113, .16);  --cth-green-text: #4ECB71;
+  --cth-blue:       #9BB6F5;  --cth-blue-soft:  rgba(41, 101, 236, .18);  --cth-blue-text:  #9BB6F5;
+  --cth-violet:     #C5CDD6;  --cth-violet-soft:rgba(197, 205, 214, .14); --cth-violet-text:#C5CDD6;
+  --cth-amber:      #E9C46A;  --cth-amber-soft: rgba(233, 196, 106, .16); --cth-amber-text: #E9C46A;
+  --cth-indigo:     #F1F1EF;  --cth-indigo-soft:rgba(241, 241, 239, .12); --cth-indigo-text:#F1F1EF;
+  --cth-coral-strong: #EF4444;
+  --cth-on-coral:     #0B0C0E;
+  --cth-on-indigo:    #0B0C0E;
+  --cth-on-green:     #0B0C0E;
+  --cth-act-request:  #9BB6F5;
+
+  --cth-shadow-sm:    0 1px 2px rgba(0, 0, 0, .35);
+  --cth-shadow-md:    0 1px 2px rgba(0, 0, 0, .35), 0 8px 22px rgba(0, 0, 0, .32);
+  --cth-shadow-lg:    0 1px 2px rgba(0, 0, 0, .35), 0 12px 32px rgba(0, 0, 0, .40);
+  --cth-backdrop:     rgba(4, 4, 5, .72);
+  --cth-shadow-hub:   0 1px 2px rgba(0, 0, 0, .35), 0 10px 26px rgba(0, 0, 0, .45);
+  --cth-shadow-coral: 0 4px 14px rgba(239, 68, 68, .28);
+  --cth-ring-select:  0 0 0 3px rgba(236, 236, 238, .12);
+
+  /* v1 names */
+  --cth-cream-50:  #0B0C0E;
+  --cth-cream-100: #141518;
+  --cth-cream-200: #1A1B20;
+  --cth-cream-300: #1E2026;
+  --cth-paper-100: #141518;
+  --cth-paper-200: #18191E;
+
+  --cth-ink-900: #ECECEE;
+  --cth-ink-700: #C8C8CC;
+  --cth-ink-500: #85858A;
+  --cth-ink-300: #6E6E74;
+  --cth-ink-100: #1E2026;
+
+  --cth-coral: #EF4444;       --cth-coral-light: #3A2224;
+  --cth-mint:  #4ECB71;       --cth-mint-light:  #1C3324;
+  --cth-sky:   #9BB6F5;       --cth-sky-light:   #1C2740;
+  --cth-lemon: #E9C46A;       --cth-lemon-light: #3A321C;
+  --cth-lilac: #C5CDD6;       --cth-lilac-light: #24282E;
+  --cth-peach: #F1F1EF;       --cth-peach-light: #1A1B20;
+
+  --cth-status-idle:       #6E6E74;
+  --cth-status-thinking:   #C5CDD6;
+  --cth-status-working:    #9BB6F5;
+  --cth-status-waiting:    #85858A;
+  --cth-status-blocked:    #EF4444;
+  --cth-status-success:    #4ECB71;
+  --cth-status-ghost:      #3A3C42;
+  --cth-status-compacting: #C5CDD6;
+  --cth-status-looping:    #E9C46A;
+  --cth-status-typing:     #F1F1EF;
+
+  --cth-on-accent: #0B0C0E;
+}
+
+/* The header lockup: one image per theme (App.tsx). */
+.cth-lockup-light { display: block; }
+.cth-lockup-dark { display: none; }
+:root[data-cth-theme='dark'] .cth-lockup-light { display: none; }
+:root[data-cth-theme='dark'] .cth-lockup-dark { display: block; }
