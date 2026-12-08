@@ -34,6 +34,12 @@ export const CREDITS = 'A MantisWare product by Waldo Marais';
 /** The product website. */
 export const PRODUCT_URL = 'https://miaofficemanager.com';
 
+/** Short brand line for About (style guide). */
+export const SLOGAN = 'Your office, in view.';
+
+/** The dry tagline under the slogan. */
+export const TAGLINE = 'Mia runs the office. You run the business.';
+
 /** The data folder under Application Support. Pinned explicitly so a future
  *  rename of the app never moves it (Electron would otherwise derive the folder
  *  from the name and start empty). Was `munder-difflin`; the owner chose a clean

@@ -22,6 +22,7 @@ import { ClosingTimeBar, type ClosingTimeState } from '@/components/ClosingTimeB
 import { setCloseAndReopen } from '@/components/CliUpdateNotice';
 import { CaseStudyEvents } from '@/components/pulse/CaseStudyEvents';
 import { SettingsModal, type Section as SettingsSection, type SettingsPlace } from '@/components/SettingsModal';
+import { AboutModal } from '@/components/AboutModal';
 import type { PlaceGroup } from '@shared/settingsPlaces';
 import { MiaStopped } from '@/components/MiaStopped';
 import { PixelButton } from '@/components/PixelButton';
@@ -80,6 +81,7 @@ export function App() {
   const [homeState, setHomeState] = useState<'checking' | 'ok' | 'missing'>('checking');
   const hiveOpened = homeState === 'ok';
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   /** Which tab Settings opens on. Set by a `cth:open-settings` deep link, reset
    *  to undefined (→ General) whenever the modal is opened the normal way. */
   // A deep link can also name a group in the section and ask for its Add form
@@ -122,6 +124,9 @@ export function App() {
     window.addEventListener('cth:open-settings', onOpenSettings);
     return () => window.removeEventListener('cth:open-settings', onOpenSettings);
   }, []);
+
+  // App / Help → About opens the branded dialog (not the system About panel).
+  useEffect(() => window.cth.onAbout(() => setAboutOpen(true)), []);
 
   // Initial config load
   useEffect(() => {
@@ -661,6 +666,7 @@ export function App() {
         />
       )}
 
+      {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
 
       <TaskDetailOverlay />
     </div>

@@ -243,7 +243,9 @@
       "about": "About"
     },
     "about": {
-      "license": "Source code is MIT licensed. MiaOfficeManager is a MantisWare product."
+      "productBy": "A {{house}} product by {{author}}",
+      "mit": "MIT License",
+      "dialogTitle": "About MiaOfficeManager"
     },
     "changeHome": {
       "newHome": "New office folder",
@@ -399,7 +401,7 @@
     "dispatchSuggestion": "(The owner suggests {{name}} ({{id}}) for this. Your call as office manager.)",
     "taskFromHuman": "Task from the owner",
     "agents": "Agents",
-    "godTag": " (god)",
+    "godTag": " (Manager)",
     "toolCalls": "{{count}} tool calls",
     "budget": "budget",
     "meterTitle": "CUMULATIVE session usage: {{used}} of {{limit}} tokens{{note}}. This is not the context window.",

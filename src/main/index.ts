@@ -187,7 +187,7 @@ import { loadOpenRouterModels, setOpenRouterModelsKey } from './openRouterModels
 import { exitLine, type StoppedMember } from '../shared/agentExit';
 import { claudeCliFlags, claudeCliVersion, lastClaudeCliVersion } from './claudeCliVersion';
 import { AUTO_FAILURE_REPORTS } from '../shared/buildFeatures';
-import { APP_NAME, APP_DATA_DIR, APP_URL_SCHEME, COPYRIGHT, CREDITS, PRODUCT_URL, PROGRAM_URL } from '../shared/appName';
+import { APP_NAME, APP_DATA_DIR, APP_URL_SCHEME } from '../shared/appName';
 import { copyOfficeData, homeFolderStatus, homeReadyAtLaunch } from './homeFolder';
 import { backfillOfficeRecord, findOffice, folderLayoutFor, isUsableTeamFolder, officeSwitchGuard, readOfficeRecord, syncOfficeRecord } from './officeFile';
 import { addBusiness, adoptOpenOffice, businessDraft, businessNameAt, currentOfficeId, listBusinesses, migrateToOfficeSettings, neverOpenedBusiness, noteOfficeClosed, officeClaudeDir, officesAfterMove, relocateBusiness, removeMissingBusiness, removeUnfinishedBusiness, saveBusinessDraft } from './officeSettings';
@@ -3494,12 +3494,21 @@ function installAppMenu(): void {
   const devViewItems: Electron.MenuItemConstructorOptions[] = app.isPackaged
     ? []
     : [{ role: 'reload' }, { role: 'forceReload' }, { role: 'toggleDevTools' }, { type: 'separator' }];
+  // Custom About: the system panel can't show our lockup or slogan, so the
+  // menu opens the in-app About dialog (same card as Settings → About).
+  const aboutItem: Electron.MenuItemConstructorOptions = {
+    label: `About ${APP_NAME}`,
+    click: () => {
+      const win = BrowserWindow.getFocusedWindow() ?? mainWindow;
+      if (win && !win.isDestroyed()) win.webContents.send('app:about');
+    }
+  };
   const template: Electron.MenuItemConstructorOptions[] = [
     ...(isMac
       ? [{
         role: 'appMenu' as const,
         submenu: [
-          { role: 'about' as const },
+          aboutItem,
           { type: 'separator' as const },
           { role: 'services' as const },
           { type: 'separator' as const },
@@ -3557,10 +3566,15 @@ function installAppMenu(): void {
     // style, so there the button is the way in.
     {
       role: 'help',
-      submenu: [{
-        label: 'Report a problem…',
-        click: (_item, focused) => { void reporter.report(focused instanceof BrowserWindow ? focused : mainWindow); }
-      }]
+      submenu: [
+        // Windows/Linux have no app menu About; put it here. macOS keeps About
+        // under the app name only (standard).
+        ...(isMac ? [] : [aboutItem, { type: 'separator' as const }]),
+        {
+          label: 'Report a problem…',
+          click: (_item, focused) => { void reporter.report(focused instanceof BrowserWindow ? focused : mainWindow); }
+        }
+      ]
     }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -8001,16 +8015,6 @@ function onSystemResume(reason: string): void {
 }
 
 app.whenReady().then(() => {
-  // macOS About MiaOfficeManager… — same house credits as Settings → About.
-  app.setAboutPanelOptions({
-    applicationName: APP_NAME,
-    applicationVersion: app.getVersion(),
-    version: app.getVersion(),
-    copyright: COPYRIGHT,
-    credits: `${CREDITS}\n${PROGRAM_URL}\n${PRODUCT_URL}`,
-    website: PROGRAM_URL
-  });
-
   // A file check cut short by a quit or crash leaves its settings folder, with
   // the checked text, in the temp folder (hiddenClaude.ts isolateConfig).
   sweepIsolatedLeftovers();
