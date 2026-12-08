@@ -38,7 +38,7 @@ Pick the kind of business, then the people. Each one is an AI teammate with a jo
 > the calls that need you. Everything else is their problem, which is now her problem.
 
 > [!TIP]
-> **The floor signs its work.** MantisWare sits on one side of the platform, By Vivek on the other.
+> **The floor signs its work.** MantisWare sits on both sides of the platform.
 > Click either if you want to know who built the place.
 
 ## Contents

@@ -1,6 +1,6 @@
 {
   "name": "miaofficemanager",
-  "version": "0.5.3",
+  "version": "0.1.10",
   "private": true,
   "description": "An AI office for small business owners: Mia, your office manager, runs a team of AI agents on your own computer.",
   "main": "out/main/index.js",
@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "packageManager": "pnpm@11.5.2",
-  "author": "Vivek Kumar",
+  "author": "Waldo Marais",
   "homepage": "https://github.com/agentvivekkumar/miaofficemanager",
   "repository": {
     "type": "git",

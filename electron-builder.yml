@@ -1,7 +1,7 @@
 # Reverse DNS of this project's own home (was the upstream project's domain).
 appId: io.github.agentvivekkumar.miaofficemanager
 productName: "MiaOfficeManager"
-copyright: Copyright © 2026 Vivek Kumar
+copyright: Copyright © 2026 Waldo Marais
 
 # Where electron-updater looks for new versions (latest*.yml + assets on GitHub
 # releases). The release workflow still uploads assets itself (--publish never);
@@ -81,6 +81,10 @@ extraResources:
     to: kg.cjs
   - from: src/main/kg-core.cjs
     to: kg-core.cjs
+  - from: resources/lounge.cjs
+    to: lounge.cjs
+  - from: src/main/lounge-core.cjs
+    to: lounge-core.cjs
   # Bundled default skills (read-only/no-secret). copyBundledSkills() reads these
   # from skillsResourceDir() = <process.resourcesPath>/skills in the packaged app
   # and refreshes each agent's .claude/skills/ per spawn (dev resolves to

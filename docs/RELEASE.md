@@ -1,11 +1,11 @@
-# MiaOfficeManager v0.5.3
+# MiaOfficeManager v0.1.10
 
 **An AI office for your small business.** Pick your kind of business, pick your team, and Mia, your office manager, runs the floor while you run the business.
 
-## What's new in 0.5.3
+## What's new in 0.1.10
 
-- **The office floor says who made it.** By Vivek is lettered small on the platform's left side, mirroring the GAACC AI Labs mark across the front corner.
-- **Click it to open vivekkumar.ai,** in your browser. Rest the pointer on it to see the full name.
+- **The office floor says who made it.** MantisWare is lettered small on the platform's left side, mirroring the GAACC AI Labs mark across the front corner.
+- **Click it to open mantisware.co.za,** in your browser. Rest the pointer on it to see Waldo Marais.
 - **It reads clearly on light and dark floors,** just like the program mark.
 
 Every feature, release by release: [docs/FEATURES.md](https://github.com/agentvivekkumar/miaofficemanager/blob/main/docs/FEATURES.md)
@@ -14,15 +14,15 @@ Every feature, release by release: [docs/FEATURES.md](https://github.com/agentvi
 
 | Platform | Download |
 |---|---|
-| Mac (Apple Silicon and Intel) | [`MiaOfficeManager-0.5.3-mac-universal.dmg`](https://github.com/agentvivekkumar/miaofficemanager/releases/latest/download/MiaOfficeManager-0.5.3-mac-universal.dmg) |
+| Mac (Apple Silicon and Intel) | [`MiaOfficeManager-0.1.10-mac-universal.dmg`](https://github.com/agentvivekkumar/miaofficemanager/releases/latest/download/MiaOfficeManager-0.1.10-mac-universal.dmg) |
 
 <!-- windows -->
-**Windows 11 (x64):** [`MiaOfficeManager-0.5.3-win-x64-setup.exe`](https://github.com/agentvivekkumar/miaofficemanager/releases/download/v0.5.3/MiaOfficeManager-0.5.3-win-x64-setup.exe). ARM PCs aren't supported. This build is not yet signed with a Microsoft certificate: when Windows says **Windows protected your PC**, click **More info**, then **Run anyway**.
+**Windows 11 (x64):** [`MiaOfficeManager-0.1.10-win-x64-setup.exe`](https://github.com/agentvivekkumar/miaofficemanager/releases/download/v0.1.10/MiaOfficeManager-0.1.10-win-x64-setup.exe). ARM PCs aren't supported. This build is not yet signed with a Microsoft certificate: when Windows says **Windows protected your PC**, click **More info**, then **Run anyway**.
 <!-- /windows -->
 
 Linux will follow.
 
-[Source code (zip)](https://github.com/agentvivekkumar/miaofficemanager/archive/refs/tags/v0.5.3.zip) · [Source code (tar.gz)](https://github.com/agentvivekkumar/miaofficemanager/archive/refs/tags/v0.5.3.tar.gz)
+[Source code (zip)](https://github.com/agentvivekkumar/miaofficemanager/archive/refs/tags/v0.1.10.zip) · [Source code (tar.gz)](https://github.com/agentvivekkumar/miaofficemanager/archive/refs/tags/v0.1.10.tar.gz)
 
 ## Installing on your Mac
 

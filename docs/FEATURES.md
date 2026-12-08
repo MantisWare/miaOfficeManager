@@ -165,6 +165,11 @@ moving, and brings you only the decisions that need you.
   stand side by side with one tag (support@, WhatsApp, Kelly). Reading a chat or suggesting a
   reply lights the phone and sends a speech bubble along its wire; a broken one turns coral with
   Fix. The member's profile lists WhatsApp under Uses.
+- The lounge beside the cooler is where idle team members sit after a short dwell, and a click
+  opens who is seated, recent briefings, and how often lounge research runs. While the office is
+  open, occasional lounge passes ask Research for public scans and file short notes into a hive
+  lounge index the team searches apart from company knowledge and private memory; those passes
+  never open Needs you or the task board.
 
 ### 4. Jobs on a clock
 - Each team member's schedules sit on its Access tab. Name the job ("Check the support
@@ -371,9 +376,9 @@ moving, and brings you only the decisions that need you.
 ## Part 2: Every change, release by release
 
 ### 0.5.3 (2026-12-06)
-- The office floor says who made it: By Vivek is lettered small on the platform's left side,
-  mirroring the GAACC AI Labs mark across the front corner, and opens vivekkumar.ai in the browser.
-  Resting the pointer on it shows Vivek Kumar.
+- The office floor says who made it: MantisWare is lettered small on the platform's left side,
+  mirroring the GAACC AI Labs mark across the front corner, and opens mantisware.co.za in the browser.
+  Resting the pointer on it shows Waldo Marais.
 
 ### 0.5.2 (2026-12-06)
 - Business dictionary: team members propose terms, relationships and rules from their work, each

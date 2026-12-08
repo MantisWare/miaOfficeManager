@@ -1,3 +1,3 @@
-- **By Vivek on the office floor.** It mirrors the GAACC AI Labs mark.
-- Click it to open vivekkumar.ai in your browser.
+- **MantisWare on the office floor.** It mirrors the GAACC AI Labs mark.
+- Click it to open mantisware.co.za in your browser.
 - It reads clearly on light and dark floors.
