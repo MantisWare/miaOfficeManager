@@ -43,7 +43,7 @@ import {
 } from '../shared/memoryIndex';
 import { localDay } from '../shared/messageView';
 import { OwnerNotes } from './ownerNotes';
-import { FOLDER_READ_TOOLS, FOLDER_WRITE_TOOLS, hookSealFile, type AgentFolderPolicy } from '../shared/folderAccess';
+import { FOLDER_READ_TOOLS, FOLDER_WRITE_TOOLS, hookSealFile, loungeInboxFile, type AgentFolderPolicy } from '../shared/folderAccess';
 import { STOP_FAILURE_MATCHER } from '../shared/officeBreak';
 import {
   existsSync, mkdirSync, readFileSync, writeFileSync, renameSync,
@@ -340,6 +340,12 @@ export function companyKnowledgeLine(node: string, cli: string, root?: string, m
     ? ` Search by meaning with \`${meaning.model ? `MEMPALACE_EMBEDDING_MODEL=${meaning.model} ` : ''}"${meaning.bin}" --palace "${meaning.palace}" search "<question>" --wing company\`: it also finds passages that say the same thing in other words, and each result shows its document id.`
     : '';
   return `COMPANY KNOWLEDGE: the owner keeps company wide information in the company knowledge store: policies, rules, prices, locations, and how the business works. When a task touches any of that, search it before relying on memory or the internet, and follow what it says.${byMeaning} Run \`"${node}" "${cli}" search "<words>"${at}\` for passages with the exact words, \`"${node}" "${cli}" list${at}\` to see what's there, and \`"${node}" "${cli}" get <id>${at}\` for a whole document. Use that Node path exactly: bare \`node\` may not be on your PATH.`;
+}
+
+/** How agents read teammates' lounge research (hive lounge/index.md). */
+export function loungeBriefingsLine(node: string, cli: string, root?: string): string {
+  const at = root ? ` --root "${root}"` : '';
+  return `LOUNGE BRIEFINGS: teammates file short research notes from lounge jobs into the hive's shared lounge index. When real work might overlap something a teammate already researched, search here before duplicating effort. Run \`"${node}" "${cli}" search "<words>"${at}\` to match topics and bullets, \`"${node}" "${cli}" list${at}\` to see what's there, and \`"${node}" "${cli}" get <id>${at}\` for one briefing. Do not append lounge notes during normal work; lounge jobs write to lounge/inbox.md only. Use that Node path exactly: bare \`node\` may not be on your PATH.`;
 }
 
 /** MemPalace, for searching company knowledge by meaning: its CLI and the
@@ -1374,6 +1380,12 @@ export class HiveManager {
       /** The company knowledge store's folder, written into the search command
        *  so it works without KG_ROOT in the agent's environment. */
       kgRoot?: string;
+      /** Lounge briefings index has at least one entry — emit loungeBriefingsLine. */
+      loungeBriefings?: boolean;
+      /** Absolute path to resources/lounge.cjs, baked into the prompt on Windows. */
+      loungeCliPath?: string;
+      /** Hive root (LOUNGE_ROOT) for --root on lounge CLI commands. */
+      loungeRoot?: string;
       /** MemPalace, when installed: company knowledge searched by meaning. */
       meaningSearch?: MeaningSearch;
       /** The business, for a business office's prompts (name, city, type, briefing). */
@@ -1547,7 +1559,7 @@ export class HiveManager {
     if (!isHiveAwareProvider(meta.provider)) {
       const preset = providerPreset(meta.provider ?? 'claude');
       const flag = preset.initialPromptFlag;
-      const prompt = this.injectedPrompt(meta, dir, root, opts.knowledgeGraph ?? false, opts.kgCliPath, opts.businessFolder, opts.docTextCliPath, opts.kgRoot, opts.meaningSearch, opts.business);
+      const prompt = this.injectedPrompt(meta, dir, root, opts.knowledgeGraph ?? false, opts.kgCliPath, opts.businessFolder, opts.docTextCliPath, opts.kgRoot, opts.meaningSearch, opts.business, opts.loungeBriefings ?? false, opts.loungeCliPath, opts.loungeRoot);
       this._injectedPrompts.set(meta.id, prompt);
       // codex and gemini expose a Claude-style lifecycle-hook surface, so each
       // gets the SAME live status + Stop→inbox-drain Claude does — selected by
@@ -1643,7 +1655,7 @@ export class HiveManager {
     // --no-chrome, so an older Claude Code that lacks the flag still starts.
     env.CLAUDE_CODE_ENABLE_CFC = '0';
 
-    const claudePrompt = this.injectedPrompt(meta, dir, root, opts.knowledgeGraph ?? false, opts.kgCliPath, opts.businessFolder, opts.docTextCliPath, opts.kgRoot, opts.meaningSearch, opts.business);
+    const claudePrompt = this.injectedPrompt(meta, dir, root, opts.knowledgeGraph ?? false, opts.kgCliPath, opts.businessFolder, opts.docTextCliPath, opts.kgRoot, opts.meaningSearch, opts.business, opts.loungeBriefings ?? false, opts.loungeCliPath, opts.loungeRoot);
     this._injectedPrompts.set(meta.id, claudePrompt);
     args.push('--append-system-prompt', claudePrompt);
 
@@ -1697,7 +1709,10 @@ export class HiveManager {
     const claudeCfg = this.prepareAgentClaudeConfig(meta.id);
     if (claudeCfg) {
       env.CLAUDE_CONFIG_DIR = claudeCfg.dir;
-      env.CLAUDE_SECURESTORAGE_CONFIG_DIR = claudeCfg.signIn;
+      // Empty string is intentional when the owner uses the default Keychain
+      // login (docs/designs/separate-businesses.md T4): only set the var when
+      // this business has its own Claude folder to borrow from.
+      if (claudeCfg.signIn) env.CLAUDE_SECURESTORAGE_CONFIG_DIR = claudeCfg.signIn;
     }
     if (stripConnectors) {
       env.ENABLE_CLAUDEAI_MCP_SERVERS = 'false';
@@ -2007,10 +2022,19 @@ export class HiveManager {
   /** This agent's Claude config, outside the hive. No connector or MCP server
    *  list, and the shell switch is in its settings so PowerShell (which does
    *  not source CLAUDE_ENV_FILE) still starts a nested claude with connectors
-   *  off. The sign-in folder is the owner's, not this one. */
+   *  off. The sign-in folder is the owner's, not this one.
+   *
+   *  Only when this business has its own Claude login (`process.env.CLAUDE_CONFIG_DIR`
+   *  already set for the run). A shared owner login must not set a per-agent
+   *  CLAUDE_CONFIG_DIR: Claude Code then looks up a Keychain entry for that
+   *  path, finds none, and `auth status` is loggedIn false — the office stops
+   *  on signin and workers never report (seen live 2026-12-08 with 2.1.322;
+   *  empty CLAUDE_SECURESTORAGE_CONFIG_DIR no longer borrows the default login). */
   private prepareAgentClaudeConfig(agentId: string): { dir: string; signIn: string } | null {
     const root = this.root();
     if (!root || !/^[\w.-]+$/.test(agentId)) return null;
+    const ownerSignIn = process.env.CLAUDE_CONFIG_DIR?.trim();
+    if (!ownerSignIn) return null;
     const dir = join(dirname(root), 'agent-settings', 'claude-config', agentId);
     try {
       mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -2023,11 +2047,25 @@ export class HiveManager {
       delete current.mcpServers;
       if (current.hasCompletedOnboarding !== true) current.hasCompletedOnboarding = true;
       writeFileSync(claudeJsonPath, JSON.stringify(current), { mode: 0o600 });
-      writeFileSync(join(dir, 'settings.json'), JSON.stringify({ env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' } }), { mode: 0o600 });
+      // Merge settings: never wipe skipDangerousModePermissionPrompt / folder
+      // trust companions that ensureClaudePermissionsAccepted wrote for this dir.
+      const settingsPath = join(dir, 'settings.json');
+      let settings: Record<string, unknown> = {};
+      try {
+        const parsed: unknown = JSON.parse(readFileSync(settingsPath, 'utf8'));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) settings = parsed as Record<string, unknown>;
+      } catch { /* new file */ }
+      const prevEnv = (settings.env && typeof settings.env === 'object' && !Array.isArray(settings.env))
+        ? settings.env as Record<string, unknown>
+        : {};
+      settings.env = { ...prevEnv, ENABLE_CLAUDEAI_MCP_SERVERS: 'false' };
+      settings.skipDangerousModePermissionPrompt = true;
+      settings.skipAutoPermissionPrompt = true;
+      writeFileSync(settingsPath, JSON.stringify(settings), { mode: 0o600 });
     } catch {
       return null;
     }
-    return { dir, signIn: process.env.CLAUDE_CONFIG_DIR ?? '' };
+    return { dir, signIn: ownerSignIn };
   }
 
   /** An agent's per-session Claude settings: in `<harnessHome>/agent-settings`,
@@ -2065,7 +2103,8 @@ export class HiveManager {
    *  the app writes or moves files (red team, third ship). Its file tools
    *  are held by the hook. */
   private researchShellWrite(dir: string, cwd: string | undefined): string[] {
-    return [join(dir, 'drop'), join(dir, 'memory'), ...(cwd ? [cwd] : [])];
+    const lounge = loungeInboxFile(this.root());
+    return [join(dir, 'drop'), join(dir, 'memory'), ...(cwd ? [cwd] : []), ...(lounge ? [lounge] : [])];
   }
 
   private hookSettings(shim: string, theme?: 'light' | 'dark', writableDirs: string[] = [], folders?: AgentFolderPolicy, connectorDeny: string[] = [], shell: HookShell = 'bash', network?: SandboxNetwork, shellWrite?: string[], cliVersion?: string | null): unknown {
@@ -2331,7 +2370,10 @@ export class HiveManager {
     docTextCliPath?: string,
     kgRoot?: string,
     meaningSearch?: MeaningSearch,
-    business?: PromptBusiness
+    business?: PromptBusiness,
+    loungeBriefings = false,
+    loungeCliPath?: string,
+    loungeRoot?: string
   ): string {
     // Native-separator path helpers — see the 🪟 note above.
     const inDir = (...parts: string[]): string => join(dir, ...parts);
@@ -2362,6 +2404,8 @@ export class HiveManager {
     // Company knowledge (owner, 2026-09-25): the one place company wide
     // information, policies and rules are shared, searched by every agent.
     const knowledgeLine = knowledgeGraph ? companyKnowledgeLine(hiveNode, kgCli, kgRoot, meaningSearch) : '';
+    const loungeCli = loungeCliPath || (process.platform === 'win32' ? '%LOUNGE_CLI%' : '$LOUNGE_CLI');
+    const loungeLine = loungeBriefings ? loungeBriefingsLine(hiveNode, loungeCli, loungeRoot) : '';
     // Item 13: state the build. Agents had no way to tell which version, or even
     // which KIND of build, they were running inside, so anything that varies
     // between a packaged app and a local dev run (umask being the one that bit
@@ -2424,6 +2468,7 @@ export class HiveManager {
         memoryRule(inDir('memory', 'inbox.md'), inDir('memory')),
         memoryEndOfTask(inDir('memory', 'inbox.md')),
         knowledgeLine,
+        loungeLine,
         memoryLine
       ].filter(Boolean).join('\n');
     }
@@ -2443,6 +2488,7 @@ export class HiveManager {
       guardrailsLine,
       memoryLine,
       knowledgeLine,
+      loungeLine,
       godLine,
       meta.isGod ? NO_FIT_LINE : '',
       runtimeLine,

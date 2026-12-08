@@ -244,6 +244,8 @@ function isPlumbing(rel: string, agentId: string, isGod: boolean, tool: string, 
   if (isGod && rel === 'tasks.json') return true;
   // Mia is the board's sole scribe.
   if (isGod && rel === 'board.md') return true;
+  // Lounge jobs append one briefing block here (loungeJobs); the app tidies into lounge/index.md.
+  if (rel === 'lounge/inbox.md') return true;
   return false;
 }
 

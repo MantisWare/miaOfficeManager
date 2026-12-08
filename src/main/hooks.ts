@@ -94,7 +94,7 @@ export const ASK_TOOL_REFUSAL =
 
 import { GUARDED_TOOLS, harnessWriteDecision } from './harnessGuard';
 import { TurnCap } from './turnCap';
-import { FOLDER_READ_TOOLS, FOLDER_WRITE_TOOLS, windowsShellWallDecision, agentTmpDecision, agentTmpName, folderDecision, folderToolTarget, AGENT_TMP_DIR, isSharedTempSave, researchFolderDecision, sharedTempWriteDecision, tempFolders, researchWallDecision, memberWallDecision, hookSealDecision, hookSealDir, hookSealFile } from '../shared/folderAccess';
+import { FOLDER_READ_TOOLS, FOLDER_WRITE_TOOLS, windowsShellWallDecision, agentTmpDecision, agentTmpName, folderDecision, folderToolTarget, AGENT_TMP_DIR, isSharedTempSave, researchFolderDecision, sharedTempWriteDecision, tempFolders, researchWallDecision, memberWallDecision, hookSealDecision, hookSealDir, hookSealFile, loungeInboxFile } from '../shared/folderAccess';
 import { REFUSAL_WEB_TOOL, REFUSAL_WEB_TOOL_OFF, RESEARCH_DESK_DIR, RESEARCH_ID, RESEARCH_NAME, RESEARCH_SANDBOX_ONLY, RESEARCH_UNCHECKED_TOOL, researchText } from '../shared/research';
 import { folderLayoutFor } from './officeFile';
 import { expandTilde } from './fs';
@@ -1554,6 +1554,8 @@ export class HookServer {
     // Where Research's file tools may write: what its shell may (hive.ts
     // researchShellWrite), never the top of its folder.
     const researchWrite = [...(hiveRoot ? ['drop', 'memory'].map((d) => join(hiveRoot, 'agents', RESEARCH_ID, d)) : []), home ? join(home, RESEARCH_DESK_DIR) : ''].filter(Boolean);
+    const loungeInbox = loungeInboxFile(hiveRoot);
+    const loungeWritable = loungeInbox ? [loungeInbox] : [];
     // Each also as the folder it really is, since a target is judged both
     // ways (a home under a linked folder, /var on a Mac).
     const withReal = (l: string[]): string[] => Array.from(new Set(l.flatMap((d) => [d, realPathOf(d) ?? d])));
@@ -1578,8 +1580,10 @@ export class HookServer {
         ...Object.values(reg.agents).filter((a) => a.id !== agentId && a.cwd).map((a) => a.cwd),
         // Every temporary folder; its own session files are in its desk (D6.1).
         ...tempFolders(process.platform, tmpdir())].filter(Boolean);
+      const researchReadable = withReal([...researchOwn, ...loungeWritable]);
+      const researchWriteDirs = withReal([...researchWrite, ...loungeWritable]);
       for (const t of both) {
-        const r = researchFolderDecision(walled, withReal(researchOwn), tool, t, ci, withReal(researchWrite));
+        const r = researchFolderDecision(walled, researchReadable, tool, t, ci, researchWriteDirs);
         if (r.deny) return r;
       }
       return { deny: false };
@@ -1610,9 +1614,13 @@ export class HookServer {
     if (home && this.hive.researchOn()) {
       const temps = tempFolders(process.platform, tmpdir());
       const ownTmp = join(home, AGENT_TMP_DIR, agentTmpName(agentId));
-      for (const t of both) {
-        const r = sharedTempWriteDecision(temps, ownTmp, me?.cwd, tool, t, ci, rName());
-        if (r.deny) return r;
+      const norm = (p: string) => (ci ? resolve(p).toLowerCase() : resolve(p));
+      const loungeWrite = !!loungeInbox && both.some((t) => t && norm(t) === norm(loungeInbox));
+      if (!loungeWrite) {
+        for (const t of both) {
+          const r = sharedTempWriteDecision(temps, ownTmp, me?.cwd, tool, t, ci, rName());
+          if (r.deny) return r;
+        }
       }
     }
     // Each agent's session scratch folder is its own (D6.1, ship review).
@@ -1636,7 +1644,8 @@ export class HookServer {
     // else on the computer is refused, as its shell already is (owner,
     // 2026-11-09).
     const writable = [...(this.hive.writableOf?.(agentId) ?? []),
-      hiveRoot ? join(hiveRoot, 'agents', agentId) : '', home ? join(home, AGENT_TMP_DIR, agentTmpName(agentId)) : ''];
+      hiveRoot ? join(hiveRoot, 'agents', agentId) : '', home ? join(home, AGENT_TMP_DIR, agentTmpName(agentId)) : '',
+      ...(loungeInbox ? [loungeInbox] : [])];
     const agent = {
       isGod: !!me.isGod, cwd: me.cwd, readFolders: me.isGod ? [] : (this.readFoldersOf?.(agentId) ?? []),
       writeFolders: withReal(writable.filter((d) => !!d))

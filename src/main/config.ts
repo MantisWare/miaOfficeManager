@@ -1,4 +1,5 @@
 import type { ResearchConfig } from '../shared/research';
+import type { LoungeResearch } from '../shared/lounge';
 import type { DataClassId, DataClassSetting } from '../shared/dataClasses';
 import type { MailboxRecord, AgentCapabilities } from '../shared/mailboxes';
 import type { WhatsAppAccount } from '../shared/whatsapp';
@@ -272,6 +273,8 @@ export interface HarnessConfig {
   businessTeamStarted?: boolean;
   /** Research, the one team member on the internet (shared/research.ts). */
   research?: ResearchConfig;
+  /** How often idle agents run lounge research passes (shared/lounge.ts). */
+  loungeResearch?: LoungeResearch;
   /** The owner's data classes that differ from the seeded defaults
    *  (shared/dataClasses.ts): what the team may send to Research. */
   dataClasses?: Partial<Record<DataClassId, DataClassSetting>>;
@@ -939,10 +942,11 @@ export function ensureHarnessHome(path: string): { ok: boolean; error?: string }
   }
 }
 
-function ensureClaudeGlobalPermissions(home: string): void {
+function ensureClaudeGlobalPermissions(home: string, env: NodeJS.ProcessEnv = process.env): void {
   // The folder Claude really uses (CLAUDE_CONFIG_DIR, for a business with its
-  // own login or an owner's export), else ~/.claude (claudeHome.ts).
-  const dir = claudeSettingsDir(home);
+  // own login or an owner's export, or a per-agent config dir), else ~/.claude
+  // (claudeHome.ts).
+  const dir = claudeSettingsDir(home, env);
   const p = join(dir, 'settings.json');
   try {
     let s: Record<string, unknown> = {};
@@ -971,11 +975,13 @@ type ClaudeConfig = Record<string, unknown> & { projects?: Record<string, Claude
 /** Read `~/.claude.json`, change it, and write it back only when `change` says
  *  it changed something. A file that is not a JSON object is left alone.
  *  True when the file now holds the change (written, or already there). */
-function updateClaudeJson(home: string, change: (c: ClaudeConfig) => boolean): boolean {
+function updateClaudeJson(home: string, change: (c: ClaudeConfig) => boolean, env: NodeJS.ProcessEnv = process.env): boolean {
   // `<CLAUDE_CONFIG_DIR>/.claude.json` when one is set, else ~/.claude.json:
   // an approval written where Claude does not read stops every agent at the
-  // trust question (claudeHome.ts).
-  const p = claudeJsonFile(home);
+  // trust question (claudeHome.ts). Per-agent CLAUDE_CONFIG_DIR must be passed
+  // in `env`, or trust lands in the owner's file and Mia still exits on
+  // "trust this folder?" (seen live 2026-12-08).
+  const p = claudeJsonFile(home, env);
   // Claude Code writes this file too. Write a copy beside it and swap it in, so
   // a crash never leaves it half written, and start again (up to three times)
   // when Claude changed it between our read and our write, so its edit is kept.
@@ -1097,19 +1103,26 @@ export function approveClaudeApiKey(key: string, home: string = homedir()): bool
  *
  *  Each file is an independent best-effort boundary: unsafe existing contents
  *  are preserved without preventing the other file from being handled safely. */
-export function ensureClaudePermissionsAccepted(cwd?: string, opts: { approveKey?: string } = {}): boolean {
+export function ensureClaudePermissionsAccepted(cwd?: string, opts: { approveKey?: string; configDir?: string } = {}): boolean {
   let home: string;
   try { home = homedir(); } catch { return false; }
   if (!home) return false;
 
-  ensureClaudeGlobalPermissions(home);
-  // One read and at most one write of ~/.claude.json per start: it holds every
-  // project's history and runs to megabytes for a busy owner. True when the
-  // file now holds it all (written, or already there).
+  // Prefer the config dir Claude will actually read for this spawn (per-agent
+  // CLAUDE_CONFIG_DIR). Writing trust only under ~/.claude.json leaves an
+  // isolated agent on the "trust this folder?" question.
+  const env: NodeJS.ProcessEnv = opts.configDir
+    ? { ...process.env, CLAUDE_CONFIG_DIR: opts.configDir }
+    : process.env;
+
+  ensureClaudeGlobalPermissions(home, env);
+  // One read and at most one write of the Claude account/trust file per start:
+  // it holds every project's history and runs to megabytes for a busy owner.
+  // True when the file now holds it all (written, or already there).
   return updateClaudeJson(home, (c) => {
     let changed = markClaudeOnboarded(c);
     if (cwd && trustClaudeFolder(c, cwd)) changed = true;
     if (opts.approveKey && approveClaudeKeyIn(c, opts.approveKey)) changed = true;
     return changed;
-  });
+  }, env);
 }

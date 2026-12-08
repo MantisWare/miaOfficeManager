@@ -27,7 +27,9 @@ import { Foundations, publishCopy } from './foundations';
 import { Ontology, publishOntologyCopy } from './ontology';
 import { KnowledgeEdits } from './knowledgeEdits';
 import { FOUNDATION_JOBS, FOUNDATION_QUESTIONS, holdsSystem, isFoundationId, jobOf, jobsAsking, knowledgeNoticeDue, miaFoundations, namedFolders, readFoldersFor, sectionFor, settledAnswers, type FoundationId, type FoundationJob } from '../shared/foundations';
-import type { DepartmentSource } from '../shared/officeRoles';
+import { departmentOf, type DepartmentSource } from '../shared/officeRoles';
+import { loungeResearchOf } from '../shared/lounge';
+import type { LoungePickAgent } from '../shared/loungeJobs';
 import {
   apiKeyShapeOk, checkAnthropicKey, claudeInstallScript, claudeMissingScript, ENGINE_INSTALL_PTY, ENGINE_SIGNIN_PTY,
   claudeAuthStatusCommand, findClaudeFast, isEngineSetupPty, makeClaudeAuthReader, makeNoticeCoalescer, readEngineSetupStatus,
@@ -78,6 +80,7 @@ import { CircuitBreaker, breakerMessages, type BreakerInput } from './breaker';
 import type { UsageProvider } from './usage';
 import { MemoryManager } from './memory';
 import { KnowledgeManager } from './knowledge';
+import { loungeEnv, loungeHasBriefings } from './loungeCli';
 import { MemoryTidy } from './memoryTidy';
 import { checkDistinct, readCheckPhase, readDistinctMode, readJobProfile } from './hireCheck';
 import { checkFocusArea, convertWorkStyle, readConvertRequest, readFocusCheckRequest, readReviseRequest, reviseWorkStyle, REVISE_THREW } from './workStyleConvert';
@@ -149,7 +152,9 @@ import { autoMemoryFolders, codexLocalHistory, eraseMemoryTargets, exposedCodexH
 import { OPENROUTER_SECRET, codexMcpFrom, openRouterProcessEnv } from '../shared/codexOffice';
 import { groupMembers, hardKillTree, isAlive, KILL_GRACE_MS, snapshotRemains } from './procKill';
 import { ControlRegistry } from './control';
-import { WorkerWakeWatchdog, type WorkerWakeFacts } from './workerWake';
+import { WorkerWakeWatchdog, WORKER_WAKE_IDLE_MS, type WorkerWakeFacts } from './workerWake';
+import { LoungeStore } from './loungeStore';
+import { LoungeJobs, loungeJobSend, LOUNGE_JOB_SUBJECT } from './loungeJobs';
 import { inboxNudgeText } from '../shared/hiveNudge';
 import { resolveGodName } from '../shared/godIdentity';
 import { SHOW_DELIVERY_SWITCH, SHOW_LOCAL_GIT, SHOW_MAILBOXES, SHOW_WHATSAPP } from '../shared/buildFeatures';
@@ -185,7 +190,7 @@ import { APP_NAME, APP_DATA_DIR, APP_URL_SCHEME } from '../shared/appName';
 import { copyOfficeData, homeFolderStatus, homeReadyAtLaunch } from './homeFolder';
 import { backfillOfficeRecord, findOffice, folderLayoutFor, isUsableTeamFolder, officeSwitchGuard, readOfficeRecord, syncOfficeRecord } from './officeFile';
 import { addBusiness, adoptOpenOffice, businessDraft, businessNameAt, currentOfficeId, listBusinesses, migrateToOfficeSettings, neverOpenedBusiness, noteOfficeClosed, officeClaudeDir, officesAfterMove, relocateBusiness, removeMissingBusiness, removeUnfinishedBusiness, saveBusinessDraft } from './officeSettings';
-import { folderPolicy, AGENT_TMP_DIR, agentTmpName, researchFolderPolicy, withAgentTmpWall, withGitMirrorWall, withMemberWall, withHookSealWall, hookSealDir, hookSealFile, RESEARCH_TMP_DIR, shellTempWalls, withResearchWall, type AgentFolderPolicy, type FolderLayout } from '../shared/folderAccess';
+import { folderPolicy, AGENT_TMP_DIR, agentTmpName, researchFolderPolicy, withAgentTmpWall, withGitMirrorWall, withMemberWall, withHookSealWall, hookSealDir, hookSealFile, RESEARCH_TMP_DIR, shellTempWalls, withResearchWall, loungeInboxFile, type AgentFolderPolicy, type FolderLayout } from '../shared/folderAccess';
 import { sandboxNetwork } from '../shared/webAccess';
 import { businessNameMismatch, isOfficeId, legacyBusinessFolder, touchesOffice } from '../shared/officeRecord';
 import { cleanCompanyProfile, companyProfileContext } from '../shared/companyProfile';
@@ -3879,6 +3884,8 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
         // D9.1; every office, ship 2 D16).
         return { ...walled, sandboxOnly: true };
       };
+      const loungeHiveRoot = hive.root();
+      const loungeSpawnEnv = loungeHiveRoot ? loungeEnv(loungeHiveRoot) : null;
       const inj = await hive.ensureAgent(
         { ...opts.hive, cwd: opts.cwd, provider, isResearch },
         isResearch ? {
@@ -3901,7 +3908,7 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
             // Claude Code's projects folder too, wherever CLAUDE_CONFIG_DIR puts it.
             [homedir(), home, businessFolder ?? '', knowledge.env().KG_ROOT ?? '', memory.env().MEMPALACE_PALACE_PATH ?? '', claudeProjectsRoot(), ...teamFolders,
               ...shellTempWalls(process.platform, tmpdir())],
-            researchFolders(),
+            [...researchFolders(), ...(loungeHiveRoot ? [loungeInboxFile(loungeHiveRoot)] : [])].filter((p): p is string => !!p),
             homedir()
           ),
           cliVersion
@@ -3913,6 +3920,9 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
           // Windows floor. Empty when the KG is off (the line isn't emitted then).
           kgCliPath: knowledge.env().KG_CLI,
           kgRoot: knowledge.env().KG_ROOT,
+          loungeBriefings: loungeHiveRoot ? loungeHasBriefings(loungeHiveRoot) : false,
+          loungeCliPath: loungeSpawnEnv?.LOUNGE_CLI,
+          loungeRoot: loungeHiveRoot ?? undefined,
           meaningSearch: meaningSearch(),
           theme: readConfig().terminalTheme ?? 'light',
           // W3 — the bundled skills source dir.
@@ -3963,7 +3973,9 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
       noteDegradedStart(opts.hive.id, opts.hive.name, inj.degraded);
       // Point the agent's mempalace CLI at the shared palace + the `kg` CLI at the
       // enterprise knowledge store (both no-ops / empty when their flags are off).
-      opts.env = isResearch ? { ...(opts.env ?? {}), ...inj.env } : { ...(opts.env ?? {}), ...inj.env, ...memory.env(), ...knowledge.env() };
+      opts.env = isResearch
+        ? { ...(opts.env ?? {}), ...inj.env }
+        : { ...(opts.env ?? {}), ...inj.env, ...memory.env(), ...knowledge.env(), ...(loungeSpawnEnv ?? {}) };
       if (sessionTmp) opts.env = { ...opts.env, CLAUDE_CODE_TMPDIR: sessionTmp };
     } catch (e) {
       // Caught so the refusal below can say so; a member is never started
@@ -4168,7 +4180,16 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
     // The owner's API key, when they chose one over a Claude account. It is
     // approved in ~/.claude.json in the same pass, so Claude never stops to ask.
     const authEnv = claudeAuthEnv();
-    try { ensureClaudePermissionsAccepted(opts.cwd, { approveKey: authEnv.ANTHROPIC_API_KEY }); } catch { /* never block spawn */ }
+    // Trust must land in this agent's CLAUDE_CONFIG_DIR (hive sets it on
+    // opts.env), not only ~/.claude.json — otherwise Claude still asks
+    // "trust this folder?" and exits with No (seen live 2026-12-08).
+    const agentClaudeDir = typeof opts.env?.CLAUDE_CONFIG_DIR === 'string' ? opts.env.CLAUDE_CONFIG_DIR : undefined;
+    try {
+      ensureClaudePermissionsAccepted(opts.cwd, {
+        approveKey: authEnv.ANTHROPIC_API_KEY,
+        ...(agentClaudeDir ? { configDir: agentClaudeDir } : {})
+      });
+    } catch { /* never block spawn */ }
     if (authEnv.ANTHROPIC_API_KEY) opts.env = { ...(opts.env ?? {}), ...authEnv };
     // Research's shell reaches the internet, so the commands it runs get no
     // keys or tokens: Claude Code removes them from every command's
@@ -7492,6 +7513,7 @@ function bootstrapHiveServices(): void {
 const WORKER_WAKE_POLL_MS = 15_000;
 let workerWakeTimer: ReturnType<typeof setInterval> | null = null;
 let safeClearTimer: ReturnType<typeof setInterval> | null = null;
+let loungeJobsTimer: ReturnType<typeof setInterval> | null = null;
 
 /** Type text into a terminal and submit it: text first, Enter a tick later (a
  *  single-chunk write would land the "\r" inside the input box). */
@@ -7547,6 +7569,48 @@ const safeClearer = new SafeClearer({
   log: (event) => { try { hive.appendLog(event); } catch { /* best-effort */ } }
 });
 
+const loungeStore = new LoungeStore(() => hive.root());
+ipcMain.handle('lounge:list', () => loungeStore.list());
+ipcMain.handle('lounge:delete', (_evt, id: unknown) => {
+  if (typeof id !== 'string' || !id) return { ok: false };
+  return { ok: loungeStore.delete(id) };
+});
+ipcMain.handle('lounge:prune', (_evt, days: unknown) => {
+  const d = typeof days === 'number' && Number.isFinite(days) && days > 0 ? days : 30;
+  return { removed: loungeStore.prune(d) };
+});
+const loungeJobs = new LoungeJobs({
+  getHiveRoot: () => hive.root(),
+  isOfficeOpen: () => hive.enabled() && !closingTime.isActive(),
+  isResearchOn: () => readConfig().research?.on === true,
+  getPreset: () => loungeResearchOf(readConfig()),
+  listAgents: loungeJobAgents,
+  send: (to, body) => {
+    if (!hive.enabled()) return;
+    loungeJobSend((msg, from) => { hive.send(msg, from); }, to, body);
+  },
+  researchName: () => hive.researchName(),
+  agentName: (id) => { try { return hive.registry().agents[id]?.name?.trim() || id; } catch { return id; } },
+  loungeStore,
+});
+
+/** Real hive work to an agent supersedes its lounge pass — free the running slot. */
+function preemptLoungeIfRealWork(to: unknown, subject: unknown): void {
+  if (typeof subject === 'string' && subject === LOUNGE_JOB_SUBJECT) return;
+  if (typeof to !== 'string' || !to) return;
+  let agentId = to;
+  if (to === 'god') {
+    try { agentId = hive.registry().godId ?? to; } catch { return; }
+  }
+  loungeJobs.preempt(agentId);
+}
+
+const hiveSendBound = hive.send.bind(hive);
+hive.send = (partial, from, upkeep, byOwner) => {
+  preemptLoungeIfRealWork(partial.to, partial.subject);
+  return hiveSendBound(partial, from, upkeep, byOwner);
+};
+
 /** Type the renderer's guarded nudge into one worker's PTY — text first, Enter a
  *  tick later (the exact submitToPty pattern: a single-chunk write would land the
  *  "\r" inside the input box and never submit). Best-effort + never throws. */
@@ -7599,6 +7663,39 @@ function plainTail(raw: string): string {
 const WAKE_REPORT_AFTER_MS = 2 * 60_000;
 const WAKE_REPORT_EVERY_MS = 10 * 60_000;
 const wakeReported = new Map<string, { reason: string; at: number }>();
+
+/** Agents eligible for schedule-driven lounge research jobs (main-owned idle). */
+function loungeJobAgents(): LoungePickAgent[] {
+  if (!hive.enabled()) return [];
+  const reg = hive.registry();
+  const rosterEntries = (roster.read()?.agents ?? []).filter(
+    (e): e is DepartmentSource & { id: string } => !!e && typeof e === 'object' && typeof (e as { id?: unknown }).id === 'string',
+  );
+  const rosterById = new Map(rosterEntries.map((e) => [e.id, e]));
+  const now = Date.now();
+  const out: LoungePickAgent[] = [];
+  for (const [id, a] of Object.entries(reg.agents ?? {})) {
+    if (!a || a.archived || a.isGod || a.isAssistant || a.onHold) continue;
+    const ptyId = ptyForAgent(id);
+    if (!ptyId) continue;
+    const snap = control.snapshot(id);
+    if (snap.paused || snap.halted || snap.autoDeliveryPaused) continue;
+    const lastOut = ptyManager.lastOutputAt(ptyId) ?? 0;
+    const quiet = now - lastOut >= WORKER_WAKE_IDLE_MS;
+    const status = quiet ? 'idle' : 'working';
+    if (status === 'working') loungeJobs.preempt(id);
+    const rosterRow = rosterById.get(id);
+    out.push({
+      id,
+      status,
+      role: a.role ?? 'agent',
+      department: departmentOf(rosterRow ?? { id, description: a.role }),
+      idleSince: quiet ? lastOut : now,
+    });
+  }
+  return out;
+}
+
 function runWorkerWakeBeat(): void {
   if (!hive.enabled()) return;
   const reg = hive.registry();
@@ -7611,12 +7708,14 @@ function runWorkerWakeBeat(): void {
     if (heldByBreak(officeBreak.view(), a?.provider)) continue;
     const ptyId = ptyForAgent(agentId);
     if (!ptyId) continue;
+    const lastOutputAt = ptyManager.lastOutputAt(ptyId) ?? 0;
+    if (now - lastOutputAt < WORKER_WAKE_IDLE_MS) loungeJobs.preempt(agentId);
     const snap = control.snapshot(agentId);
     facts.push({
       agentId,
       isGod: agentId === reg.godId,
       ptyId,
-      lastOutputAt: ptyManager.lastOutputAt(ptyId) ?? 0,
+      lastOutputAt,
       inboxIds: hive.inbox(agentId).map((message) => message.id).filter(Boolean),
       autoDeliveryPaused: snap.autoDeliveryPaused,
       paused: snap.paused,
@@ -7691,6 +7790,11 @@ function armAlwaysOnBeats(): void {
   workerWakeTimer = setInterval(() => { try { runWorkerWakeBeat(); } catch (e) { console.error('[worker-wake beat]', e); } }, WORKER_WAKE_POLL_MS);
   if (safeClearTimer) clearInterval(safeClearTimer);
   safeClearTimer = setInterval(() => { try { safeClearer.beat(); } catch (e) { console.error('[safe-clear beat]', e); } }, 60_000);
+  if (loungeJobsTimer) clearInterval(loungeJobsTimer);
+  loungeJobsTimer = setInterval(() => {
+    if (!hive.enabled()) return;
+    try { loungeJobs.tick(); } catch (e) { console.error('[lounge-jobs] tick', e); }
+  }, 60_000);
   // Pulse: write points once a second, fold them every 30 s and refresh an open
   // view, and note the owner's presence each minute (D11).
   if (pulseFlushTimer) clearInterval(pulseFlushTimer);
@@ -7723,10 +7827,10 @@ function armAlwaysOnBeats(): void {
  *  persist.close() ("harness.db is not open") and the safe clear beat typed into
  *  a terminal killAll had just removed. */
 function stopAlwaysOnBeats(): void {
-  for (const t of [fleetTimer, breakerBeatTimer, workerWakeTimer, safeClearTimer, pulseFlushTimer, pulseTickTimer, pulsePresenceTimer]) {
+  for (const t of [fleetTimer, breakerBeatTimer, workerWakeTimer, safeClearTimer, loungeJobsTimer, pulseFlushTimer, pulseTickTimer, pulsePresenceTimer]) {
     if (t) clearInterval(t);
   }
-  fleetTimer = breakerBeatTimer = workerWakeTimer = safeClearTimer = pulseFlushTimer = pulseTickTimer = pulsePresenceTimer = null;
+  fleetTimer = breakerBeatTimer = workerWakeTimer = safeClearTimer = loungeJobsTimer = pulseFlushTimer = pulseTickTimer = pulsePresenceTimer = null;
   if (officeBreakTimer) clearTimeout(officeBreakTimer);
   officeBreakTimer = null;
 }
