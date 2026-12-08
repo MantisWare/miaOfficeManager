@@ -9,10 +9,11 @@ CHROME to the Chrome binary if it is not at the default macOS path. `iconutil`
 
 Everything is derived from two sources so nothing can drift:
   - the M mark below (DESIGN.md section 1.4)
-  - the token tables below (DESIGN.md section 3)
+  - the renderer color tokens (DESIGN.md section 3)
 """
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -25,37 +26,52 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(KIT)
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 
 # ---------------------------------------------------------------- tokens
-# Logo colors (DESIGN.md 1.4, 3.6). Fixed: the mark does not follow the theme.
-INK, CORAL = "#1A1320", "#FF6B6B"          # M on light, the desk
-MARK_DARK = "#ECEAF4"                      # M on dark
-CREAM = "#FFFDF5"                          # app icon tile and favicon ground (1.6)
-GROUND_LIGHT, GROUND_DARK = "#F7F7FB", "#14131C"
+def renderer_colors():
+    """Read the root token blocks so exports use the live app palette."""
+    path = os.path.join(ROOT, "src", "renderer", "src", "design", "tokens.css")
+    with open(path, encoding="utf-8") as fh:
+        css = re.sub(r"/\*.*?\*/", "", fh.read(), flags=re.S)
+    return tuple(
+        dict(re.findall(r"--cth-([\w-]+):\s*([^;]+);", re.search(selector + r"\s*\{([^}]+)\}", css).group(1)))
+        for selector in (r":root", r":root\[data-cth-theme='dark'\]")
+    )
 
-NEUTRALS = [  # token, light, dark. DESIGN.md 3.1
-    ("bg", "#F7F7FB", "#14131C"), ("floor", "#E9E7F7", "#26223B"),
-    ("card", "#FFFFFF", "#1F1E2B"), ("card-2", "#FAFAFD", "#24233A"),
-    ("rail", "#F8F7FC", "#181722"), ("chrome", "#F1F0F8", "#1B1A26"),
-    ("ink", "#1E1B2E", "#ECEAF4"), ("ink-2", "#4A4660", "#CFCCDD"),
-    ("ink-3", "#6C6884", "#A5A2B8"), ("ink-4", "#B4B1C6", "#8C89A0"),
-    ("line", "#E8E6F2", "rgba(255,255,255,.09)"), ("line-2", "#DAD7EA", "rgba(255,255,255,.14)"),
-    ("line-input", "#8F8AA6", "#76728C"), ("neutral-soft", "#F0EFF5", "#2A2938"),
-]
-# hue: meaning, (base, soft, text) light, (base, soft, text) dark. DESIGN.md 3.2
+
+LIGHT, DARK = renderer_colors()
+INK, MARK_DARK = LIGHT["ink"], DARK["ink"]
+GLASS, GLASS_DARK = LIGHT["blue"], DARK["blue"]
+GROUND_LIGHT, GROUND_DARK = LIGHT["bg"], DARK["bg"]
+TILE = "#22252B"
+
+NEUTRALS = [(key, LIGHT[key], DARK[key]) for key in (
+    "bg", "floor", "card", "card-2", "rail", "chrome", "ink", "ink-2", "ink-3",
+    "ink-4", "line", "line-2", "line-input", "neutral-soft",
+)]
+
+
+def accent_values(tokens, hue):
+    base = "coral-base" if hue == "coral" else hue
+    return tokens[base], tokens[hue + "-soft"], tokens[hue + "-text"]
+
+
 ACCENTS = {
-    "coral":  ("Needs you. Only the owner's to-dos", ("#FF5A5F", "#FFECEC", "#C8303A"), ("#FF5A5F", "rgba(255,90,95,.16)", "#FF8C90")),
-    "green":  ("Done, on, live, good",               ("#1FB872", "#E3F7EC", "#157D4D"), ("#34CD8A", "rgba(52,205,138,.14)", "#34CD8A")),
-    "blue":   ("Working",                            ("#4C6FFF", "#E8EDFF", "#3553E8"), ("#8FA3FF", "rgba(124,147,255,.16)", "#8FA3FF")),
-    "violet": ("Thinking, a question",               ("#8B5CF6", "#F0EAFE", "#7043E6"), ("#B69CFF", "rgba(167,139,250,.17)", "#B69CFF")),
-    "amber":  ("Sticky notes, proposals, loops",     ("#F2A93B", "#FFF4DF", "#8F5C07"), ("#F2B45A", "rgba(242,180,90,.15)", "#F2B45A")),
-    "indigo": ("Mia, links, focus, requests",    ("#6C5CE7", "#EEEBFD", "#4338CA"), ("#9D90FF", "rgba(157,144,255,.16)", "#A99FFF")),
+    hue: (meaning, accent_values(LIGHT, hue), accent_values(DARK, hue))
+    for hue, meaning in {
+        "coral": "Needs you",
+        "green": "Done or connected",
+        "blue": "Working and handoffs",
+        "violet": "Thinking and questions",
+        "amber": "Proposals and warnings",
+        "indigo": "Selection and focus",
+    }.items()
 }
-EXTRA = [  # token, light, dark. DESIGN.md 3.2, 3.3
-    ("coral-strong", "#D4363D", "#FF5A5F"), ("on-coral", "#FFFFFF", "#14131C"),
-    ("act-request", "#5B55C9", "#8F89F2"),
-]
+EXTRA = [(key, LIGHT[key], DARK[key]) for key in (
+    "coral-strong", "on-coral", "on-green", "on-indigo", "act-request",
+)]
 # department: roles, l, m, d, acc (light). DESIGN.md 3.4. Dark values are derived.
 DEPTS = {
     "front-desk": ("Executive Admin", "#FFE4EC", "#F7C3D2", "#EBA6BA", "#E25A83"),
@@ -68,13 +84,9 @@ DEPTS = {
     "operations": ("Supply Chain, Inventory & Shipping, Quality Control", "#D5F3F4", "#A9E3E5", "#86D2D5", "#169BA3"),
     "team":       ("A new job from the hire wizard", "#EDEBF6", "#D8D5EA", "#C4C0DE", "#6C6884"),
 }
-SHADOWS = {  # DESIGN.md 3.7
-    "shadow-sm": ("0 1px 2px rgba(30,27,46,.05)", "0 1px 2px rgba(0,0,0,.35)"),
-    "shadow-md": ("0 1px 2px rgba(30,27,46,.05), 0 6px 18px rgba(62,52,140,.08)", "0 1px 2px rgba(0,0,0,.35), 0 8px 22px rgba(0,0,0,.32)"),
-    "shadow-lg": ("0 1px 2px rgba(30,27,46,.05), 0 10px 30px rgba(62,52,140,.10)", "0 1px 2px rgba(0,0,0,.35), 0 12px 32px rgba(0,0,0,.40)"),
-    "shadow-hub": ("0 1px 2px rgba(30,27,46,.05), 0 10px 26px rgba(92,76,220,.14)", "0 1px 2px rgba(0,0,0,.35), 0 10px 26px rgba(0,0,0,.45)"),
-    "shadow-coral": ("0 4px 14px rgba(212,54,61,.30)", "0 4px 14px rgba(255,90,95,.25)"),
-}
+SHADOWS = {key: (LIGHT[key], DARK[key]) for key in (
+    "shadow-sm", "shadow-md", "shadow-lg", "shadow-hub", "shadow-coral", "ring-select",
+)}
 RADII = {"r-xs": 3, "r-sm": 6, "r-md": 9, "r-lg": 12, "r-xl": 14, "r-2xl": 16, "r-pill": 999}  # DESIGN.md 6.2
 
 
@@ -91,24 +103,24 @@ def dark_dept(m, acc):
 
 
 # ---------------------------------------------------------------- the mark
-# A drawn M standing on a coral desk. 16-unit box. DESIGN.md section 1.4.
-MARK_PTS = (
-    (2.1, 2.8), (2.1, 13.2), (4.55, 13.2), (4.55, 8.15), (8, 11.85), (11.45, 8.15),
-    (11.45, 13.2), (13.9, 13.2), (13.9, 2.8), (11.15, 2.8), (8, 6.85), (4.85, 2.8),
+# An M roofline with two pods framing Mia's central glass office, in a 16-unit box.
+OFFICE_PTS = (
+    ((1, 5.7), (4.4, 3.2), (8, 5.7), (11.6, 3.2), (15, 5.7), (15, 12.8),
+     (13.05, 12.8), (13.05, 7.75), (10.72, 6.06), (8, 7.8), (5.28, 6.06),
+     (2.95, 7.75), (2.95, 12.8), (1, 12.8)),
+    ((3.4, 10.02), (6.0, 8.55), (6.0, 12.8), (3.4, 12.8)),
+    ((12.6, 10.02), (10.0, 8.55), (10.0, 12.8), (12.6, 12.8)),
 )
-DESK = (3.4, 14.35, 9.2, 1.05, 0.52)  # x, y, w, h, radius
-MARK_PATH = "M " + " L ".join(f"{x} {y}" for x, y in MARK_PTS) + " Z"
-
-
-def hex_rgb(color):
-    h = color.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+PANE = (6.5, 9.55, 3.0, 3.25)
+MARK_PATH = " ".join("M " + " L ".join(f"{x:g} {y:g}" for x, y in points) + " Z"
+                     for points in OFFICE_PTS)
 
 
 def mark_parts(ink=INK):
-    x, y, w, h, r = DESK
+    x, y, w, h = PANE
+    glass = GLASS_DARK if ink == MARK_DARK else GLASS
     return (f'<path d="{MARK_PATH}" fill="{ink}"/>'
-            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{CORAL}"/>')
+            f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="{glass}"/>')
 
 
 def mark_svg(ink=INK, ground=None):
@@ -117,14 +129,17 @@ def mark_svg(ink=INK, ground=None):
 
 
 def mark_png(px, ink=INK, ground=None):
-    """The mark rasterized into a square of `px` pixels."""
-    s = px / 16
-    img = Image.new("RGBA", (px, px), hex_rgb(ground) + (255,) if ground else (0, 0, 0, 0))
+    """Rasterize the same geometry as the vector with antialiased edges."""
+    size = px * 4
+    scale = size / 16
+    img = Image.new("RGBA", (size, size), ground or (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    draw.polygon([(x * s, y * s) for x, y in MARK_PTS], fill=hex_rgb(ink) + (255,))
-    x, y, w, h, r = DESK
-    draw.rounded_rectangle((x * s, y * s, (x + w) * s, (y + h) * s), radius=r * s, fill=hex_rgb(CORAL) + (255,))
-    return img
+    for points in OFFICE_PTS:
+        draw.polygon([(x * scale, y * scale) for x, y in points], fill=ink)
+    x, y, w, h = PANE
+    draw.rectangle(tuple(v * scale for v in (x, y, x + w, y + h)),
+                   fill=GLASS_DARK if ink == MARK_DARK else GLASS)
+    return img.resize((px, px), Image.Resampling.LANCZOS)
 
 
 # ---------------------------------------------------------------- wordmark
@@ -230,7 +245,7 @@ def lockup_svg(layout, ink=INK, mark_ink=INK):
     s_ = m / 16
     mark = (f'<g transform="translate({mark_at[0]:.2f} {mark_at[1]:.2f}) scale({s_:.4f})">{mark_parts(mark_ink)}</g>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" width="{w:.0f}" height="{h:.0f}">'
-            f'{mark}<path d="{d}" fill="{ink}"/></svg>\n'), w, h
+            f'<title>{WORDMARK}</title>{mark}<path d="{d}" fill="{ink}"/></svg>\n'), w, h
 
 
 # ---------------------------------------------------------------- helpers
@@ -291,13 +306,13 @@ def fonts_css(prefix):
 def build_logos():
     print("logo/")
     variants = {"light": (INK, None), "dark": (MARK_DARK, None),
-                "on-cream": (INK, CREAM), "on-ink": (MARK_DARK, GROUND_DARK)}
+                "on-cream": (INK, GROUND_LIGHT), "on-ink": (MARK_DARK, GROUND_DARK)}
     for name, (ink, ground) in variants.items():
         write(f"logo/mark/mark-{name}.svg", mark_svg(ink, ground))
         for px in (16, 32, 64, 128, 256, 512, 1024):
             mark_png(px, ink, ground).save(out(f"logo/mark/png/mark-{name}-{px}.png"))
     for layout in ("horizontal", "stacked"):
-        for name, ink, dark_mark in (("light", "#1E1B2E", INK), ("dark", MARK_DARK, MARK_DARK)):
+        for name, ink, dark_mark in (("light", INK, INK), ("dark", MARK_DARK, MARK_DARK)):
             svg, w, h = lockup_svg(layout, ink, dark_mark)
             p = write(f"logo/lockup/miaofficemanager-lockup-{layout}-{name}.svg", svg)
             for width in ((600, 1200, 2400) if layout == "horizontal" else (400, 800, 1600)):
@@ -309,21 +324,21 @@ def app_icon(px):
     big = 1024
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((100, 100, 923, 923), radius=185, fill=CREAM, outline=(26, 19, 32, 31), width=2)
-    img.alpha_composite(mark_png(512), (256, 256))
+    d.rounded_rectangle((100, 100, 923, 923), radius=185, fill=TILE, outline="#444A56", width=2)
+    img.alpha_composite(mark_png(640, MARK_DARK), (192, 192))
     return img if px == big else img.resize((px, px), Image.LANCZOS)
 
 
 def square_icon(px):
     """Square tile, no radius, for Windows, Linux and tiny sizes."""
-    return mark_png(px, INK, CREAM)
+    return mark_png(px, MARK_DARK, TILE)
 
 
 def build_app_icon():
     print("app-icon/")
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">'
-           f'<rect x="100" y="100" width="824" height="824" rx="185" fill="{CREAM}" stroke="{INK}" stroke-opacity=".12" stroke-width="2"/>'
-           f'<g transform="translate(256 256) scale(32)">{mark_parts()}</g></svg>\n')
+           f'<rect x="100" y="100" width="824" height="824" rx="185" fill="{TILE}" stroke="#444A56" stroke-width="2"/>'
+           f'<g transform="translate(192 192) scale(40)">{mark_parts(MARK_DARK)}</g></svg>\n')
     write("app-icon/icon.svg", svg)
     for px in (1024, 512, 256, 128):
         app_icon(px).save(out(f"app-icon/icon-{px}.png"))
@@ -343,13 +358,20 @@ def build_app_icon():
     square_icon(256).save(out("app-icon/icon.ico"), sizes=[(s, s) for s in sizes])
 
 
+    # electron-builder uses the same app icons as the downloadable kit.
+    for source, target in (("icon.svg", "icon.svg"), ("icon-1024.png", "icon.png"),
+                           ("icon.ico", "icon.ico"), ("icon.icns", "icon.icns")):
+        if source != "icon.icns" or shutil.which("iconutil"):
+            shutil.copyfile(out("app-icon/" + source), os.path.join(ROOT, "build", target))
+
+
 def build_web():
     print("web/")
-    write("web/favicon.svg", mark_svg(INK, CREAM))
-    mark_png(32, INK, CREAM).save(out("web/favicon-32.png"))
-    mark_png(48, INK, CREAM).save(out("web/favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
-    tile = Image.new("RGBA", (180, 180), CREAM)
-    tile.alpha_composite(mark_png(144), (18, 18))
+    write("web/favicon.svg", mark_svg(MARK_DARK, TILE))
+    square_icon(32).save(out("web/favicon-32.png"))
+    square_icon(48).save(out("web/favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
+    tile = Image.new("RGBA", (180, 180), TILE)
+    tile.alpha_composite(mark_png(144, MARK_DARK), (18, 18))
     tile.save(out("web/apple-touch-icon.png"))
 
 
@@ -368,8 +390,8 @@ def build_colors():
               "shadows": {t: {"light": l, "dark": d} for t, (l, d) in SHADOWS.items()},
               "radii_px": RADII,
               "fonts": {"ui": "Sora", "mono": "IBM Plex Mono", "terminal": "JetBrains Mono"},
-              "logo": {"m_on_light": INK, "m_on_dark": MARK_DARK, "desk": CORAL,
-                       "icon_tile": CREAM, "ground_light": GROUND_LIGHT, "ground_dark": GROUND_DARK}}
+              "logo": {"m_on_light": INK, "m_on_dark": MARK_DARK, "glass_light": GLASS, "glass_dark": GLASS_DARK,
+                       "icon_tile": TILE, "ground_light": GROUND_LIGHT, "ground_dark": GROUND_DARK}}
     write("colors/colors.json", json.dumps(tokens, indent=2) + "\n")
 
     css = ["/* MiaOfficeManager tokens, design system v2 (Studio). Generated by branding/source/build.py.",
@@ -390,7 +412,7 @@ def build_colors():
     css += [f"  --mia-{t}: {d};" for t, _, d in EXTRA]
     for k, (_, l, m, d, a) in DEPTS.items():
         dl, dm, dd, da = dark_dept(m, a)
-        css.append(f"  --mia-dept-{k}-l: {l};  --mia-dept-{k}-m: {dm};  --mia-dept-{k}-d: {dd};  --mia-dept-{k}-acc: {da};")
+        css.append(f"  --mia-dept-{k}-l: {dl};  --mia-dept-{k}-m: {dm};  --mia-dept-{k}-d: {dd};  --mia-dept-{k}-acc: {da};")
     css += [f"  --mia-{t}: {d};" for t, (_, d) in SHADOWS.items()]
     css += ["}"]
     write("colors/colors.css", "\n".join(css) + "\n")
@@ -402,50 +424,56 @@ def build_colors():
         body = struct.pack(">H", len(name) + 1) + nm + b"RGB " + struct.pack(">fff", r, g, b) + struct.pack(">H", 2)
         return struct.pack(">HI", 0x0001, len(body)) + body
     solid = lambda v: v.startswith("#")
-    items = [("logo m", INK), ("logo m dark", MARK_DARK), ("logo slash", CORAL)]
-    items += [(t, l) for t, l, _ in NEUTRALS if solid(l)]
-    items += [(f"{h} {role}", v) for h, (_, lt, _) in ACCENTS.items() for role, v in zip(("base", "soft", "text"), lt)]
-    items += [(t, l) for t, l, _ in EXTRA]
+    items = [("logo m", INK), ("logo m dark", MARK_DARK), ("glass light", GLASS), ("glass dark", GLASS_DARK), ("icon tile", TILE)]
+    items += [(f"{theme} {t}", v) for t, light, dark in [*NEUTRALS, *EXTRA]
+              for theme, v in (("light", light), ("dark", dark)) if solid(v)]
+    items += [(f"{theme} {h} {role}", v) for h, (_, light, dark) in ACCENTS.items()
+              for theme, values in (("light", light), ("dark", dark))
+              for role, v in zip(("base", "soft", "text"), values) if solid(v)]
     items += [(f"dept {k} {part}", v) for k, (_, *vals) in DEPTS.items() for part, v in zip(("l", "m", "d", "acc"), vals)]
     blocks = b"".join(swatch(n, v) for n, v in items)
     write("colors/miaofficemanager.ase", b"ASEF" + struct.pack(">HHI", 1, 0, len(items)) + blocks, "wb")
 
     # swatch sheet
     def chip(hexv, label, sub=""):
-        dark = solid(hexv) and sum(int(hexv[i:i + 2], 16) for i in (1, 3, 5)) < 380
-        fg = "#FFFFFF" if dark else "#1E1B2E"
+        channels = [int(hexv[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in channels]
+        luminance = sum(v * weight for v, weight in zip(linear, (.2126, .7152, .0722)))
+        fg = "#FFFFFF" if luminance < .179 else "#000000"
         return (f'<div class="c" style="background:{hexv};color:{fg}"><b>{label}</b>'
                 f'<span>{hexv}</span><i>{sub}</i></div>')
-    rows = ['<h2>Neutrals, light</h2><div class="r">' + "".join(chip(l, t) for t, l, _ in NEUTRALS if solid(l)) + "</div>",
-            '<h2>Accents: base, soft, text</h2><div class="r">' + "".join(
-                chip(lt[0], h, mn) + chip(lt[1], h + " soft") + chip(lt[2], h + " text") for h, (mn, lt, _) in ACCENTS.items()) + "</div>",
-            '<h2>Departments</h2><div class="r">' + "".join(
-                chip(m, k, r) for k, (r, l, m, d, a) in DEPTS.items()) + "</div>",
-            '<h2>Neutrals, dark</h2><div class="r">' + "".join(chip(d, t) for t, _, d in NEUTRALS if solid(d)) + "</div>"]
-    html = (f"<html><head><style>{fonts_css('../')}body{{margin:0;padding:40px;background:{GROUND_LIGHT};font-family:Sora;color:#1E1B2E;width:1520px}}"
-            "h1{font-size:34px;font-weight:600;letter-spacing:-.03em;margin:0 0 6px}h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#6C6884;margin:24px 0 10px}"
-            ".r{display:flex;gap:10px;flex-wrap:wrap}.c{width:128px;height:96px;padding:10px;box-sizing:border-box;border:1px solid #E8E6F2;border-radius:12px;"
+    rows = []
+    for theme, column in (("Light", 1), ("Dark", 2)):
+        rows.append(f'<h2>{theme} surfaces</h2><div class="r">' + "".join(
+            chip(row[column], row[0]) for row in NEUTRALS if solid(row[column])) + "</div>")
+        rows.append(f'<h2>{theme} status colors</h2><div class="r">' + "".join(
+            chip(accent[column][0], name, accent[0]) for name, accent in ACCENTS.items()) + "</div>")
+    rows.append('<h2>Department pods</h2><div class="r">' + "".join(
+        chip(m, k) for k, (_, _, m, _, _) in DEPTS.items()) + "</div>")
+    html = (f"<html><head><style>{fonts_css('../')}body{{margin:0;padding:40px;background:{GROUND_LIGHT};font-family:Sora;color:#1A1A1A;width:1520px}}"
+            "h1{font-size:34px;font-weight:600;letter-spacing:-.03em;margin:0 0 6px}h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#62656B;margin:24px 0 10px}"
+            ".r{display:flex;gap:10px;flex-wrap:wrap}.c{width:128px;height:96px;padding:10px;box-sizing:border-box;border:1px solid #E8E8E4;border-radius:12px;"
             "display:flex;flex-direction:column;font-size:12px}.c b{font-weight:600}.c span{font-family:'IBM Plex Mono';font-size:11px}"
             ".c i{font-style:normal;font-size:10px;margin-top:auto;opacity:.85;line-height:1.2}</style></head><body>"
             f"<h1>MiaOfficeManager colors</h1>{''.join(rows)}</body></html>")
     p = write("colors/_palette.html", html)
-    chrome(f"file://{p}", out("colors/palette.png"), 1600, 1010, transparent=False)
+    chrome(f"file://{p}", out("colors/palette.png"), 1600, 1080, transparent=False)
     os.unlink(p)
 
 
 def social_card(name, ref, box, headline, line, shot_css):
     """One 1200 x 630 link preview: lockup, headline, line and URL on the left,
     a crop of a reference screen on the right (DESIGN.md 9.7)."""
-    svg, w, h = lockup_svg("horizontal", "#1E1B2E", INK)
+    svg, w, h = lockup_svg("horizontal")
     crop = out("social/_shot.png")
     Image.open(os.path.join(KIT, "reference", "studio", ref)).crop(box).save(crop)
     html = (f"<html><head><style>{fonts_css('../')}body{{margin:0;width:1200px;height:630px;overflow:hidden;background:{GROUND_LIGHT};"
-            f"font-family:Sora;color:#1E1B2E;position:relative}}"
+            f"font-family:Sora;color:#1A1A1A;position:relative}}"
             f".t{{position:absolute;left:72px;top:0;bottom:0;width:470px;display:flex;flex-direction:column;justify-content:center}}"
             f".l{{width:300px}}.l svg{{width:100%;height:auto;display:block}}"
             f"h1{{font-weight:600;font-size:46px;line-height:1.08;letter-spacing:-.035em;margin:34px 0 14px}}"
-            f"p{{font-size:20px;line-height:1.45;margin:0;color:#4A4660}}"
-            f".u{{font-family:'IBM Plex Mono';font-weight:600;font-size:15px;letter-spacing:.08em;margin-top:28px;color:#6C6884}}"
+            f"p{{font-size:20px;line-height:1.45;margin:0;color:#3F3F42}}"
+            f".u{{font-family:'IBM Plex Mono';font-weight:600;font-size:15px;letter-spacing:.08em;margin-top:28px;color:#62656B}}"
             f".s{{position:absolute;{shot_css}}}"
             f"</style></head><body><img class='s' src='_shot.png'><div class='t'><div class='l'>{svg}</div>"
             f"<h1>{headline}</h1><p>{line}</p>"
@@ -460,8 +488,8 @@ def build_social():
     """1200 x 630 link preview. DESIGN.md 9.7: lockup, headline, studio crop."""
     print("social/")
     social_card("og-card-1200x630.png", "home-light.png", (40, 50, 1000, 690),
-                "Mia finally learned to delegate.",
-                "An AI office for your small business. Talk to Mia; the team does the work on your computer.",
+                "Your office, in view.",
+                "Talk to Mia. See your AI team work on your own computer.",
                 "right:0;top:95px;width:660px;-webkit-mask-image:radial-gradient(420px 330px at 55% 52%,#000 60%,transparent 100%)")
 
 
