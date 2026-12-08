@@ -19,6 +19,7 @@ const props = read('src/renderer/src/scene/office/props.tsx');
 const cast = read('src/renderer/src/scene/office/cast.ts');
 const art = read('src/renderer/src/scene/studio/StudioArt.tsx');
 const L = loadTs('src/renderer/src/scene/studio/layout.ts');
+const loungeLayout = loadTs('src/renderer/src/scene/studio/loungeLayout.ts');
 
 const block = (src, name) => src.slice(src.indexOf(`export const ${name}`), src.indexOf('\n};', src.indexOf(`export const ${name}`)));
 
@@ -27,6 +28,15 @@ test('every cast member has a signature prop', () => {
   assert.ok(names.length >= 19);
   const art = block(props, 'PROP_ART');
   for (const n of names) assert.match(art, new RegExp(`\\n  ${n}: <>`), `${n} has no prop`);
+});
+
+test('every core-pack face without a cast seat still has a prop icon', () => {
+  const packArt = block(props, 'PACK_PROP_ART');
+  for (const n of ['iris', 'noah', 'ruth', 'andre', 'kenji', 'lila', 'nora']) {
+    assert.match(packArt, new RegExp(`\\n  ${n}: <>`), `${n} has no pack prop`);
+  }
+  assert.match(props, /export function propArtFor\(/);
+  assert.match(props, /PACK_PROP_ART/);
 });
 
 test('every department has an icon', () => {
@@ -58,14 +68,17 @@ test('a prop keeps the light pastel in dark theme, and Mia stays on ink', () => 
 test('the department tab shows its icon, and desks carry their person\'s prop', () => {
   const stage = read('src/renderer/src/scene/studio/StudioStage.tsx');
   assert.match(stage, /<DeptIcon dept=\{dept\} size=\{10\} color=\{c\.acc\} \/>/);
-  assert.match(stage, /prop: a\.character/);
+  assert.match(stage, /prop: loungeIds\.has\(a\.id\) \? undefined : a\.character/);
   assert.match(art, /prop=\{d\.prop\}/);
   assert.match(art, /<DeskProp at=\{P\(-0\.48, -0\.06, ph \+ 22\)\} size=\{14\}>\{PROP_ART\.mia\}<\/DeskProp>/);
 });
 
 test('plants and the water cooler stand clear of every ring slot, the mailboxes and Mia', () => {
-  const spots = [...block(art, 'DECOR').matchAll(/kind: '(plant|cooler)', at: \[(-?[\d.]+), (-?[\d.]+)\]/g)]
-    .map((m) => ({ kind: m[1], g: [Number(m[2]), Number(m[3])] }));
+  const decor = block(art, 'DECOR');
+  const spots = [
+    ...decor.matchAll(/kind: '(plant|cooler)', at: \[(-?[\d.]+), (-?[\d.]+)\]/g).map((m) => ({ kind: m[1], g: [Number(m[2]), Number(m[3])] })),
+    ...decor.matchAll(/kind: 'cooler', at: LOUNGE_COOLER_AT/g).map(() => ({ kind: 'cooler', g: [...loungeLayout.LOUNGE_COOLER_AT] }))
+  ];
   assert.equal(spots.filter((s) => s.kind === 'cooler').length, 1);
   assert.ok(spots.filter((s) => s.kind === 'plant').length >= 2);
   // A full ring: nine departments of three, so every pod has its widest slab.
@@ -100,8 +113,8 @@ test('the bottom bar has no pack caption beside Hire; each wizard job names its 
 
 test('Who talks to whom draws each person as their prop, the letter only without a character', () => {
   const graph = read('src/renderer/src/components/MemoryGraphPanel.tsx');
-  assert.match(graph, /import \{ INK_FIXED, PROP_ART, hasProp \} from '@\/scene\/office\/props';/);
-  assert.match(graph, /\{PROP_ART\[hasProp\(n\.character\) \? n\.character : 'mia'\]\}/);
+  assert.match(graph, /import \{ INK_FIXED, hasProp, propArtFor \} from '@\/scene\/office\/props';/);
+  assert.match(graph, /\{propArtFor\(hasProp\(n\.character\) \? n\.character : 'mia'\)\}/);
   assert.match(graph, /hasProp\(n\.character\) \|\| n\.isGod \? \(/);
   assert.match(graph, /fill=\{n\.isGod \? INK_FIXED : \(hasProp\(n\.character\) \? fam\?\.lit : fam\?\.l\)/);
 });

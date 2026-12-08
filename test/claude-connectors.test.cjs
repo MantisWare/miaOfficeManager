@@ -214,7 +214,21 @@ test('a nested claude gets an empty config on bash and on PowerShell, and the si
   assert.match(bashOnly, /ENABLE_CLAUDEAI_MCP_SERVERS=false/);
   assert.doesNotMatch(bashOnly, /CLAUDE_CONFIG_DIR/, 'the config dir is not bash-only');
   assert.match(src, /env\.CLAUDE_CONFIG_DIR = claudeCfg\.dir/);
-  assert.match(src, /env\.CLAUDE_SECURESTORAGE_CONFIG_DIR = claudeCfg\.signIn/);
+  assert.match(src, /if \(claudeCfg\.signIn\) env\.CLAUDE_SECURESTORAGE_CONFIG_DIR = claudeCfg\.signIn/);
+});
+
+test('a shared owner login does not isolate CLAUDE_CONFIG_DIR (OAuth stays reachable)', async (t) => {
+  // Value: protects=agents on the default Claude login stay signed in; fails_when=every agent gets CLAUDE_CONFIG_DIR under agent-settings and auth status is loggedIn false; why_new=owner 2026-12-08 (office-break signin + not reporting); seam=none
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'md-conn-shared-login-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const prev = process.env.CLAUDE_CONFIG_DIR;
+  delete process.env.CLAUDE_CONFIG_DIR;
+  t.after(() => { if (prev === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = prev; });
+  const hive = new HiveManager(() => home);
+  const inj = await hive.ensureAgent({ id: 'pam', name: 'Pam', provider: 'claude', cwd: home }, { connectors: { strip: false, deny: [] } });
+  assert.equal(inj.env.CLAUDE_CONFIG_DIR, undefined, 'no per-agent config dir on the shared login');
+  assert.equal(inj.env.CLAUDE_SECURESTORAGE_CONFIG_DIR, undefined);
+  assert.ok(inj.env.CLAUDE_ENV_FILE || inj.args.includes('--settings'), 'hooks/settings still applied');
 });
 
 test('the hook shim refuses MCP calls when it cannot reach the app, and leaves other tools alone (D8)', { skip: process.platform === 'win32' ? 'unix socket paths' : false }, async (t) => {

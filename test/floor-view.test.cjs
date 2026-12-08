@@ -123,7 +123,7 @@ test('Tasks and Who talks to whom take the whole window: the right column hides 
   assert.match(app, /\{\(columnOpen \|\| exiting\) && \(/, 'the column stays mounted while hidden');
   const store = read('src/renderer/src/store/store.ts');
   assert.match(store, /function officeView\(view: FloorView\): \{ floorView\?: FloorView \} \{\n\s+if \(view === 'office' \|\| view === 'file'\) return \{\};\n\s+try \{ window\.localStorage\.setItem\(LS_FLOOR_VIEW, 'office'\); \}/);
-  assert.equal((store.match(/\.\.\.officeView\(s\.floorView\)/g) || []).length, 8, 'select, openAgentMemory, openAgentProfile (Pulse), openAgentWork (a stopped Mia), openAgentEmail (a member link in agent text), openNeedsYou and both Mia tab requests');
+  assert.equal((store.match(/\.\.\.officeView\(s\.floorView\)/g) || []).length, 9, 'select, openAgentMemory, openAgentProfile (Pulse), openAgentWork (a stopped Mia), openAgentEmail (a member link in agent text), openNeedsYou, openLounge and both Mia tab requests');
   // Each also claims the center from the wide 1:1 (wide-dock.test.cjs, 8A).
   assert.match(store, /rightColumn: 'person', centerClaim: 'column', columnMinimized: false, \.\.\.officeView\(s\.floorView\) \};/);
   assert.match(store, /rightColumn: 'board',\n\s+centerClaim: 'column', columnMinimized: false,\n\s+\.\.\.officeView\(s\.floorView\),/);
@@ -153,12 +153,12 @@ test('the program mark is a link on the platform\'s right side, over the pods, o
   assert.doesNotMatch(read('src/renderer/src/scene/studio/StudioArt.tsx'), /FloorMark/, 'no second copy in the SVG');
 });
 
-test('the author mark mirrors the program mark on the platform\'s left side, opening vivekkumar.ai in the browser', () => {
-  // Value: protects=By Vivek shows small on the platform's left side, mirroring GAACC AI Labs across the front corner, and opens vivekkumar.ai outside the app; fails_when=it leaves the left side, runs off the slope, flips in Arabic, or navigates the app window; why_new=owner 2026-12-06; seam=source pins (the scene needs React); no_claim=its look and the click on a real window (dev app)
+test('the author mark mirrors the program mark on the platform\'s left side, opening mantisware.co.za in the browser', () => {
+  // Value: protects=MantisWare shows small on the platform's left side, mirroring GAACC AI Labs across the front corner, and opens mantisware.co.za outside the app; fails_when=it leaves the left side, runs off the slope, flips in Arabic, or navigates the app window; why_new=owner 2026-12-06; seam=source pins (the scene needs React); no_claim=its look and the click on a real window (dev app)
   const loadTs = require('./load-ts.cjs');
   const app = loadTs('src/shared/appName.ts');
-  assert.equal(app.AUTHOR_MARK, 'By Vivek');
-  assert.equal(app.AUTHOR_URL, 'https://vivekkumar.ai');
+  assert.equal(app.AUTHOR_MARK, 'MantisWare');
+  assert.equal(app.AUTHOR_URL, 'https://mantisware.co.za');
   const stage = read('src/renderer/src/scene/studio/StudioStage.tsx');
   const at = stage.indexOf('<a href={AUTHOR_URL}');
   assert.ok(at > stage.indexOf('<a href={PROGRAM_URL}') && at < stage.indexOf('<DayLight hour={hour} dark={dark} />'), 'in the mark SVG, under the day\'s light');
@@ -168,8 +168,8 @@ test('the author mark mirrors the program mark on the platform\'s left side, ope
   assert.match(link, /matrix\(1 0\.5 0 1 \$\{x\} \$\{y\}\)/, 'along the left side\'s 2:1 slope');
   assert.match(link, /<text direction="ltr" textAnchor="end"/, 'set on its baseline, ending at the corner, never reversed in Arabic');
   assert.match(link, /fill=\{T\.markFill\}>\{AUTHOR_MARK\}/);
-  // Value: protects=the author mark can be hovered and clicked, names Vivek Kumar on hover, and reads on the left side's own colour in light and dark; fails_when=its link loses pointerEvents auto under the marks' pointer-less SVG (no hover, no click), its hover title names someone else, or platL drifts until the mark falls under 4.5:1 (the program mark's contrast check only reads platR); why_new=the lines above pin neither the link's style nor its title text, and ship-review-2026-10-23 checks markFill on the right side only; seam=none; no_claim=the rendered pixels, the band line and real browser opening (dev app)
-  assert.equal(app.AUTHOR_TITLE, 'Vivek Kumar');
+  // Value: protects=the author mark can be hovered and clicked, names Waldo Marais on hover, and reads on the left side's own colour in light and dark; fails_when=its link loses pointerEvents auto under the marks' pointer-less SVG (no hover, no click), its hover title names someone else, or platL drifts until the mark falls under 4.5:1 (the program mark's contrast check only reads platR); why_new=the lines above pin neither the link's style nor its title text, and ship-review-2026-10-23 checks markFill on the right side only; seam=none; no_claim=the rendered pixels, the band line and real browser opening (dev app)
+  assert.equal(app.AUTHOR_TITLE, 'Waldo Marais');
   assert.match(link, /className="cth-st-mark"\s+style=\{\{ pointerEvents: 'auto', \['--mark-op' as string\]: T\.markOp \}\}>\s*<title>\{AUTHOR_TITLE\}/, 'hoverable and clickable over the pointer-less SVG');
   assert.match(read('src/renderer/src/scene/studio/StudioArt.tsx'), /<Poly ps=\{\[P\(-A, A, 0\), P\(A, A, 0\), P\(A, A, -TH\), P\(-A, A, -TH\)\]\} fill=\{T\.platL\} \/>/, 'the side at y = A, where P(4.6, 5, -13) sits, is platL');
   const lum = (h) => {

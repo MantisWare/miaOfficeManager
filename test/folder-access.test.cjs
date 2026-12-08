@@ -23,7 +23,7 @@ require.cache[electron] = {
   exports: { Notification: class { show() {} static isSupported() { return false; } } }
 };
 
-const { folderPolicy, folderDecision, folderToolTarget } = loadTs('src/shared/folderAccess.ts');
+const { folderPolicy, folderDecision, folderToolTarget, loungeInboxFile, researchFolderDecision } = loadTs('src/shared/folderAccess.ts');
 const { folderLayoutFor } = loadTs('src/main/officeFile.ts');
 const { HiveManager } = loadTs('src/main/hive.ts');
 
@@ -329,6 +329,24 @@ test('Windows: a member shell command naming another member\'s folder is refused
   }
   assert.equal(windowsShellWallDecision('darwin', 'echo x > /Office/Sales/a.csv', ['/Office/Sales'], own).deny, false, 'the sandbox holds other platforms');
   assert.match(WINDOWS_SHELL_WALL, /Ask that teammate/);
+});
+
+test('floor members and Research may write only the lounge inbox under the hive', () => {
+  const hooks = fs.readFileSync(path.resolve(__dirname, '../src/main/hooks.ts'), 'utf8');
+  assert.match(hooks, /loungeInboxFile/);
+  const hive = abs('/Users/me/HarnessAgents/hive');
+  const inbox = loungeInboxFile(hive);
+  assert.equal(inbox, path.join(hive, 'lounge', 'inbox.md'));
+  const member = { isGod: false, cwd: path.join(B, 'Finance'), writeFolders: [path.join(hive, 'agents', 'oscar')] };
+  assert.equal(folderDecision(member, layout, 'Write', inbox, true).deny, true, 'without lounge on the allowlist');
+  const withLounge = { ...member, writeFolders: [...member.writeFolders, inbox] };
+  assert.equal(folderDecision(withLounge, layout, 'Write', inbox, true).deny, false);
+  assert.equal(folderDecision(withLounge, layout, 'Write', path.join(hive, 'lounge', 'index.md'), true).deny, true);
+  const walled = [abs('/Users/me')];
+  const own = [path.join(hive, 'agents', 'research'), abs('/Users/me/research-desk')];
+  const writeOwn = ['drop', 'memory'].map((d) => path.join(hive, 'agents', 'research', d)).concat(abs('/Users/me/research-desk'));
+  assert.equal(researchFolderDecision(walled, own, 'Write', inbox, true, [...writeOwn, inbox]).deny, false);
+  assert.equal(researchFolderDecision(walled, [...own, inbox], 'Read', inbox, true, [...writeOwn, inbox]).deny, false);
 });
 
 test('file tools write only in the agent\'s own folders, Mia included; reads elsewhere are not this rule', () => {

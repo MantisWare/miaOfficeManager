@@ -155,7 +155,9 @@ test('an API key instead of a Claude account: checked with Anthropic, kept write
   assert.match(handler, /if \(!apiKeyShapeOk\(key\)\) return \{ ok: false, error: 'invalid' \};/);
   assert.ok(handler.indexOf("error: 'invalid'") < handler.indexOf('await checkAnthropicKey(key'), 'a malformed key never leaves the computer');
   // Every Claude start gets the key, approved first.
-  assert.match(main, /const authEnv = claudeAuthEnv\(\);\s*try \{ ensureClaudePermissionsAccepted\(opts\.cwd, \{ approveKey: authEnv\.ANTHROPIC_API_KEY \}\); \}[^\n]*\n\s*if \(authEnv\.ANTHROPIC_API_KEY\) opts\.env = \{ \.\.\.\(opts\.env \?\? \{\}\), \.\.\.authEnv \};/);
+  assert.match(main, /const authEnv = claudeAuthEnv\(\);[\s\S]{0,400}?ensureClaudePermissionsAccepted\(opts\.cwd, \{[\s\S]{0,200}?approveKey: authEnv\.ANTHROPIC_API_KEY/);
+  assert.match(main, /configDir: agentClaudeDir/);
+  assert.match(main, /if \(authEnv\.ANTHROPIC_API_KEY\) opts\.env = \{ \.\.\.\(opts\.env \?\? \{\}\), \.\.\.authEnv \};/);
   // Hidden checks approve the key too, or Claude's own question rejects it.
   // Once per key, not on every check.
   assert.match(main, /if \(key && key !== hiddenApprovedKey\) \{\s*try \{ if \(approveClaudeApiKey\(key\)\) hiddenApprovedKey = key; \}/);

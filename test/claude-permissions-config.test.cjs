@@ -332,3 +332,19 @@ test('the trust helper says whether ~/.claude.json now trusts the folder', (t) =
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).projects[claudeProjectKey(fs.realpathSync.native(cwd))].hasTrustDialogAccepted, true);
   assert.equal(ensureClaudePermissionsAccepted(cwd), true, 'already there');
 });
+
+test('configDir writes trust into a per-agent Claude config, not only ~/.claude.json', (t) => {
+  // Value: protects=Mia with CLAUDE_CONFIG_DIR under agent-settings trusts the office folder there; fails_when=trust is written only to ~/.claude.json while the agent's .claude.json stays empty; why_new=owner 2026-12-08 (trust prompt → No, exit); seam=none
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'md-agent-trust-cwd-'));
+  const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'md-agent-claude-config-'));
+  t.after(() => {
+    fs.rmSync(cwd, { recursive: true, force: true });
+    fs.rmSync(configDir, { recursive: true, force: true });
+  });
+  assert.equal(ensureClaudePermissionsAccepted(cwd, { configDir }), true);
+  const agentJson = path.join(configDir, '.claude.json');
+  assert.equal(JSON.parse(fs.readFileSync(agentJson, 'utf8')).projects[claudeProjectKey(fs.realpathSync.native(cwd))].hasTrustDialogAccepted, true);
+  const agentSettings = JSON.parse(fs.readFileSync(path.join(configDir, 'settings.json'), 'utf8'));
+  assert.equal(agentSettings.skipDangerousModePermissionPrompt, true);
+  assert.equal(agentSettings.skipAutoPermissionPrompt, true);
+});

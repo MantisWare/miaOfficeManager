@@ -29,9 +29,9 @@ test('the packaged app carries the same name', () => {
 test('the packaged app ships LICENSE, keeping the original MIT notice beside the owner\'s', () => {
   assert.match(builder, /^extraResources:\n(?:\s+#.*\n)*\s+- from: LICENSE\n\s+to: LICENSE$/m);
   const license = read('LICENSE');
-  assert.match(license, /^Copyright \(c\) 2026 Vivek Kumar$/m);
+  assert.match(license, /^Copyright \(c\) 2026 Waldo Marais$/m);
   assert.match(license, /^Copyright \(c\) 2026 Chaitanya Giri$/m, 'MIT requires the original notice to stay');
-  assert.match(builder, /^copyright: Copyright © 2026 Vivek Kumar$/m);
+  assert.match(builder, /^copyright: Copyright © 2026 Waldo Marais$/m);
 });
 
 test('the data folder is pinned before the app is renamed, and before anything else runs', () => {
