@@ -66,7 +66,8 @@ export interface PulseDeps {
 }
 
 export type { AppliedChange, PulseView } from '../shared/pulseView';
-import type { AppliedChange, PulseView, SavedChange } from '../shared/pulseView';
+import type { AppliedChange, ModelSpendView, PulseView, SavedChange } from '../shared/pulseView';
+import { scaleModelSpend, spendByModel, stripModelVariant, type ModelCostSample } from '../shared/modelSpend';
 
 /** Window lengths by Claude Code's rate limit names. */
 function windowMs(name: string): number {
@@ -267,7 +268,7 @@ export class PulseService {
     const db = this.d.db();
     const range = periodRange(period, now);
     const empty = pulseSnapshot({ period, now, days: [], cards: [], decisions: [], asks: [], members: [] });
-    if (!office || !db) return { available: false, billing, collectingSince: null, liveSince: null, snapshot: empty, advice: [], early: [], adviceFrom: null, saved: { state: 'none' }, headroom: null, applied: [], trend: {}, keptSafe: keptSafe([]), learning: learning({ notes: [], procedures: {}, asks: [], turns: [], range }), plan: null, compare: null, compareReady: false, compareFrom: null };
+    if (!office || !db) return { available: false, billing, collectingSince: null, liveSince: null, snapshot: empty, advice: [], early: [], adviceFrom: null, saved: { state: 'none' }, headroom: null, applied: [], trend: {}, keptSafe: keptSafe([]), learning: learning({ notes: [], procedures: {}, asks: [], turns: [], range }), plan: null, compare: null, compareReady: false, compareFrom: null, modelSpend: [] };
     const first = this.d.processor.firstDay(office);
     // Recommendations and Compare count from live recording, never from a backfill.
     const live = this.d.processor.firstDay(office, true);
@@ -295,6 +296,11 @@ export class PulseService {
     const firstMs = live ? new Date(`${live}T00:00:00`).getTime() : now;
     const adviceReady = now - firstMs >= ADVICE_WINDOW_MS;
     const applied = this.appliedChanges(office);
+    // Plan dollars: scale model spend the same way as Team at work (pay-per-use → plan).
+    const modelFactor = (m: { periodCost: number; payPerUse: number }): number =>
+      rate !== null && m.payPerUse > 0 ? m.periodCost / m.payPerUse : 1;
+    const modelSpend = this.labeledModelSpend(office, range.fromMs, range.toMs, modelFactor(cur));
+    const modelSpendBefore = before ? this.labeledModelSpend(office, before.fromMs, before.toMs, modelFactor(prev!)) : undefined;
     return {
       available: true,
       billing,
@@ -317,8 +323,52 @@ export class PulseService {
       compare: prev ? { snapshot: prev.snapshot, keptSafe: prev.keptSafe } : null,
       compareReady,
       compareFrom: readyFrom,
-      caseStudyInvite: this.caseStudyInvite(office)
+      caseStudyInvite: this.caseStudyInvite(office),
+      modelSpend,
+      ...(modelSpendBefore ? { modelSpendBefore } : {})
     };
+  }
+
+  /** Cost samples in [fromMs, toMs] folded into spend per model, labeled from the ladder. */
+  private labeledModelSpend(office: string, fromMs: number, toMs: number, factor: number): ModelSpendView[] {
+    const ladder = this.d.ladder();
+    const labelOf = (id: string): string => (id ? (ladder.find((m) => m.id === id)?.label ?? id) : '');
+    try {
+      const rows = scaleModelSpend(this.rawModelSpend(office, fromMs, toMs), factor);
+      return rows.map((r) => ({ ...r, label: labelOf(r.model) }));
+    } catch {
+      return [];
+    }
+  }
+
+  /** Fold cost events into raw model buckets for a span. */
+  private rawModelSpend(office: string, fromMs: number, toMs: number) {
+    const db = this.d.db();
+    if (!db) return [];
+    const parse = (attrs: string | null): { s?: unknown; model?: unknown } => {
+      try { return attrs ? JSON.parse(attrs) as { s?: unknown; model?: unknown } : {}; } catch { return {}; }
+    };
+    const sample = (r: { agent_id: string | null; ts: number; value: number | null; attrs: string | null }): ModelCostSample => {
+      const a = parse(r.attrs);
+      return {
+        at: r.ts,
+        key: `${r.agent_id ?? ''}\t${String(a.s ?? '')}`,
+        usd: Number(r.value),
+        model: typeof a.model === 'string' ? stripModelVariant(a.model) : null
+      };
+    };
+    // Last running total per session before the window, so the first in-window delta is real.
+    const seed: Record<string, number> = {};
+    for (const r of db.prepare(
+      "SELECT agent_id, MAX(ts) AS ts, value, attrs FROM telemetry_events WHERE office = ? AND kind = 'cost' AND ts < ? GROUP BY agent_id, json_extract(attrs, '$.s')"
+    ).all(office, fromMs) as Array<{ agent_id: string | null; ts: number; value: number | null; attrs: string | null }>) {
+      const p = sample(r);
+      seed[p.key] = p.usd;
+    }
+    const samples = (db.prepare(
+      "SELECT agent_id, ts, value, attrs FROM telemetry_events WHERE office = ? AND kind = 'cost' AND ts >= ? AND ts <= ? ORDER BY ts"
+    ).all(office, fromMs, toMs) as Array<{ agent_id: string | null; ts: number; value: number | null; attrs: string | null }>).map(sample);
+    return spendByModel(samples, seed, fromMs, toMs);
   }
 
   /** What was held in a span, newest first (owner, 2026-10-16). */

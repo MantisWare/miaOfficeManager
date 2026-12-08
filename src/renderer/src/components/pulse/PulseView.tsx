@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { PulseView as PulseData, SavedChange } from '@shared/pulseView';
+import type { ModelSpendView, PulseView as PulseData, SavedChange } from '@shared/pulseView';
 import type { Advice, AdviceKind, EarlyWatch } from '@shared/teamAdvice';
 import type { LearnedNote } from '@shared/teamLearning';
 import type { OrganizedList, OrganizedRow } from '@shared/organizedRecord';
@@ -24,7 +24,9 @@ import { pulseTiles, type PulseTile } from '@shared/pulseTiles';
 import { heldCause, notesPreview, HELD_TO_MEMORY, type HeldRow } from '@shared/heldRecord';
 import { changesInContext, showAsMarks, withHidden, wordChanges, type ChangePart, type CheckedList, type CheckedRow } from '@shared/checkedRecord';
 import { OFFICE_OPEN_SUBJECT } from '@shared/officeOpen';
-import { useStore } from '@/store/store';
+import { providerPreset, type AgentProvider } from '@shared/agentProvider';
+import { useStore, type Agent } from '@/store/store';
+import { modelsForProvider } from '@/store/config';
 import { useAppTheme } from '@/design/theme';
 import { family } from '@/scene/studio/theme';
 import { departmentOf, roleOf } from '@/scene/studio/layout';
@@ -42,6 +44,22 @@ import { getNeedsYouFeed, shownQuestions } from '@/shell/useNeedsYou';
 import { FOUNDATION_QUESTIONS, foundationAsk, foundationProofLine, isFoundationsDoc, type FoundationId, type FoundationsJobRow, type FoundationsMember } from '@shared/foundations';
 import { ADVICE_WINDOW_MS, EARLY_SCALE, REOPEN_MIN } from '@shared/teamAdvice';
 import { fieldLabel, groupName } from '../fieldText';
+
+/** Roster assignment: `Provider · Model`, for Team at work and the member dialog. */
+function assignedModelLine(agent: Agent | undefined): string | null {
+  if (!agent) return null;
+  const provider = (agent.provider ?? 'claude') as AgentProvider;
+  const engine = providerPreset(provider).label;
+  const model = agent.model;
+  if (!model) return engine;
+  const known = modelsForProvider(provider).find((row) => (row.id ?? '') === model)?.label;
+  return `${engine} · ${known ?? model}`;
+}
+
+/** Catalog label, or “Unknown model” when the sample had no id. */
+function spendModelName(row: ModelSpendView, unknown: string): string {
+  return row.model ? (row.label || row.model) : unknown;
+}
 
 const LS_PERIOD = 'cth.pulsePeriod';
 const LS_COMPARE = 'cth.pulseCompare';
@@ -633,18 +651,26 @@ export function PulseView() {
       const quiet = chip?.kind === 'quiet';
       const color = m.agentId === godId ? 'var(--cth-indigo)' : colorOf(m.agentId, 0);
       const role = m.agentId === godId ? t('pulse.officeManager') : byId.get(m.agentId) ? roleOf(byId.get(m.agentId)!) : '';
+      const modelLine = assignedModelLine(byId.get(m.agentId));
       const fm = view.foundations?.members[m.agentId];
+      const rowAria = t(modelLine ? 'pulse.work.rowAriaModel' : 'pulse.work.rowAria', {
+        name: nameOf(m.agentId),
+        time: duration(m.busyMs, t),
+        value: memberMoney(m.usd),
+        model: modelLine ?? ''
+      });
       return (
         <div key={m.agentId} role="listitem"><button type="button" onClick={() => setDetail(m.agentId)}
           aria-label={fm && fm.answered < fm.total
-            ? t('pulse.work.rowAriaFoundations', { row: t('pulse.work.rowAria', { name: nameOf(m.agentId), time: duration(m.busyMs, t), value: memberMoney(m.usd) }), foundations: t('pulse.foundations.count', { answered: fm.answered, total: fm.total }) })
-            : t('pulse.work.rowAria', { name: nameOf(m.agentId), time: duration(m.busyMs, t), value: memberMoney(m.usd) })}
+            ? t('pulse.work.rowAriaFoundations', { row: rowAria, foundations: t('pulse.foundations.count', { answered: fm.answered, total: fm.total }) })
+            : rowAria}
           style={{ ...workGrid, width: '100%', minHeight: 44, border: 'none', borderTop: '1px solid var(--cth-line)', background: 'none', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--cth-font-ui)', color: 'var(--cth-ink)', padding: 0 }}>
           <span style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0, opacity: quiet ? 0.7 : 1 }}>
             <span style={{ borderRadius: '50%', boxShadow: `0 0 0 1.5px ${color}`, display: 'inline-flex', flex: 'none' }}><AgentAvatar id={m.agentId} name={nameOf(m.agentId)} size={24} /></span>
             <span style={{ minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(m.agentId)}</span>
               <span style={{ /* style-guard: micro */ display: 'block', fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{role}</span>
+              {modelLine && <span style={{ display: 'block', fontSize: 11, color: 'var(--cth-ink-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{modelLine}</span>}
               {/* The foundations count under the role (D6); gone once all are answered (D9). */}
               {fm && fm.answered < fm.total && (
                 <span style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2, fontSize: 11, color: 'var(--cth-ink-3)', whiteSpace: 'nowrap' }}>
@@ -848,6 +874,54 @@ export function PulseView() {
                 <span style={{ marginInlineStart: 'auto' }}>{t('pulse.work.open')}</span>
               </div>
             )}
+          </div>
+        </Section>
+
+        <Section title={t('pulse.models.title')} tip={t('pulse.models.tip')}>
+          <div style={{ ...card, padding: '12px 16px 10px' }}>
+            {(() => {
+              const spend = view.modelSpend ?? [];
+              const beforeSpend = view.modelSpendBefore ?? null;
+              if (spend.length === 0 && !(beforeSpend && beforeSpend.length > 0)) {
+                return <div style={{ fontSize: 13, color: 'var(--cth-ink-2)', lineHeight: '19px' }}>{t(`pulse.models.none.${s.period}`)}</div>;
+              }
+              const unknown = t('pulse.models.unknown');
+              const maxUsd = Math.max(1, ...spend.map((r) => r.usd), ...(beforeSpend ?? []).map((r) => r.usd));
+              const beforeOf = (id: string): number | null => {
+                if (!beforeSpend) return null;
+                return beforeSpend.find((r) => r.model === id)?.usd ?? 0;
+              };
+              return (
+                <div role="list" aria-label={t('pulse.models.title')}>
+                  <div aria-hidden style={{ ...workGrid, height: 26, gridTemplateColumns: layout === 'narrow' ? 'minmax(0, 1fr) minmax(0, 1fr) 70px' : 'minmax(140px, 220px) minmax(0, 1fr) 86px' }}>
+                    <span style={label}>{t('pulse.models.model')}</span>
+                    <span style={label}>{t('pulse.models.share')}</span>
+                    <span style={{ ...label, justifyContent: 'flex-end' }}>{t(costWord)}</span>
+                  </div>
+                  {spend.map((r) => {
+                    const name = spendModelName(r, unknown);
+                    const prevUsd = beforeOf(r.model);
+                    return (
+                      <div key={r.model || '__unknown'} role="listitem"
+                        aria-label={t('pulse.models.rowAria', { model: name, value: memberMoney(r.usd), pct: Math.round(r.share * 100) })}
+                        style={{ display: 'grid', alignItems: 'center', gap: 14, gridTemplateColumns: layout === 'narrow' ? 'minmax(0, 1fr) minmax(0, 1fr) 70px' : 'minmax(140px, 220px) minmax(0, 1fr) 86px', minHeight: 40, borderTop: '1px solid var(--cth-line)' }}>
+                        <span style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+                        <span style={{ position: 'relative', height: 14, borderRadius: 'var(--cth-r-pill)', background: 'var(--cth-neutral-soft)' }}>
+                          {prevUsd !== null && <i style={{ position: 'absolute', insetInlineStart: 0, top: 0, bottom: 0, width: `${(prevUsd / maxUsd) * 100}%`, background: 'var(--cth-line-2)', borderRadius: 'var(--cth-r-pill)' }} />}
+                          <i style={{ position: 'absolute', insetInlineStart: 0, top: 0, bottom: 0, width: `${(r.usd / maxUsd) * 100}%`, background: 'var(--cth-ink-2)', borderRadius: 'var(--cth-r-pill)', opacity: prevUsd !== null ? 0.85 : 1 }} />
+                        </span>
+                        <span style={{ ...mono, fontSize: 13, fontWeight: 600, textAlign: 'end' }}>{memberMoney(r.usd)}</span>
+                      </div>
+                    );
+                  })}
+                  {beforeSpend && (
+                    <div style={{ fontSize: 11, color: 'var(--cth-ink-3)', paddingTop: 8, borderTop: '1px solid var(--cth-line)' }}>
+                      {t('pulse.models.compareLegend', { before: pairLabels[0], now: pairLabels[1] })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </Section>
       </>
@@ -1474,6 +1548,8 @@ function WorkChipView({ chip }: { chip: WorkChip }) {
 
 function MemberDetail({ id, data, name, onClose, money }: { id: string; data: PulseData; name: string; onClose: () => void; money: (v: number) => string }) {
   const { t } = useTranslation();
+  const agent = useStore((s) => s.agents.find((a) => a.id === id));
+  const modelLine = assignedModelLine(agent);
   const ref = useRef<HTMLDivElement | null>(null);
   useDialog(ref, onClose);
   const backdrop = useBackdropClose(onClose);
@@ -1492,7 +1568,10 @@ function MemberDetail({ id, data, name, onClose, money }: { id: string; data: Pu
       <div ref={ref} role="dialog" aria-modal aria-label={name} style={{ width: 560, maxWidth: 'calc(100% - 32px)', ...card, borderRadius: 'var(--cth-r-2xl)', boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-lg)', padding: '18px 20px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <AgentAvatar id={id} name={name} size={30} />
-          <div style={{ fontSize: 15, fontWeight: 600 }}>{name}</div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>{name}</div>
+            {modelLine && <div style={{ fontSize: 12, color: 'var(--cth-ink-3)', marginTop: 2 }}>{modelLine}</div>}
+          </div>
           <button type="button" aria-label={t('common.close')} onClick={onClose} style={{ marginInlineStart: 'auto', border: 'none', background: 'none', cursor: 'pointer', color: 'var(--cth-ink-3)' }}><Icon name="x" /></button>
         </div>
         {m && (

@@ -150,6 +150,7 @@ import { PASTE_KEEP_MS, savePaste, sweepOldPastes } from './pastes';
 import { CASE_STUDY_DIR, CHECK_FOLDERS, JOB_CHECK_DIR, RUN_COMPARE_DIR, STANDING_CHECK_DIR, TRUST_CHECK_DIR, businessDataFolder, eraseOfficeData } from './factoryReset';
 import { autoMemoryFolders, codexLocalHistory, eraseMemoryTargets, exposedCodexHistory, foldersFromRoster, gitTopOf, idsFromCostRows, idsFromRecord, memberIdsIn, memoryResetTargets, transcriptsFromRecord } from './memoryReset';
 import { OPENROUTER_SECRET, codexMcpFrom, openRouterProcessEnv } from '../shared/codexOffice';
+import { agentEngineDots, claudeConfigured, claudeReadyDot, codexLoginReady, type EngineReadiness } from '../shared/providerReadiness';
 import { groupMembers, hardKillTree, isAlive, KILL_GRACE_MS, snapshotRemains } from './procKill';
 import { ControlRegistry } from './control';
 import { WorkerWakeWatchdog, WORKER_WAKE_IDLE_MS, type WorkerWakeFacts } from './workerWake';
@@ -6239,6 +6240,63 @@ const claudeAuth = makeClaudeAuthReader((path, done) => {
   const cmd = claudeAuthStatusCommand(process.platform, path, process.env.ComSpec);
   execFile(cmd.file, cmd.args, { timeout: 15_000, env, windowsVerbatimArguments: cmd.verbatim }, (err, stdout) => done(err, String(stdout ?? '')));
 });
+/** Which engines the owner can switch to: Claude signed in or keyed
+ *  (unknown auth does not unlock a switch), Codex CLI plus login,
+ *  OpenRouter key on Codex. */
+async function readEngineReadiness(): Promise<EngineReadiness> {
+  const cfg = readConfig();
+  const claudePath = claudePathFast();
+  const hasKey = integrations.hasSecret(providerKeyRef('anthropic'));
+  let signedIn: boolean | null = null;
+  if (claudePath && cfg.claudeAuth !== 'apiKey') {
+    const auth = await claudeAuth.read(claudePath);
+    signedIn = auth ? auth.signedIn : null;
+  }
+  const codexCli = ptyManager.isCommandAvailable('codex');
+  return agentEngineDots({
+    claude: claudeConfigured({
+      installed: !!claudePath,
+      method: cfg.claudeAuth === 'apiKey' ? 'apiKey' : 'account',
+      signedIn,
+      hasKey
+    }),
+    codexCli,
+    codexLogin: codexLoginReady(existsSync(join(homedir(), '.codex', 'auth.json'))),
+    openRouterKey: integrations.hasSecret(OPENROUTER_SECRET),
+    geminiCli: ptyManager.isCommandAvailable('gemini')
+  });
+}
+
+/** Green/red avatar dots: same CLIs, but an unreadable Claude auth status
+ *  counts as OK so we do not cry wolf. */
+async function readAgentEngineDots(): Promise<EngineReadiness> {
+  const cfg = readConfig();
+  const claudePath = claudePathFast();
+  const hasKey = integrations.hasSecret(providerKeyRef('anthropic'));
+  let signedIn: boolean | null = null;
+  if (claudePath && cfg.claudeAuth !== 'apiKey') {
+    const auth = await claudeAuth.read(claudePath);
+    signedIn = auth ? auth.signedIn : null;
+  }
+  const claude = claudeReadyDot({
+    installed: !!claudePath,
+    method: cfg.claudeAuth === 'apiKey' ? 'apiKey' : 'account',
+    signedIn,
+    hasKey
+  });
+  const codexCli = ptyManager.isCommandAvailable('codex');
+  return agentEngineDots({
+    claude,
+    codexCli,
+    codexLogin: codexLoginReady(existsSync(join(homedir(), '.codex', 'auth.json'))),
+    openRouterKey: integrations.hasSecret(OPENROUTER_SECRET),
+    geminiCli: ptyManager.isCommandAvailable('gemini')
+  });
+}
+
+ipcMain.handle('engines:readiness', (): Promise<EngineReadiness> => readEngineReadiness());
+ipcMain.handle('engines:dots', (): Promise<EngineReadiness> => readAgentEngineDots());
+
 ipcMain.handle('engineSetup:status', async (_e, provider?: unknown): Promise<EngineSetupStatus> => {
   const cfg = readConfig();
   const p = typeof provider === 'string' && provider ? provider : (cfg.godProvider ?? 'claude');

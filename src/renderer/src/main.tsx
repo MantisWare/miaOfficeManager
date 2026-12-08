@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { ErrorBoundary, reportRendererFailure } from './components/ErrorBoundary';
+import { EngineDotsProvider } from '@/hooks/useEngineDots';
 import brandMarkLight from '@brandkit/logo/mark/mark-light.svg?url';
 import brandMarkDark from '@brandkit/logo/mark/mark-dark.svg?url';
 import brandFavicon from '@brandkit/web/favicon.svg?url';
@@ -43,7 +44,9 @@ if (!root) throw new Error('No root element');
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
+      <EngineDotsProvider>
+        <App />
+      </EngineDotsProvider>
     </ErrorBoundary>
   </StrictMode>
 );

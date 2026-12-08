@@ -631,6 +631,8 @@
     "model": "Model",
     "modelCurrent": "{{model}} (current)",
     "engineNote": "A new engine or model takes effect the next time this team member starts.",
+    "needConfig": "Configure {{names}} in Settings, Agents, before those engines can be chosen.",
+    "needConfigLink": "Open Settings",
     "researchEngine": "{{name}} runs only on Claude, where the privacy protection works.",
     "researchName": "Name them anything. Whatever you call them, they stay your Research team member, the one who uses the internet.",
     "danger": "Danger zone",
@@ -2545,9 +2547,24 @@
       "valueSpent": "Value is what was spent",
       "open": "Click a member for their week",
       "rowAria": "{{name}}: {{time}} of work, {{value}}",
+      "rowAriaModel": "{{name}}: {{time}} of work, {{value}}; {{model}}",
       "cost": "Cost",
       "planLegend": "Cost: each member's part of your plan",
       "rowAriaFoundations": "{{row}}, {{foundations}}"
+    },
+    "models": {
+      "title": "Spend by model",
+      "tip": "What usage samples cost in this period, grouped by the model that produced them. Each Team at work row still shows the model that member is assigned now.",
+      "model": "Model",
+      "share": "Share of spend",
+      "unknown": "Unknown model",
+      "none": {
+        "today": "No model spend yet today.",
+        "this-week": "No model spend yet this week.",
+        "this-month": "No model spend yet this month."
+      },
+      "rowAria": "{{model}}: {{value}}, {{pct}}% of spend",
+      "compareLegend": "Lighter bar: {{before}}. Darker bar: {{now}}."
     },
     "plan": {
       "yourPlan": "Claude plan",

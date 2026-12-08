@@ -951,7 +951,7 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
 
 
                       {/* Autonomy and budgets (was its own tab until 2026-10-01). */}
-                      <div style={group}>
+                      <div style={{ ...group, scrollMarginTop: 8 }} data-settings-group="autonomy">
                         <h3 style={groupName}>
                           {t('settings.autonomy.autonomy')}
                         </h3>

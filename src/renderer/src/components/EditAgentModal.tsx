@@ -7,6 +7,7 @@ import { InfoTip } from './InfoTip';
 import { Disclosure } from './triggers/ui';
 import { Dialog } from '@/shell/Dialog';
 import { useResolvedGodName } from '@/hooks/useResolvedGodName';
+import { useEngineDot } from '@/hooks/useEngineDots';
 import { useStore, type Agent } from '@/store/store';
 import {
   type AgentProvider,
@@ -21,6 +22,8 @@ import {
 } from '@/store/config';
 import { ModelChoice } from './ModelChoice';
 import { BUILD_ENGINES } from '@shared/agentProvider';
+import { missingProviders, selectableProviders, type EngineReadiness } from '@shared/providerReadiness';
+import { EngineNeedConfig } from './EngineNeedConfig';
 import { splitAgentRole, joinAgentRole } from '@shared/agentRole';
 import { roleLabel, plainFallback } from '@shared/workStyleText';
 import { addedOverlaps, applyJob, handoffsTo, handoffsWithout, jobBase, jobFingerprint, liveHandoffs, plainFor, undoJob } from '@shared/jobChange';
@@ -73,6 +76,7 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [config, setConfig] = useState<HarnessConfig | null>(null);
+  const [readiness, setReadiness] = useState<EngineReadiness | null>(null);
   // Opened over a panel in the right column it can go wide.
   const [inColumn] = useState(() => !!panelBehind());
   const panelWide = useStore((s) => s.panelWide);
@@ -83,6 +87,7 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
 
   // The member as saved now: Apply and Undo write it while the dialog is open.
   const live = useStore((s) => s.agents.find((a) => a.id === agent.id)) ?? agent;
+  const engineOk = useEngineDot(live.provider);
   const lead = !!(agent.isGod || agent.isAssistant);
   const [name, setName] = useState(agent.name);
   const [icon, setIcon] = useState(agent.icon ?? '');
@@ -139,6 +144,12 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
 
   useEffect(() => {
     void window.cth.getConfig().then(setConfig).catch(() => setConfig(null));
+    const loadReady = (): void => {
+      void window.cth.enginesReadiness?.().then(setReadiness).catch(() => setReadiness(null));
+    };
+    loadReady();
+    window.addEventListener('focus', loadReady);
+    return () => window.removeEventListener('focus', loadReady);
   }, []);
 
   // Keep form in sync when the selected agent changes while the modal is open.
@@ -558,8 +569,7 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
             className="cth-input"
             style={inputStyle}
           >
-            {AGENT_PROVIDER_PRESETS
-              .filter((p) => (BUILD_ENGINES.includes(p.id) && (!isResearch || isClaudeProvider(p.id))) || p.id === provider)
+            {selectableProviders(readiness, { current: provider, researchClaudeOnly: isResearch })
               .map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
           )}
@@ -581,6 +591,9 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
         <span style={helperStyle}>
           {t('editAgent.engineNote')}
         </span>
+        {missingProviders(readiness).length > 0 && (
+          <EngineNeedConfig readiness={readiness} style={helperStyle} />
+        )}
       </Fields>
       )}
     </>
@@ -612,7 +625,7 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
       // Wide, the title says who (WD3): their avatar, "Edit {name}", the role.
       title={wide ? (
         <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <PersonAvatar who={agent} size={28} />
+          <PersonAvatar who={agent} size={28} engineOk={engineOk} />
           <span style={{ fontSize: 15, letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('editAgent.titleWide', { name: agent.name })}</span>
           <span style={{ fontSize: 12, fontWeight: 400, letterSpacing: 0, color: 'var(--cth-ink-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{roleOf(agent)}</span>
         </span>

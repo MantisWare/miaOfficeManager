@@ -2806,6 +2806,7 @@ Needs you rework on `design/studio-v2`, through 2026-10-01). Each row is **Fix**
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | Reference screens (§20) re-shot under MiaOfficeManager: every README feature image and the rest of `reference/studio/` leave "Don't Be Michael". `settings-autonomy` scrolls Autonomy into frame. |
 | 2026-12-08 | The running app follows the style guide: paper and graphite surfaces, blue glass for work, red only for owner attention. Window ground, stage light, Mia's sign, flight tokens, the terminal, and the update card leave the old cream and purple. |
 | 2026-12-07 | The mark is an M roofline around two pods and Mia's blue glass office (§1.4, §1.6). The pixel M with a slash through it is retired. Files are `logo/mark/mark-*`. |
 | 2026-10-03 | Floor character: each person is drawn as their character's prop, and each department has a line icon (§3.4, §7.10, §7.14, §7.17); desks carry their person's prop, and the floor has plants and a water cooler (§8.3); the ring holds up to 9 pods, operations and team included (§8.9); banter goes to a partner who would say it (§8.8). The right column shows on the Office view only (§7.6). No pack caption beside Hire (§7.19). Tasks view: a Waiting column that only Mia sets (§7.20, §7.21). Who talks to whom: a time range instead of the last 200 messages, people as their props, no Topics (§7.22). |
@@ -2904,13 +2905,14 @@ Needs you rework on `design/studio-v2`, through 2026-10-01). Each row is **Fix**
 
 In `reference/studio/` (PNG, 1440 × 900); the README uses them too. First approved as mockups 2026-09-30; re-shot
 2026-10-01 from the app's own components on the fictional Harbor & Pine office, so they show
-the build as it is. `npm run shoot` re-shoots them all (or `npm run shoot -- home-dark` for
+the build as it is. `pnpm run shoot` re-shoots them all (or `pnpm run shoot -- home-dark` for
 one) from `tools/studio-lab/reference.tsx`, with the clock fixed at 10:42 and a seeded
-random, so a re-shoot changes only what the app changed. `home-light`, `home-dark`,
-`tasks-detail` and `who-talks-to-whom` were re-shot 2026-10-03, and `home-light` and
-`home-dark` again 2026-10-15 (department plates, glass monitors). Then
-`python3 branding/source/build.py social guide` rebuilds the social card and the brand
-guide PDF, which use them. Re-shoot after any visible change to these screens.
+random, so a re-shoot changes only what the app changed. `home-light`, `home-dark` and
+`whatsapp` were re-shot 2026-12-08 for the MiaOfficeManager lockup; the remaining screens
+(including every README feature shot) followed the same day so none still show the old
+"Don't Be Michael" chrome. Then `python3 branding/source/build.py social guide` rebuilds
+the social card and the brand guide PDF, which use them. Re-shoot after any visible
+change to these screens.
 
 | File | Shows |
 |---|---|

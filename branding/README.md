@@ -10,7 +10,7 @@ Start with the [root style guide](../STYLE-GUIDE.md) or open the illustrated [PD
 | [Web icons](web/) | Favicon SVG, ICO and PNG plus Apple touch icon |
 | [Color](colors/) | Light and dark CSS and JSON tokens, Adobe swatches and a palette sheet |
 | [Typography](fonts/) | Sora, IBM Plex Mono and JetBrains Mono with their SIL Open Font licenses |
-| [Reference](reference/studio/) | App screenshots. The light and dark home views show the current identity. |
+| [Reference](reference/studio/) | App screenshots. Re-shot from the current build (`pnpm run shoot`). |
 | [Social](social/) | Preview images for the home and WhatsApp pages |
 
 The project name and mark identify MiaOfficeManager. Use the provided artwork when referring to the project. The source code is [MIT licensed](../LICENSE).

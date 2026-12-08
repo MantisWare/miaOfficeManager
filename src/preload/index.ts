@@ -29,6 +29,7 @@ import type { GitHubCapability, HeldWrite } from '../shared/github';
 import type { OwnerDock } from '../shared/ownerRequests';
 import type { AgentProvider } from '../shared/agentProvider';
 import type { EngineSetupStatus } from '../shared/engineSetup';
+import type { EngineReadiness } from '../shared/providerReadiness';
 import type { HireManifest } from '../shared/hire';
 export type { HireManifest } from '../shared/hire';
 import type { IntegrationRecord, IntegrationTemplate } from '../shared/integrations';
@@ -984,6 +985,10 @@ const api = {
   /** Where Claude stands: installed, signed in. `provider` is setup's pick
    *  before it is saved; otherwise Mia's saved engine. */
   engineSetupStatus: (provider?: AgentProvider): Promise<EngineSetupStatus> => ipcRenderer.invoke('engineSetup:status', provider),
+  /** Which engines are configured enough to offer in provider pickers. */
+  enginesReadiness: (): Promise<EngineReadiness> => ipcRenderer.invoke('engines:readiness'),
+  /** Which engines are in working order for avatar / floor status dots. */
+  enginesDots: (): Promise<EngineReadiness> => ipcRenderer.invoke('engines:dots'),
   /** Run Claude's standalone installer in the `engine-setup-install` terminal. */
   engineSetupInstall: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('engineSetup:install'),
   /** Run `claude auth login` (opens the browser) in the `engine-setup-signin` terminal. */

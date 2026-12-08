@@ -37,7 +37,9 @@ import {
   AGENT_PROVIDER_PRESETS,
   type AgentProvider
 } from '@/store/config';
-import { BUILD_ENGINES, canReceiveInbox } from '@shared/agentProvider';
+import { canReceiveInbox } from '@shared/agentProvider';
+import { selectableProviders, type EngineReadiness } from '@shared/providerReadiness';
+import { EngineNeedConfig } from './EngineNeedConfig';
 import { ModelChoice } from './ModelChoice';
 import { isComposingKey } from '@shared/imeGuard';
 import { fmtTokens } from '@shared/tokenFormat';
@@ -287,6 +289,7 @@ function FloorTab({ seed, embedded = false }: { seed: { text: string; seq: numbe
   // new agent spawn on this, so the picker marks it — otherwise the only entry
   // reading "default" was the CLI's, which is a different thing entirely.
   const [defaultModel, setDefaultModel] = useState<string | undefined>(undefined);
+  const [readiness, setReadiness] = useState<EngineReadiness | null>(null);
   const [dispatchTo, setDispatchTo] = useState<string>(''); // '' = Mia decides
   const [dispatchText, setDispatchText] = useState('');
   const [dispatchMsg, setDispatchMsg] = useState<string | null>(null);
@@ -305,6 +308,12 @@ function FloorTab({ seed, embedded = false }: { seed: { text: string; seq: numbe
       setEngineModel(c.godModel);
       setDefaultModel(c.defaultModel);
     }).catch(() => { /* noop */ });
+    const loadReady = (): void => {
+      void window.cth.enginesReadiness?.().then(setReadiness).catch(() => setReadiness(null));
+    };
+    loadReady();
+    window.addEventListener('focus', loadReady);
+    return () => window.removeEventListener('focus', loadReady);
   }, []);
 
   // Seed the dispatch box from a task-card "assign" (keyed on seq so repeat
@@ -747,7 +756,7 @@ function FloorTab({ seed, embedded = false }: { seed: { text: string; seq: numbe
                 {/* This build's engines only (BUILD_ENGINES), plus the one the
                     agent runs on now so its current model stays listed. */}
                 {modelProvidersForAgent(a.isGod)
-                  .filter((preset) => BUILD_ENGINES.includes(preset.id) || preset.id === agentProvider)
+                  .filter((preset) => selectableProviders(readiness, { current: agentProvider }).some((p) => p.id === preset.id))
                   .map((preset) => (
                   <optgroup key={preset.id} label={preset.label}>
                     {modelsForProvider(preset.id).map((model) => {
@@ -767,6 +776,7 @@ function FloorTab({ seed, embedded = false }: { seed: { text: string; seq: numbe
                   </optgroup>
                 ))}
               </Select>
+              <EngineNeedConfig readiness={readiness} style={{ fontSize: 11, color: 'var(--cth-ink-500)' }} />
               <span style={{ fontSize: 11, color: 'var(--cth-ink-500)' }}>
                 {restarting === a.id
                   ? t('common.restarting')
@@ -810,9 +820,8 @@ function FloorTab({ seed, embedded = false }: { seed: { text: string; seq: numbe
                   }}
                 >
                   {/* This build's engines only, plus Mia's current one. */}
-                  {AGENT_PROVIDER_PRESETS
-                    .filter((p) => canReceiveInbox(p.id)
-                      && (BUILD_ENGINES.includes(p.id) || p.id === agentProvider || p.id === engineProvider))
+                  {selectableProviders(readiness, { current: agentProvider })
+                    .filter((p) => canReceiveInbox(p.id) || p.id === engineProvider)
                     .map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}{p.id === 'claude' ? ' ★' : ''}
@@ -873,6 +882,7 @@ function FloorTab({ seed, embedded = false }: { seed: { text: string; seq: numbe
                 </PixelButton>
               </div>
             )}
+            {a.isGod && <EngineNeedConfig readiness={readiness} style={{ fontSize: 11, color: 'var(--cth-ink-500)' }} />}
           </div>
           );
         })}

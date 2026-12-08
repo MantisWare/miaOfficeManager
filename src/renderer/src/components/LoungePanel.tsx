@@ -4,6 +4,7 @@ import type { LoungeBriefing } from '@shared/loungeBriefings';
 import { useStore, type Agent } from '@/store/store';
 import { AgentName } from '@/components/AgentIcon';
 import { PersonAvatar } from '@/scene/office/props';
+import { useEngineDot } from '@/hooks/useEngineDots';
 import { departmentOf } from '@/scene/studio/layout';
 import { closeTarget, columnLocked, focusNeedsYouPill } from '@/shell/rightColumn';
 import { getNeedsYouFeed } from '@/shell/useNeedsYou';
@@ -112,7 +113,7 @@ export function LoungePanel() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {hereNow.map((a) => (
               <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <PersonAvatar who={a} size={28} />
+                <LoungePersonAvatar agent={a} />
                 <div style={{ minWidth: 0 }}>
                   <AgentName name={a.name} icon={a.icon} size={13} style={{ fontSize: 13, fontWeight: 600 }} />
                   <div style={{ fontSize: 11, color: 'var(--cth-ink-3)' }}>{departmentOf(a)}</div>
@@ -188,3 +189,8 @@ export function LoungePanel() {
     </div>
   );
 }
+
+const LoungePersonAvatar = ({ agent }: { agent: Agent }) => {
+  const engineOk = useEngineDot(agent.provider);
+  return <PersonAvatar who={agent} size={28} engineOk={engineOk} />;
+};

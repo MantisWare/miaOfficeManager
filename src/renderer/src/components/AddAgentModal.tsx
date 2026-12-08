@@ -17,13 +17,14 @@ import { mcpCatalogEntry } from '@shared/mcpCatalog';
 import {
   type AgentProvider,
   type HarnessConfig,
-  AGENT_PROVIDER_PRESETS,
   buildSpawnCommand,
   tokenizeCommand,
   officeEngine,
   engineDefaultModel
 } from '@/store/config';
 import { BUILD_ENGINES } from '@shared/agentProvider';
+import { selectableProviders, type EngineReadiness } from '@shared/providerReadiness';
+import { EngineNeedConfig } from './EngineNeedConfig';
 import { splitAgentRole } from '@shared/agentRole';
 import { FIRST_TASK_EDITED_MAX } from '@shared/firstTask';
 import { teamAccent } from '@shared/teamPlan';
@@ -167,6 +168,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   // ── Engine: the Settings engine; Best or Fast model on Review (D3) ──
   const initialProvider = officeEngine(config);
   const [provider, setProvider] = useState<AgentProvider>(pendingHire?.provider && BUILD_ENGINES.includes(pendingHire.provider) ? pendingHire.provider : initialProvider);
+  const [readiness, setReadiness] = useState<EngineReadiness | null>(null);
   // The model starts on the default for agents set in Settings, and the owner
   // can pick any other from the same list (owner, 2026-09-27: Best or Fast told
   // them nothing).
@@ -214,6 +216,14 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
 
   // ── Job ──
   const [cards, setCards] = useState<HireJob[]>([]);
+  useEffect(() => {
+    const loadReady = (): void => {
+      void window.cth.enginesReadiness?.().then(setReadiness).catch(() => setReadiness(null));
+    };
+    loadReady();
+    window.addEventListener('focus', loadReady);
+    return () => window.removeEventListener('focus', loadReady);
+  }, []);
   useEffect(() => {
     let alive = true;
     window.cth.packsList()
@@ -1148,10 +1158,10 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                       }}
                       style={{ fontSize: 14, lineHeight: '20px' }}
                     >
-                      {AGENT_PROVIDER_PRESETS
-                        .filter((p) => BUILD_ENGINES.includes(p.id) || p.id === provider)
+                      {selectableProviders(readiness, { current: provider })
                         .map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                     </Select>
+                    <EngineNeedConfig readiness={readiness} style={{ fontSize: 12, color: 'var(--cth-ink-3)' }} />
                   </Row>
                   <Row label={tr('addAgent.model')} info={tr('addAgent.wizard.modelPurpose', { name: name.trim() })}>
                     <ModelChoice
@@ -1171,8 +1181,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
               {SHOW_ENGINE_PICKER && <>
                 <Row label={tr('addAgent.provider')}>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {AGENT_PROVIDER_PRESETS
-                      .filter((p) => BUILD_ENGINES.includes(p.id) || p.id === provider)
+                    {selectableProviders(readiness, { current: provider })
                       .map((p) => (
                         <button key={p.id} type="button" onClick={() => { setProvider(p.id); setCustomModel(undefined); setCommandEdit(undefined); }} style={{ ...chip(provider === p.id), display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                           <ProviderLogo provider={p.id} size={14} />
