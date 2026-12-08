@@ -2,154 +2,162 @@
   "version": "2 (Studio)",
   "neutrals": {
     "bg": {
-      "light": "#F7F7FB",
-      "dark": "#14131C"
+      "light": "#FAFAF8",
+      "dark": "#0B0C0E"
     },
     "floor": {
-      "light": "#E9E7F7",
-      "dark": "#26223B"
+      "light": "#F0F0ED",
+      "dark": "#111215"
     },
     "card": {
       "light": "#FFFFFF",
-      "dark": "#1F1E2B"
+      "dark": "#141518"
     },
     "card-2": {
-      "light": "#FAFAFD",
-      "dark": "#24233A"
+      "light": "#F7F7F5",
+      "dark": "#18191E"
     },
     "rail": {
-      "light": "#F8F7FC",
-      "dark": "#181722"
+      "light": "#F4F4F1",
+      "dark": "#111215"
     },
     "chrome": {
-      "light": "#F1F0F8",
-      "dark": "#1B1A26"
+      "light": "#ECECE9",
+      "dark": "#101114"
     },
     "ink": {
-      "light": "#1E1B2E",
-      "dark": "#ECEAF4"
+      "light": "#1A1A1A",
+      "dark": "#ECECEE"
     },
     "ink-2": {
-      "light": "#4A4660",
-      "dark": "#CFCCDD"
+      "light": "#3F3F42",
+      "dark": "#C8C8CC"
     },
     "ink-3": {
-      "light": "#6C6884",
-      "dark": "#A5A2B8"
+      "light": "#62656B",
+      "dark": "#9A9DA5"
     },
     "ink-4": {
-      "light": "#B4B1C6",
-      "dark": "#8C89A0"
+      "light": "#A8A8A4",
+      "dark": "#6E6E74"
     },
     "line": {
-      "light": "#E8E6F2",
-      "dark": "rgba(255,255,255,.09)"
+      "light": "#E8E8E4",
+      "dark": "rgba(255, 255, 255, .08)"
     },
     "line-2": {
-      "light": "#DAD7EA",
-      "dark": "rgba(255,255,255,.14)"
+      "light": "#DCDCD6",
+      "dark": "rgba(255, 255, 255, .14)"
     },
     "line-input": {
-      "light": "#8F8AA6",
-      "dark": "#76728C"
+      "light": "#878A8E",
+      "dark": "#777B86"
     },
     "neutral-soft": {
-      "light": "#F0EFF5",
-      "dark": "#2A2938"
+      "light": "#F0F0ED",
+      "dark": "#1A1B20"
     }
   },
   "accents": {
     "coral": {
-      "meaning": "Needs you. Only the owner's to-dos",
+      "meaning": "Needs you",
       "light": {
-        "base": "#FF5A5F",
-        "soft": "#FFECEC",
-        "text": "#C8303A"
+        "base": "#DC2626",
+        "soft": "#FDECEC",
+        "text": "#B91C1C"
       },
       "dark": {
-        "base": "#FF5A5F",
-        "soft": "rgba(255,90,95,.16)",
-        "text": "#FF8C90"
+        "base": "#EF4444",
+        "soft": "rgba(239, 68, 68, .16)",
+        "text": "#FCA5A5"
       }
     },
     "green": {
-      "meaning": "Done, on, live, good",
+      "meaning": "Done or connected",
       "light": {
-        "base": "#1FB872",
-        "soft": "#E3F7EC",
-        "text": "#157D4D"
+        "base": "#1B7A32",
+        "soft": "#E5F4E9",
+        "text": "#166534"
       },
       "dark": {
-        "base": "#34CD8A",
-        "soft": "rgba(52,205,138,.14)",
-        "text": "#34CD8A"
+        "base": "#4ECB71",
+        "soft": "rgba(78, 203, 113, .16)",
+        "text": "#4ECB71"
       }
     },
     "blue": {
-      "meaning": "Working",
+      "meaning": "Working and handoffs",
       "light": {
-        "base": "#4C6FFF",
-        "soft": "#E8EDFF",
-        "text": "#3553E8"
+        "base": "#2965EC",
+        "soft": "#E8EEFC",
+        "text": "#1D4ED8"
       },
       "dark": {
-        "base": "#8FA3FF",
-        "soft": "rgba(124,147,255,.16)",
-        "text": "#8FA3FF"
+        "base": "#9BB6F5",
+        "soft": "rgba(41, 101, 236, .18)",
+        "text": "#9BB6F5"
       }
     },
     "violet": {
-      "meaning": "Thinking, a question",
+      "meaning": "Thinking and questions",
       "light": {
-        "base": "#8B5CF6",
-        "soft": "#F0EAFE",
-        "text": "#7043E6"
+        "base": "#5E6A78",
+        "soft": "#EEF1F4",
+        "text": "#3E4854"
       },
       "dark": {
-        "base": "#B69CFF",
-        "soft": "rgba(167,139,250,.17)",
-        "text": "#B69CFF"
+        "base": "#C5CDD6",
+        "soft": "rgba(197, 205, 214, .14)",
+        "text": "#C5CDD6"
       }
     },
     "amber": {
-      "meaning": "Sticky notes, proposals, loops",
+      "meaning": "Proposals and warnings",
       "light": {
-        "base": "#F2A93B",
-        "soft": "#FFF4DF",
-        "text": "#8F5C07"
+        "base": "#B7791F",
+        "soft": "#FBF3E4",
+        "text": "#8A5A10"
       },
       "dark": {
-        "base": "#F2B45A",
-        "soft": "rgba(242,180,90,.15)",
-        "text": "#F2B45A"
+        "base": "#E9C46A",
+        "soft": "rgba(233, 196, 106, .16)",
+        "text": "#E9C46A"
       }
     },
     "indigo": {
-      "meaning": "Mia, links, focus, requests",
+      "meaning": "Selection and focus",
       "light": {
-        "base": "#6C5CE7",
-        "soft": "#EEEBFD",
-        "text": "#4338CA"
+        "base": "#1A1A1A",
+        "soft": "#EAEAE6",
+        "text": "#1A1A1A"
       },
       "dark": {
-        "base": "#9D90FF",
-        "soft": "rgba(157,144,255,.16)",
-        "text": "#A99FFF"
+        "base": "#F1F1EF",
+        "soft": "rgba(241, 241, 239, .12)",
+        "text": "#F1F1EF"
       }
     }
   },
   "extra": {
     "coral-strong": {
-      "light": "#D4363D",
-      "dark": "#FF5A5F"
+      "light": "#DC2626",
+      "dark": "#EF4444"
     },
     "on-coral": {
       "light": "#FFFFFF",
-      "dark": "#14131C"
+      "dark": "#0B0C0E"
+    },
+    "on-green": {
+      "light": "#FAFAF8",
+      "dark": "#0B0C0E"
+    },
+    "on-indigo": {
+      "light": "#FAFAF8",
+      "dark": "#0B0C0E"
     },
     "act-request": {
-      "light": "#5B55C9",
-      "dark": "#8F89F2"
+      "light": "#2965EC",
+      "dark": "#9BB6F5"
     }
   },
   "departments": {
@@ -291,24 +299,28 @@
   },
   "shadows": {
     "shadow-sm": {
-      "light": "0 1px 2px rgba(30,27,46,.05)",
-      "dark": "0 1px 2px rgba(0,0,0,.35)"
+      "light": "0 1px 2px rgba(20, 20, 22, .05)",
+      "dark": "0 1px 2px rgba(0, 0, 0, .35)"
     },
     "shadow-md": {
-      "light": "0 1px 2px rgba(30,27,46,.05), 0 6px 18px rgba(62,52,140,.08)",
-      "dark": "0 1px 2px rgba(0,0,0,.35), 0 8px 22px rgba(0,0,0,.32)"
+      "light": "0 1px 2px rgba(20, 20, 22, .05), 0 6px 18px rgba(20, 20, 22, .08)",
+      "dark": "0 1px 2px rgba(0, 0, 0, .35), 0 8px 22px rgba(0, 0, 0, .32)"
     },
     "shadow-lg": {
-      "light": "0 1px 2px rgba(30,27,46,.05), 0 10px 30px rgba(62,52,140,.10)",
-      "dark": "0 1px 2px rgba(0,0,0,.35), 0 12px 32px rgba(0,0,0,.40)"
+      "light": "0 1px 2px rgba(20, 20, 22, .05), 0 10px 30px rgba(20, 20, 22, .10)",
+      "dark": "0 1px 2px rgba(0, 0, 0, .35), 0 12px 32px rgba(0, 0, 0, .40)"
     },
     "shadow-hub": {
-      "light": "0 1px 2px rgba(30,27,46,.05), 0 10px 26px rgba(92,76,220,.14)",
-      "dark": "0 1px 2px rgba(0,0,0,.35), 0 10px 26px rgba(0,0,0,.45)"
+      "light": "0 1px 2px rgba(20, 20, 22, .05), 0 10px 26px rgba(20, 20, 22, .12)",
+      "dark": "0 1px 2px rgba(0, 0, 0, .35), 0 10px 26px rgba(0, 0, 0, .45)"
     },
     "shadow-coral": {
-      "light": "0 4px 14px rgba(212,54,61,.30)",
-      "dark": "0 4px 14px rgba(255,90,95,.25)"
+      "light": "0 4px 14px rgba(220, 38, 38, .28)",
+      "dark": "0 4px 14px rgba(239, 68, 68, .28)"
+    },
+    "ring-select": {
+      "light": "0 0 0 3px rgba(26, 26, 26, .10)",
+      "dark": "0 0 0 3px rgba(236, 236, 238, .12)"
     }
   },
   "radii_px": {
@@ -326,11 +338,12 @@
     "terminal": "JetBrains Mono"
   },
   "logo": {
-    "m_on_light": "#1A1320",
-    "m_on_dark": "#ECEAF4",
-    "slash": "#FF6B6B",
-    "icon_tile": "#FFFDF5",
-    "ground_light": "#F7F7FB",
-    "ground_dark": "#14131C"
+    "m_on_light": "#1A1A1A",
+    "m_on_dark": "#ECECEE",
+    "glass_light": "#2965EC",
+    "glass_dark": "#9BB6F5",
+    "icon_tile": "#22252B",
+    "ground_light": "#FAFAF8",
+    "ground_dark": "#0B0C0E"
   }
 }

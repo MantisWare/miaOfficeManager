@@ -2,243 +2,173 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MiaOfficeManager brand guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiaOfficeManager Style Guide</title>
 <link rel="icon" href="web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="colors/colors.css">
 <style>
-@font-face{font-family:'Sora';src:url('fonts/sora/Sora-Variable.ttf');font-weight:100 800}
-@font-face{font-family:'IBM Plex Mono';src:url('fonts/ibmplexmono/IBMPlexMono-Regular.ttf');font-weight:400}
-@font-face{font-family:'IBM Plex Mono';src:url('fonts/ibmplexmono/IBMPlexMono-Medium.ttf');font-weight:500}
-@font-face{font-family:'IBM Plex Mono';src:url('fonts/ibmplexmono/IBMPlexMono-SemiBold.ttf');font-weight:600}
-
-:root{
-  --bg:#FAFAF8;--card:#FFFFFF;--card2:#F7F7F5;--floor:#F0F0ED;
-  --ink:#1A1A1A;--ink2:#3F3F42;--ink3:#6C6C70;--ink4:#A8A8A4;--line:#E8E8E4;--line2:#DCDCD6;
-  --coral:#FF5A5F;--coralSoft:#FFECEC;--coralText:#C8303A;--coralStrong:#D4363D;
-  --green:#1FB872;--greenSoft:#E3F7EC;--greenText:#157D4D;
-  --blue:#4C6FFF;--blueSoft:#E8EDFF;--blueText:#3553E8;
-  --violet:#8B5CF6;--violetSoft:#F0EAFE;--violetText:#7043E6;
-  --indigo:#6C5CE7;
-  --shadow:0 1px 2px rgba(30,27,46,.05),0 6px 18px rgba(62,52,140,.08);
+@font-face{font-family:Sora;src:url("fonts/sora/Sora-Variable.ttf");font-weight:100 800}
+@font-face{font-family:Plex;src:url("fonts/ibmplexmono/IBMPlexMono-Regular.ttf");font-weight:400}
+:root{background:#e9e9e5;color:var(--mia-ink);font:15px/1.55 Sora,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1120px;padding:32px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font-weight:600;line-height:1.03;letter-spacing:-.065em}
+h1{font-size:clamp(48px,6vw,80px);max-width:550px}
+h2{font-size:46px}
+h3{font-size:15px;font-weight:600;letter-spacing:-.02em}
+p{color:var(--mia-ink-2)}
+a{color:inherit;text-underline-offset:3px}
+code,.meta,figcaption{font:12px/1.45 Plex,ui-monospace,monospace}
+.meta{letter-spacing:.08em;text-transform:uppercase}
+.page{min-height:690px;display:flex;flex-direction:column;gap:25px;margin:0 0 24px;padding:44px;background:var(--mia-bg)}
+.page-header,.page-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.page-header{color:var(--mia-ink-3);padding-bottom:12px;border-bottom:1px solid var(--mia-line-2)}
+.page-footer{margin-top:auto;color:var(--mia-ink-3);border-top:1px solid var(--mia-line-2);padding-top:12px}
+.page-footer a{font:12px/1.4 Plex,monospace}
+.heading{display:grid;gap:9px}
+.heading p{max-width:72ch}
+.cover-main{display:grid;grid-template-columns:1.1fr 1fr;gap:30px;flex:1;align-items:stretch}
+.cover-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:24px}
+.cover-copy p{font-size:16px;max-width:39ch}
+.cover-copy .lockup{width:min(100%,245px);height:auto;margin-inline-start:-5px}
+.cover-art{position:relative;isolation:isolate;display:grid;place-items:center;min-height:360px;background:#22252b;overflow:hidden}
+.cover-art::before{content:"";position:absolute;inset:18px;border:1px solid #424752;background:repeating-linear-gradient(0deg,transparent 0 33px,#30353d 33px 34px),repeating-linear-gradient(90deg,transparent 0 33px,#30353d 33px 34px);z-index:-1}
+.cover-art img{width:77%;height:auto;display:block}
+.cover-art span{position:absolute;inset:auto 26px 25px;color:#c8c8cc}
+.variants{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.variant{display:flex;align-items:center;justify-content:space-around;min-height:150px;padding:24px;border:1px solid var(--mia-line-2);gap:16px}
+.variant img{display:block;width:72%;height:auto}
+.variant img.symbol{width:17%;max-width:68px}
+.dark{background:#0b0c0e;border-color:#0b0c0e;color:#ececee}
+figcaption{padding-top:8px;color:var(--mia-ink-3)}
+.logo-notes,.type-notes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.logo-notes article,.type-notes article{border-top:1px solid var(--mia-line-2);padding-top:12px;display:grid;align-content:start;gap:7px}
+.logo-notes p,.type-notes p{font-size:13px}
+.surfaces{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.swatch-set{padding:14px;background:#fff;border:1px solid var(--mia-line-2)}
+.swatch-set.dark{background:#141518;border-color:#28292e}
+.swatch-set h3{margin-bottom:10px}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.swatch{min-width:0;display:flex;flex-direction:column;gap:5px}
+.swatch i{height:53px;border:1px solid #85858a40;background:var(--swatch)}
+.swatch span{font-size:11px}
+.swatch code{font-size:10px}
+.signal-table{width:100%;border-collapse:collapse;font-size:12px}
+.signal-table th,.signal-table td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--mia-line-2)}
+.signal-table thead th{color:var(--mia-ink-3);font-weight:500}
+.signal{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:var(--signal)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.shots img{width:100%;height:auto;display:block;border:1px solid var(--mia-line-2);border-radius:6px}
+@page{size:letter landscape;margin:0}
+@media print{
+  html,body{background:#fff;margin:0;padding:0;max-width:none}
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .page{width:11in;height:8.5in;min-height:0;margin:0;padding:46px;gap:24px;break-after:page}
+  .page:last-child{break-after:auto}
 }
-*{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--bg)}
-body{font-family:Sora,system-ui,sans-serif;font-size:15px;line-height:1.6;color:var(--ink);max-width:1100px;margin:0 auto;padding:32px 16px 80px;-webkit-font-smoothing:antialiased}
-.page{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:48px 52px;margin-bottom:28px}
-.eyebrow{font-family:'IBM Plex Mono';font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
-h1{font-weight:600;font-size:56px;line-height:1.05;letter-spacing:-.035em;margin:10px 0 16px}
-h2{font-weight:600;font-size:34px;line-height:1.15;letter-spacing:-.03em;margin:8px 0 14px}
-h3{font-weight:600;font-size:15px;letter-spacing:-.01em;margin:26px 0 10px}
-p{max-width:66ch;color:var(--ink2);margin-bottom:10px}
-code,.mono{font-family:'IBM Plex Mono',monospace;font-size:12.5px}
-.grid{display:grid;gap:18px}
-.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
-.tile{border:1px solid var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;padding:28px;min-height:170px;position:relative;background:var(--card2)}
-.tile .cap{position:absolute;left:12px;bottom:8px;font-size:11px;font-family:'IBM Plex Mono';color:var(--ink3)}
-.tile img{max-width:100%;display:block}
-.tile img.px{image-rendering:pixelated}
-.dark{background:#0B0C0E;border-color:#0B0C0E}.dark .cap{color:#85858A}
-.don{border-color:#FFC7C9;background:#FFF7F7}
-.don::after{content:"Don't";position:absolute;top:8px;right:12px;font-size:12px;font-weight:600;color:var(--coralText)}
-.sw{border:1px solid var(--line);border-radius:12px;padding:10px;height:104px;display:flex;flex-direction:column;font-size:12px}
-.sw b{font-weight:600}.sw span{font-family:'IBM Plex Mono';font-size:11px}.sw i{font-style:normal;margin-top:auto;font-size:11px;opacity:.9;line-height:1.3}
-ul{margin:6px 0 10px 20px;color:var(--ink2)}li{margin:3px 0}
-table{border-collapse:collapse;width:100%;font-size:13.5px;margin:6px 0 10px}
-td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);font-weight:600}
-.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;border-radius:999px;padding:2px 9px}
-.pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.shot{border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow);width:100%;display:block}
-.cover{display:flex;flex-direction:column;justify-content:center;min-height:640px;background:radial-gradient(800px 460px at 75% 55%,#FFFFFF 0%,rgba(255,255,255,0) 70%),var(--bg)}
-.cover img.lock{width:420px;margin-bottom:34px}
-.cover p{font-size:19px}
-.dont{color:var(--coralText);font-weight:600}
-@media print{.sw{height:78px}.grid{gap:12px}h3{margin:18px 0 8px}html{background:#fff}body{padding:0;max-width:none}.page{box-shadow:none;border:0;border-radius:0;page-break-after:always;margin:0;min-height:100vh}}
-@media (max-width:720px){.g2,.g3,.g4{grid-template-columns:1fr}.page{padding:28px 22px}h1{font-size:40px}}
+@media screen and (max-width:735px){
+  body{padding:12px}
+  .page{padding:24px;min-height:auto}
+  .cover-main,.variants,.surfaces,.shots,.logo-notes,.type-notes{grid-template-columns:1fr}
+  .cover-art{min-height:280px}
+  h2{font-size:38px}
+  .signal-table th,.signal-table td{padding-inline-end:5px}
+}
 </style>
 </head>
 <body>
-
-<section class="page cover">
-  <img class="lock" src="logo/lockup/miaofficemanager-lockup-horizontal-light.svg" alt="MiaOfficeManager">
-  <div class="eyebrow">MantisWare · MiaOfficeManager</div>
-  <h1>Mia finally learned to delegate.</h1>
-  <p>How the MiaOfficeManager brand looks, sounds and moves: in the app and on miaofficemanager.com.
-  The full system, every token and component, is in <code>DESIGN.md</code>. This is the short version.</p>
-</section>
-
-<section class="page">
-  <div class="eyebrow">01 The idea</div>
-  <h2>The office Mia should have run.</h2>
-  <p>A small office of AI teammates. Mia is the manager: she hands the work out, and she only brings you what she cannot settle. That is the job. The owner stays in control.</p>
-  <p>Every design choice says one of two things. <b>The work is delegated.</b> Or <b>you stay in control.</b></p>
-  <h3>One system, two scales</h3>
-  <p>The app and the website use the same colors, type and illustration. The app is dense; the website is
-  large. There is no louder web palette: coral always means "needs you", green means "done", blue means "working".</p>
-  <img class="shot" src="reference/studio/home-light.png" alt="The Office view: the studio, with Mia's glass pod in the middle and the Needs you board on the right">
-</section>
-
-<section class="page">
-  <div class="eyebrow">02 The logo</div>
-  <h2>The M, and the name in Sora.</h2>
-  <p>A drawn M standing on a coral desk. The desk is the work. The name is set in Sora SemiBold.</p>
-  <div class="grid g2" style="margin-top:18px">
-    <div class="tile"><img src="logo/lockup/miaofficemanager-lockup-horizontal-light.svg" style="width:88%"><span class="cap">horizontal, light</span></div>
-    <div class="tile dark"><img src="logo/lockup/miaofficemanager-lockup-horizontal-dark.svg" style="width:88%"><span class="cap">horizontal, dark</span></div>
-    <div class="tile"><img src="logo/lockup/miaofficemanager-lockup-stacked-light.svg" style="width:52%"><span class="cap">stacked</span></div>
-    <div class="grid g2">
-      <div class="tile"><img src="logo/mark/png/mark-light-128.png" width="96"><span class="cap">mark, light</span></div>
-      <div class="tile dark"><img src="logo/mark/png/mark-dark-128.png" width="96"><span class="cap">mark, dark</span></div>
+<main>
+<section class="page" aria-label="Cover">
+  <header class="page-header meta"><span>MantisWare</span><span>Identity guide / December 2026</span></header>
+  <div class="cover-main">
+    <div class="cover-copy">
+      <img class="lockup" src="logo/lockup/miaofficemanager-lockup-horizontal-light.svg" alt="MiaOfficeManager">
+      <h1>Your office,<br>in view.</h1>
+      <p>Talk to Mia. Watch your AI team work on your computer. Step in when she needs a decision.</p>
+    </div>
+    <div class="cover-art">
+      <img src="logo/mark/mark-dark.svg" alt="An M roofline above two pods and a blue central office">
+      <span class="meta">Mia’s glass office</span>
     </div>
   </div>
-  <h3>Rules</h3>
-  <ul>
-    <li>Use the SVG, or a PNG at a multiple of 16 px. Minimum 16 px.</li>
-    <li>Keep 2 grid cells (1/8 of the mark) clear on every side.</li>
-    <li>The desk is always <code>#FF6B6B</code>. The M is <code>#1A1320</code> on light, <code>#ECEAF4</code> on dark.</li>
-  </ul>
+  <footer class="page-footer meta"><span>MiaOfficeManager</span><span>01 / 04</span></footer>
 </section>
 
-<section class="page">
-  <div class="eyebrow">03 Logo don'ts</div>
-  <h2>Leave it alone.</h2>
-  <div class="grid g3" style="margin-top:18px">
-    <div class="tile don"><img class="px" src="logo/mark/png/mark-light-128.png" width="96" style="transform:rotate(12deg)"><span class="cap">rotate it</span></div>
-    <div class="tile don"><img src="logo/mark/png/mark-light-128.png" width="96" style="image-rendering:pixelated"><span class="cap">draw it as pixels</span></div>
-    <div class="tile don"><img class="px" src="logo/mark/png/mark-light-128.png" width="96" style="filter:hue-rotate(160deg)"><span class="cap">recolor it</span></div>
-    <div class="tile don" style="background:#FF5A5F"><img class="px" src="logo/mark/png/mark-light-128.png" width="96"><span class="cap" style="color:#fff">put it on coral</span></div>
-    <div class="tile don"><img class="px" src="logo/mark/png/mark-light-128.png" width="96" style="filter:drop-shadow(4px 4px 0 rgba(30,27,46,.4))"><span class="cap">add a shadow</span></div>
-    <div class="tile don"><span style="font-family:monospace;font-size:34px;letter-spacing:.1em">MiaOfficeManager</span><span class="cap">set the name in pixel type</span></div>
+<section class="page" aria-labelledby="logo">
+  <header class="page-header meta"><span>MiaOfficeManager</span><span>Identity</span></header>
+  <div class="heading"><h2 id="logo">The office mark</h2><p>The roofline forms an M. Two department pods frame the blue glass office at its center.</p></div>
+  <div class="variants">
+    <figure>
+      <div class="variant"><img src="logo/lockup/miaofficemanager-lockup-horizontal-light.svg" alt="Light-surface wordmark"><img class="symbol" src="logo/mark/mark-light.svg" alt="Light-surface mark"></div>
+      <figcaption>LIGHT · Ink with blue glass</figcaption>
+    </figure>
+    <figure>
+      <div class="variant dark"><img src="logo/lockup/miaofficemanager-lockup-horizontal-dark.svg" alt="Dark-surface wordmark"><img class="symbol" src="logo/mark/mark-dark.svg" alt="Dark-surface mark"></div>
+      <figcaption>DARK · Paper with lighter blue glass</figcaption>
+    </figure>
+    <figure>
+      <div class="variant"><img src="logo/lockup/miaofficemanager-lockup-stacked-light.svg" alt="Stacked wordmark centered under the mark" style="max-width:180px"></div>
+      <figcaption>STACKED · Compact layouts</figcaption>
+    </figure>
+    <figure>
+      <div class="variant"><img src="app-icon/icon-256.png" width="100" height="100" style="width:100px" alt="Rounded graphite desktop icon"><img src="web/favicon-32.png" width="32" height="32" style="width:32px" alt="Tiny square favicon"></div>
+      <figcaption>APP TILE · Desktop and browser sizes</figcaption>
+    </figure>
   </div>
-  <p style="margin-top:16px">No pixel art anywhere else, no NBC or show logos, no title lettering, no cast photos or likenesses.
-  The team uses <i>The Office</i> character names, and that is all it uses.</p>
+  <div class="logo-notes">
+    <article><h3>Clear space</h3><p>Allow at least one eighth of the mark’s width on all sides.</p></article>
+    <article><h3>Minimum sizes</h3><p>Use a 16 px canvas for the mark and 150 px total width for the horizontal lockup.</p></article>
+    <article><h3>Artwork</h3><p>Use an outlined SVG master on a plain surface. Keep the original proportions and colors.</p></article>
+  </div>
+  <footer class="page-footer meta"><a href="logo/mark/mark-light.svg">Open the SVG master</a><span>02 / 04</span></footer>
 </section>
 
-<section class="page">
-  <div class="eyebrow">04 Color</div>
-  <h2>Paper in the day. Ink at night.</h2>
-  <p>Warm paper and near-black, the same surfaces as Mia. Red means something needs you. Green means done. Blue means work in progress.</p>
-  <h3>Neutrals</h3>
-  <div class="grid g4">
-    <div class="sw" style="background:#FAFAF8"><b>bg</b><span>#FAFAF8</span><i>Grounds</i></div>
-    <div class="sw" style="background:#F0F0ED"><b>floor</b><span>#F0F0ED</span><i>The studio floor</i></div>
-    <div class="sw" style="background:#FFFFFF"><b>card</b><span>#FFFFFF</span><i>Cards and panels</i></div>
-    <div class="sw" style="background:#1A1A1A;color:#fff;border-color:#1A1A1A"><b>ink</b><span>#1A1A1A</span><i>Text, primary buttons</i></div>
+<section class="page" aria-labelledby="color">
+  <header class="page-header meta"><span>MiaOfficeManager</span><span>Color</span></header>
+  <div class="heading"><h2 id="color">Paper and graphite</h2><p>Neutral surfaces carry the work. A few labeled signals show what is happening across the team.</p></div>
+  <div class="surfaces">
+    <div class="swatch-set"><h3>Light</h3><div class="swatches">
+      <div class="swatch"><i style="--swatch:#FAFAF8"></i><span>Canvas</span><code>#FAFAF8</code></div>
+      <div class="swatch"><i style="--swatch:#F0F0ED"></i><span>Floor</span><code>#F0F0ED</code></div>
+      <div class="swatch"><i style="--swatch:#FFFFFF"></i><span>Card</span><code>#FFFFFF</code></div>
+      <div class="swatch"><i style="--swatch:#1A1A1A"></i><span>Ink</span><code>#1A1A1A</code></div>
+    </div></div>
+    <div class="swatch-set dark"><h3>Dark</h3><div class="swatches">
+      <div class="swatch"><i style="--swatch:#0B0C0E"></i><span>Canvas</span><code>#0B0C0E</code></div>
+      <div class="swatch"><i style="--swatch:#111215"></i><span>Floor</span><code>#111215</code></div>
+      <div class="swatch"><i style="--swatch:#141518"></i><span>Card</span><code>#141518</code></div>
+      <div class="swatch"><i style="--swatch:#ECECEE"></i><span>Ink</span><code>#ECECEE</code></div>
+    </div></div>
   </div>
-  <h3>Meaning</h3>
-  <div class="grid g4">
-    <div class="sw" style="background:#DC2626;color:#fff;border-color:#DC2626"><b>needs you</b><span>#DC2626</span><i>Needs you. Nothing else.</i></div>
-    <div class="sw" style="background:#1B7A32;color:#fff;border-color:#1B7A32"><b>green</b><span>#1B7A32</span><i>Done, on, live</i></div>
-    <div class="sw" style="background:#2965EC;color:#fff;border-color:#2965EC"><b>blue</b><span>#2965EC</span><i>Working</i></div>
-    <div class="sw" style="background:#5E6A78;color:#fff;border-color:#5E6A78"><b>slate</b><span>#5E6A78</span><i>Thinking, a question</i></div>
-    <div class="sw" style="background:#B7791F;color:#fff;border-color:#B7791F"><b>amber</b><span>#B7791F</span><i>Sticky notes, proposals</i></div>
-    <div class="sw" style="background:#1A1A1A;color:#fff;border-color:#1A1A1A"><b>ink</b><span>#1A1A1A</span><i>Selection and focus</i></div>
-  </div>
-  <h3>Departments</h3>
-  <p>Each team member's pod has a pastel family: front desk, support, sales, finance, marketing, people, IT, operations.</p>
-  <div class="grid g4">
-    <div class="sw" style="background:#F7C3D2"><b>front desk</b><span>#F7C3D2</span></div>
-    <div class="sw" style="background:#B4D5F8"><b>support</b><span>#B4D5F8</span></div>
-    <div class="sw" style="background:#F8DF95"><b>sales</b><span>#F8DF95</span></div>
-    <div class="sw" style="background:#AEE6CD"><b>finance</b><span>#AEE6CD</span></div>
-    <div class="sw" style="background:#F9C8AE"><b>marketing</b><span>#F9C8AE</span></div>
-    <div class="sw" style="background:#D6C5F4"><b>people</b><span>#D6C5F4</span></div>
-    <div class="sw" style="background:#BAC5E8"><b>IT</b><span>#BAC5E8</span></div>
-    <div class="sw" style="background:#A9E3E5"><b>operations</b><span>#A9E3E5</span></div>
-  </div>
-  <p style="margin-top:12px">Text colors, soft fills and dark mode values are in <code>colors/</code> and <code>DESIGN.md</code> section 3. They are measured for contrast; use them rather than the base colors for text.</p>
-</section>
-
-<section class="page">
-  <div class="eyebrow">05 Type</div>
-  <h2>Sora for words. Plex Mono for numbers.</h2>
-  <div class="grid g2" style="margin-top:14px">
-    <div class="tile" style="flex-direction:column;align-items:flex-start;justify-content:flex-start">
-      <div style="font-size:44px;font-weight:600;letter-spacing:-.035em;line-height:1.05">Sora</div>
-      <p style="margin-top:10px">All UI and display text, and the wordmark. 400 body, 500 labels, 600 names, titles and buttons.</p>
-      <div style="font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:8px">Refund for Northwind Cafe</div>
-      <div style="font-size:14px;color:var(--ink2)">Kelly can't issue refunds, and I can't approve money.</div>
-      <span class="cap">fonts/sora</span>
-    </div>
-    <div class="tile" style="flex-direction:column;align-items:flex-start;justify-content:flex-start">
-      <div style="font-family:'IBM Plex Mono';font-size:40px;font-weight:600;line-height:1.05">Plex Mono</div>
-      <p style="margin-top:10px">Numbers the owner scans: counts, times, money, ids, email addresses, schedule lines.</p>
-      <div style="font-family:'IBM Plex Mono';font-size:20px;font-weight:600;margin-top:8px">38 delegated · 3 to you</div>
-      <div style="font-family:'IBM Plex Mono';font-size:14px;color:var(--ink2)">support@harborpine.com · 10:42 AM</div>
-      <span class="cap">fonts/ibmplexmono</span>
-    </div>
-  </div>
-  <p style="margin-top:14px">The live terminal in the app uses JetBrains Mono. Pixel fonts are retired: nothing in the UI or on the site is set in pixel type.</p>
-</section>
-
-<section class="page">
-  <div class="eyebrow">06 The studio</div>
-  <h2>An office you can watch.</h2>
-  <p>The studio is the app's home screen and the website's hero: an isometric office with one pod per department
-  and Mia's glass pod in the middle. Work arrives at the mailbox posts, goes to Mia, and travels to whoever's
-  job it is. It is a status display, not decoration.</p>
-  <div class="grid g2" style="margin-top:12px">
-    <table>
-      <tr><th>You see</th><th>It means</th></tr>
-      <tr><td>A lit screen and a soft glow</td><td><span class="pill" style="color:var(--blueText);background:var(--blueSoft)">Working</span></td></tr>
-      <tr><td>Three dots over the monitor</td><td><span class="pill" style="color:var(--violetText);background:var(--violetSoft)">Thinking</span></td></tr>
-      <tr><td>A coral beacon</td><td><span class="pill" style="color:#fff;background:var(--coralStrong)">Needs you</span></td></tr>
-      <tr><td>A faded pod</td><td><span class="pill" style="color:var(--ink3);background:#F0EFF5">Idle</span></td></tr>
-      <tr><td>An envelope, a ?, a check</td><td>A request, a question, a finished job</td></tr>
-      <tr><td>A paper plane leaving Mia's office</td><td>She is asking you, on the Needs you board</td></tr>
-      <tr><td>Lights coming on, or going out</td><td>The office opening, or closing time</td></tr>
-    </table>
-    <img class="shot" src="reference/studio/onboarding-team.png" alt="Onboarding: the studio fills with a pod for each person picked">
-  </div>
-  <p style="margin-top:12px">Every state also has words. Never color or motion alone.</p>
-</section>
-
-<section class="page">
-  <div class="eyebrow">07 Voice</div>
-  <h2>Short, plain, a little witty.</h2>
-  <ul>
-    <li>Say the useful thing first. One dry line after it, then stop. The way you'd say it out loud.</li>
-    <li>Name the actor: "Oscar is matching September payments", not "the agent is processing".</li>
-    <li>Owner words, not developer words. Fields first; explanations behind an info icon.</li>
-    <li>Mia speaks for herself on her cards: "I can't approve money."</li>
-    <li>Wit only where nothing needs doing: idle quotes, empty states, a saved office. Never on a decision, an error, or the customer's expense.</li>
-    <li class="dont">No em dashes, no en dashes, no hyphens used as dashes. No emoji in copy.</li>
-  </ul>
-  <table style="margin-top:10px">
-    <tr><th>Don't</th><th>Do</th></tr>
-    <tr><td>An error has occurred</td><td>Oscar hit a snag</td></tr>
-    <tr><td>Task blocked on human input</td><td>Waiting for you</td></tr>
-    <tr><td>Permission denied</td><td>Oscar needs your OK</td></tr>
+  <table class="signal-table">
+    <thead><tr><th>Signal</th><th>Light</th><th>Dark</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><th>Blue</th><td><i class="signal" style="--signal:#2965EC"></i><code>#2965EC</code></td><td><i class="signal" style="--signal:#9BB6F5"></i><code>#9BB6F5</code></td><td>Mia’s glass office, work in progress and handoffs</td></tr>
+      <tr><th>Red</th><td><i class="signal" style="--signal:#DC2626"></i><code>#DC2626</code></td><td><i class="signal" style="--signal:#EF4444"></i><code>#EF4444</code></td><td>Needs you</td></tr>
+      <tr><th>Green</th><td><i class="signal" style="--signal:#1B7A32"></i><code>#1B7A32</code></td><td><i class="signal" style="--signal:#4ECB71"></i><code>#4ECB71</code></td><td>Done or connected</td></tr>
+      <tr><th>Slate</th><td><i class="signal" style="--signal:#5E6A78"></i><code>#5E6A78</code></td><td><i class="signal" style="--signal:#C5CDD6"></i><code>#C5CDD6</code></td><td>Thinking or asking a question</td></tr>
+      <tr><th>Amber</th><td><i class="signal" style="--signal:#B7791F"></i><code>#B7791F</code></td><td><i class="signal" style="--signal:#E9C46A"></i><code>#E9C46A</code></td><td>Proposals and warnings</td></tr>
+    </tbody>
   </table>
+  <p>Use ink for primary controls, selection and focus. Pair accent text with its soft fill, and give every status a label.</p>
+  <footer class="page-footer meta"><a href="colors/colors.json">Open the full color tokens</a><span>03 / 04</span></footer>
 </section>
 
-<section class="page">
-  <div class="eyebrow">08 The app icon</div>
-  <h2>The mark on a tile.</h2>
-  <div class="grid g3" style="margin-top:14px">
-    <div class="tile"><img src="app-icon/icon-256.png" width="160"><span class="cap">macOS, 1024 master</span></div>
-    <div class="tile"><img class="px" src="web/favicon-32.png" width="64"><span class="cap">favicon</span></div>
-    <div class="tile"><img src="web/apple-touch-icon.png" width="120"><span class="cap">apple touch icon</span></div>
+<section class="page" aria-labelledby="app">
+  <header class="page-header meta"><span>MiaOfficeManager</span><span>In the app</span></header>
+  <div class="heading"><h2 id="app">A workspace for the whole day</h2><p>Keep the chrome neutral. Department color stays with the pods, and Mia’s glass office anchors the floor.</p></div>
+  <div class="shots">
+    <figure><img src="reference/studio/home-light.png" alt="Desktop app in light mode"><figcaption>LIGHT WORKSPACE</figcaption></figure>
+    <figure><img src="reference/studio/home-dark.png" alt="Desktop app in dark mode"><figcaption>DARK WORKSPACE</figcaption></figure>
   </div>
-  <p style="margin-top:14px">A <code>#FFFDF5</code> tile, a faint ink line, the mark at half size. Favicons use the same ground.</p>
+  <div class="type-notes">
+    <article><h3>Sora</h3><p>Headings at 600. Body and labels at 400–500. Default desktop body is 13 px on an 18 px line.</p></article>
+    <article><h3>IBM Plex Mono</h3><p>Counts, times and technical metadata. Use JetBrains Mono in terminal views.</p></article>
+    <article><h3>Product voice</h3><p>Say what happened and what comes next. Save the dry wit for idle lines and empty states.</p></article>
+  </div>
+  <footer class="page-footer meta"><a href="DESIGN.md">Open the desktop design system</a><span>04 / 04</span></footer>
 </section>
-
-<section class="page">
-  <div class="eyebrow">09 What's in this folder</div>
-  <h2>Everything, generated from one script.</h2>
-  <table>
-    <tr><th>Folder</th><th>For</th></tr>
-    <tr><td><code>logo/</code></td><td>The mark and the lockups, SVG and PNG, light and dark</td></tr>
-    <tr><td><code>app-icon/</code>, <code>web/</code></td><td>App icon and favicons</td></tr>
-    <tr><td><code>colors/</code></td><td><code>colors.css</code>, <code>colors.json</code>, Adobe swatches, a palette sheet</td></tr>
-    <tr><td><code>fonts/</code></td><td>Sora, IBM Plex Mono, JetBrains Mono, each with its OFL license</td></tr>
-    <tr><td><code>reference/studio/</code></td><td>The approved screens of the app</td></tr>
-    <tr><td><code>social/</code></td><td>The 1200 × 630 link preview</td></tr>
-    <tr><td><code>DESIGN.md</code></td><td>The full design system: every token, component and rule</td></tr>
-    <tr><td><code>source/build.py</code></td><td>Regenerates every asset above</td></tr>
-  </table>
-  <p>Questions or requests: <b>hello@miaofficemanager.com</b></p>
-</section>
-
+</main>
 </body>
 </html>
