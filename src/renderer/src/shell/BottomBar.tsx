@@ -65,6 +65,7 @@ function TalkToMia() {
   // the office that goes inert. This component stays mounted, so the draft
   // (store), files, reply target and what the dock had open are all kept.
   const wide = useDockCentered();
+  const dockTall = useStore((s) => s.dockTall);
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => { setHost(document.getElementById(DOCK_CENTER_ID)); }, []);
   const centered = wide && !!host;
@@ -83,6 +84,29 @@ function TalkToMia() {
     box.focus({ preventScroll: true });
     box.setSelectionRange(box.value.length, box.value.length);
   }, [centered]);
+  // While the conversation is tall, tell the office how far the panel reaches
+  // so the room can sit in the space that is still on screen.
+  const tallOpen = dockOpen && dockTall && !centered;
+  useLayoutEffect(() => {
+    const el = composerRef.current;
+    if (!tallOpen || !el) {
+      if (useStore.getState().dockCover !== 0) useStore.getState().setDockCover(0);
+      return;
+    }
+    const publish = (): void => {
+      const next = Math.ceil(el.getBoundingClientRect().right + 12);
+      if (useStore.getState().dockCover !== next) useStore.getState().setDockCover(next);
+    };
+    publish();
+    const ro = new ResizeObserver(publish);
+    ro.observe(el);
+    window.addEventListener('resize', publish);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', publish);
+      if (useStore.getState().dockCover !== 0) useStore.getState().setDockCover(0);
+    };
+  }, [tallOpen]);
   // The move (wide panel WD9): the new place at once, then a transform from
   // the old box over 320 ms; reduced motion switches at once.
   const lastBox = useRef<DOMRect | null>(null);

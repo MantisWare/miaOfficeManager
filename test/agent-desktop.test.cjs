@@ -262,6 +262,7 @@ test('spawn prompt tells the agent about its desktop when configured', async () 
     assert.match(prompt, /These commands are your desktop only/);
     assert.match(prompt, /look-at-the-screen task/);
     assert.match(prompt, /A private desktop is separate from this rule/);
+    assert.match(prompt, /Do not refuse it because a roster file never mentions a desktop/);
     assert.match(prompt, /SHARED SKILLS/);
     assert.match(prompt, /\/App\/skills\.cjs/);
     const plain = await hive.ensureAgent(

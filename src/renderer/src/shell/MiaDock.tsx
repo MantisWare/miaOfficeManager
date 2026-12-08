@@ -109,6 +109,8 @@ export function MiaDock({ dock, refresh, godId, onFillComposer, onReply, compose
   const navigation = useStore((s) => s.dockNavigation);
   const setDock = useStore((s) => s.setDock);
   const setDockWide = useStore((s) => s.setDockWide);
+  const setDockTall = useStore((s) => s.setDockTall);
+  const tall = useStore((s) => s.dockTall) && !wide;
   const queue = useStore((s) => s.messageQueues[godId]);
   const draft = useStore((s) => s.drafts[godId] ?? '');
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -232,7 +234,7 @@ export function MiaDock({ dock, refresh, godId, onFillComposer, onReply, compose
         else close();
       }}
       className={wide ? 'cth-dock-wide' : 'cth-dock'}
-      style={wide ? dockWideStyle : dockStyle}
+      style={wide ? dockWideStyle : tall ? dockTallStyle : dockStyle}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 13px', boxShadow: '0 1px 0 var(--cth-line)' }}>
         <AgentAvatar id={godId} name={godName} size={26} />
@@ -241,7 +243,12 @@ export function MiaDock({ dock, refresh, godId, onFillComposer, onReply, compose
         <InfoTip text={t('dock.openInfo', { godName })} />
         {/* Open wide / Back to the side, the panels' button (3A); only it
             changes the remembered choice (7A). */}
-        <span style={{ marginInlineStart: 'auto', display: 'inline-flex' }}>
+        <span style={{ marginInlineStart: 'auto', display: 'inline-flex', gap: 6 }}>
+          <TallButton on={tall} onToggle={() => {
+            if (tall) { setDockTall(false); return; }
+            if (useStore.getState().dockWide) setDockWide(false);
+            setDockTall(true);
+          }} />
           <WideButton on={wide} onToggle={() => setDockWide(!wide)} />
         </span>
         <button onClick={close} aria-label={t('dock.close')} title={t('dock.close')} style={{ ...quietBtn, fontSize: 14, width: 32, height: 32, display: 'grid', placeItems: 'center', padding: 0 }}>✕</button>
@@ -422,6 +429,28 @@ function boldFirst(text: string): string {
 const FOLD_PX = 144;
 const FOLD_NOTES_PX = 108;
 
+/** Extend to the top, or back to the short panel. Full screen stays the other button. */
+const TallButton = ({ on, onToggle }: { on: boolean; onToggle: () => void }) => {
+  const { t } = useTranslation();
+  const label = on ? t('dock.backToPanel') : t('dock.extendUp');
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={label}
+      aria-pressed={on}
+      title={label}
+      style={{
+        width: 32, height: 32, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        border: 'none', cursor: 'pointer', borderRadius: 'var(--cth-r-md)', background: 'var(--cth-card)',
+        boxShadow: 'inset 0 0 0 1px var(--cth-line-2)', color: 'var(--cth-ink-2)'
+      }}
+    >
+      <Icon name="extend-up" style={{ transform: on ? 'rotate(180deg)' : undefined }} />
+    </button>
+  );
+};
+
 /** Narrow, the 1:1 sits on the message box at the box's own width, edge to
  *  edge, as one piece with it (owner, 2026-11-27). */
 const dockStyle: CSSProperties = {
@@ -429,6 +458,14 @@ const dockStyle: CSSProperties = {
   maxHeight: 'min(430px, calc(100vh - 182px))', display: 'flex', flexDirection: 'column', overflow: 'hidden',
   background: 'var(--cth-card)', borderRadius: 'var(--cth-r-2xl)',
   boxShadow: 'inset 0 0 0 1px var(--cth-line-2), var(--cth-shadow-lg)', fontFamily: 'var(--cth-font-ui)', pointerEvents: 'auto'
+};
+/** Tall, the same left panel reaches the top of the office, under the top bar.
+ *  100px is the top bar, the gap under it, the bar's bottom inset, and the gap
+ *  above the message box. 100% is the message box's own height. */
+const dockTallStyle: CSSProperties = {
+  ...dockStyle,
+  maxHeight: 'none',
+  height: 'calc(100vh - 100% - 100px)'
 };
 /** Wide, the 1:1 is the top of the center sheet; the sheet draws the card. */
 const dockWideStyle: CSSProperties = {

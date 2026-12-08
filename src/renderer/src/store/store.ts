@@ -258,6 +258,14 @@ interface State {
    *  wide button (7A). */
   dockWide: boolean;
   setDockWide: (on: boolean) => void;
+  /** The 1:1 stays on the left and grows up to the top of the office. Its own
+   *  choice, remembered on this computer. Full screen turns it off. */
+  dockTall: boolean;
+  setDockTall: (on: boolean) => void;
+  /** Px from the left of the window that the tall conversation covers, so the
+   *  office can sit in the space that is still visible. 0 when it is short. */
+  dockCover: number;
+  setDockCover: (px: number) => void;
   /** Esc sent the wide 1:1 back to the side for now (6B); cleared on close. */
   dockSideForNow: boolean;
   setDockSideForNow: (on: boolean) => void;
@@ -493,6 +501,7 @@ function personTab(tab: SidebarTab): { sidebarTab: SidebarTab } {
 }
 const LS_PANEL_WIDE = 'cth.panelWide';
 const LS_DOCK_WIDE = 'cth.dockWide';
+const LS_DOCK_TALL = 'cth.dockTall';
 const LS_AGENTS = 'cth.agents';
 const LS_ARCHIVED = 'cth.archivedAgents';
 const LS_RESTORABLE = 'cth.restorableAgents';
@@ -902,6 +911,9 @@ const initialPanelWide = (() => {
 const initialDockWide = (() => {
   try { return window.localStorage.getItem(LS_DOCK_WIDE) === '1'; } catch { return false; }
 })();
+const initialDockTall = (() => {
+  try { return window.localStorage.getItem(LS_DOCK_TALL) === '1'; } catch { return false; }
+})();
 const initialSidebarTab: SidebarTab = (() => {
   try {
     const v = window.localStorage.getItem(LS_SIDEBAR_TAB);
@@ -1038,11 +1050,23 @@ export const useStore = create<State>((set, get) => ({
     try { window.localStorage.setItem(LS_PANEL_WIDE, on ? '1' : '0'); } catch { /* noop */ }
     set(on ? { panelWide: on, centerClaim: 'column', columnMinimized: false } : { panelWide: on });
   },
-  dockWide: initialDockWide,
+  dockWide: initialDockWide && !initialDockTall,
   setDockWide: (on) => {
     try { window.localStorage.setItem(LS_DOCK_WIDE, on ? '1' : '0'); } catch { /* noop */ }
-    set(on ? { dockWide: on, dockSideForNow: false, dockAsideForFile: false, centerClaim: 'dock' } : { dockWide: on, dockSideForNow: false, dockAsideForFile: false });
+    if (on) {
+      try { window.localStorage.setItem(LS_DOCK_TALL, '0'); } catch { /* noop */ }
+      set({ dockWide: true, dockTall: false, dockSideForNow: false, dockAsideForFile: false, centerClaim: 'dock' });
+    } else {
+      set({ dockWide: false, dockSideForNow: false, dockAsideForFile: false });
+    }
   },
+  dockTall: initialDockTall,
+  setDockTall: (on) => {
+    try { window.localStorage.setItem(LS_DOCK_TALL, on ? '1' : '0'); } catch { /* noop */ }
+    set(on ? { dockTall: true, dockWide: false, dockSideForNow: false } : { dockTall: false });
+  },
+  dockCover: 0,
+  setDockCover: (px) => set({ dockCover: px }),
   dockSideForNow: false,
   dockAsideForFile: false,
   fileOpened: null,

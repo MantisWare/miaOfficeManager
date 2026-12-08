@@ -2091,6 +2091,8 @@
     "open": "{{count}} open",
     "openInfo": "Questions {{godName}} has not answered yet",
     "close": "Close",
+    "extendUp": "Extend to the top",
+    "backToPanel": "Back to the panel",
     "empty": "Ask anything about the office. {{godName}} will know whose job it is.",
     "example1": "What's on today?",
     "example2": "How did last week go?",

@@ -37,6 +37,13 @@ test('who holds the center: the 1:1 when chosen wide and opened last, else a wid
   assert.equal(rule.panelCentered({ panelWide: true, panelOpen: false, dockCentered: false }), false, 'the board never goes wide');
 });
 
+test('a tall left conversation shifts the office only as far as the window allows', () => {
+  assert.equal(rule.officeInset(1000, 0), 0);
+  assert.equal(rule.officeInset(1000, 480), 480);
+  assert.equal(rule.officeInset(500, 480), 300, 'keeps 200 px of office on screen');
+  assert.equal(rule.officeInset(180, 480), 0, 'no shift when the window is already that narrow');
+});
+
 test('Esc: wide goes to the side for now, from the box too; at the side it closes from the conversation only', () => {
   // Value: protects=6B and the D15 regression contract (narrow, one Esc closes; Esc in the box still does nothing); fails_when=a stray Esc closes a wide read, the box's Esc is ignored while wide, or the narrow dock changes; why_new=Esc had one regex pin; seam=pure dockEscAction()
   const esc = (e) => rule.dockEscAction({ composing: false, ...e });
@@ -97,7 +104,7 @@ test('wide, the conversation and box are drawn outside the office, beside the ri
   // The narrow dock is unchanged (D15): it stays in the bar, closes on a floor click only with an empty box.
   const dock = read('src/renderer/src/shell/MiaDock.tsx');
   assert.match(dock, /if \(draft\.trim\(\)\) return;\n\s*if \(!target\.closest\('\.cth-studio'\)/);
-  assert.match(dock, /style=\{wide \? dockWideStyle : dockStyle\}/);
+  assert.match(dock, /style=\{wide \? dockWideStyle : tall \? dockTallStyle : dockStyle\}/);
   // As wide as the message box it sits on, edge to edge (owner, 2026-11-27: "they should be aligned in width").
   assert.match(dock, /position: 'absolute', insetInlineStart: 0, insetInlineEnd: 0, bottom: 'calc\(100% \+ 8px\)',\n/);
   assert.doesNotMatch(dock.slice(dock.indexOf('const dockStyle')), /^\s*position: 'absolute'[^\n]*width: 400/m);
@@ -140,7 +147,7 @@ test('a file shown while the 1:1 is wide takes the center, and closing it brings
   assert.match(store, /return \{ fileTabs: r\.fileTabs, activeFileTab: r\.activeFileTab, floorView, \.\.\.\(fileClosedPatch\(s, floorView\) \?\? \{\}\) \};/);
   assert.match(store, /set\(\{ floorView: view, lastFixedView: view, dockAsideForFile: false \}\);/, 'another view: stays at the side');
   assert.match(store, /\{ dockOpen: false, dockFocus: undefined, dockSideForNow: false, dockAsideForFile: false,/, 'closing the 1:1 clears it');
-  assert.match(store, /\{ dockWide: on, dockSideForNow: false, dockAsideForFile: false, centerClaim: 'dock' \}/, 'Open wide clears it');
+  assert.match(store, /\{ dockWide: true, dockTall: false, dockSideForNow: false, dockAsideForFile: false, centerClaim: 'dock' \}/, 'Open wide clears the file move and the tall panel');
 
   // The file's title takes the focus on the next frame (the office stops being inert after), and a line says it opened.
   const view = read('src/renderer/src/components/FileTabView.tsx');

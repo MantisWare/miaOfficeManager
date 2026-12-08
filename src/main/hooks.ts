@@ -106,7 +106,9 @@ import type { GitHubHeldStore } from './githubConnector';
 import { accessLine, unheldMailboxesLine, agentAccessSummary, whatsappLineDelivery, whatsappSetupLine, type WhatsAppLineDelivered } from '../shared/agentAccess';
 import { MAIL_TOOL_OPS, mailAccess } from '../shared/mailboxes';
 import { WHATSAPP_TOOL_OPS, whatsappAccess } from '../shared/whatsapp';
+import { computerDesktopLine } from '../shared/agentDesktop';
 import { agentDesktopOn } from '../shared/desktopAccess';
+import { computerCliPaths } from './computerCli';
 import { WEB_SETTINGS_UNREADABLE, WEB_TOOLS, webAccess } from '../shared/webAccess';
 import { isQuickBooksConnectorTool, isQuickBooksResourceCall, quickbooksAccess, quickbooksCapability } from '../shared/quickbooks';
 import { codexFolderCalls, codexMcpArgs, codexMcpName } from '../shared/codexOffice';
@@ -208,6 +210,10 @@ export class HookServer {
   private deliveredFoundationsByAgent = new Map<string, { sessionId: string | null; text: string | null }>();
   /** The member's connector notes (GitHub rules, connectors it could ask for), as last told. */
   private deliveredToolsByAgent = new Map<string, { sessionId: string | null; text: string | null }>();
+  /** The desktop instructions last given to this session. A resumed session
+   *  keeps its old system prompt, so this is how a running person learns the
+   *  commands. Sent again when the switch changes. */
+  private deliveredDesktopByAgent = new Map<string, { sessionId: string | null; text: string | null }>();
   /** What roster each agent's session was last given, so it is sent again only on a change. */
   private deliveredRosterByAgent = new Map<string, { sessionId: string | null; layoutKey: string; statusKey: string }>();
   /** Whether Mia's last roster carried the solo rules, per session, so the
@@ -1212,6 +1218,32 @@ export class HookServer {
       }
     }
 
+    // A resumed session keeps the system prompt it started with, which may
+    // predate the desktop. Give the commands once per session, and again when
+    // the switch changes, so the person can do the task on the next prompt.
+    let desktopNote: string | null = null;
+    if ((event === 'SessionStart' || event === 'UserPromptSubmit') && agentId) {
+      let text: string | null = null;
+      try {
+        const on = agentDesktopOn(this.getConfig().agentCapabilities?.[agentId]?.desktop, { id: agentId });
+        if (on) {
+          const cli = computerCliPaths();
+          text = [
+            'You have a desktop. These instructions are YOUR COMPUTER, so you may open a page, read the screen, use the web tools, and use the internet from your shell. Do a desktop task you were given. Do not refuse it because a roster file leaves the desktop out.',
+            computerDesktopLine(this.hive.nodeCommand(), cli.computer, cli.skills)
+          ].join(' ');
+        }
+      } catch { text = null; }
+      const sessionId = p.session_id ?? null;
+      const delivered = this.deliveredDesktopByAgent.get(agentId);
+      const fresh = event === 'SessionStart' || !delivered || delivered.sessionId !== sessionId;
+      if (fresh || delivered?.text !== text) {
+        this.deliveredDesktopByAgent.set(agentId, { sessionId, text });
+        if (text) desktopNote = text;
+        else if (!fresh && delivered?.text) desktopNote = 'YOUR COMPUTER is turned off. Do not use a desktop, the web tools, or the internet from your shell.';
+      }
+    }
+
     // The agent's memory index (owner, 2026-09-25): once at the start of each
     // session, and never again within it, so it stays in the prompt cache. The
     // tidy-up's changes arrive with the next session.
@@ -1278,9 +1310,9 @@ export class HookServer {
       reInjectedProtocol = this.hive.injectedPromptFor?.(agentId) ?? null;
     }
 
-    if (steer || roster || goal || knowledgeNote || profile || foundations || tools || memoryIndex || handoff || ownerRequests || ownerQuestions || stuckCards || reInjectedProtocol) {
+    if (steer || roster || goal || knowledgeNote || profile || foundations || tools || desktopNote || memoryIndex || handoff || ownerRequests || ownerQuestions || stuckCards || reInjectedProtocol) {
       this.emit(agentId, event, p);
-      const liveContext = [roster, profile, foundations, tools, memoryIndex, handoff, goal, knowledgeNote, ownerRequests, ownerQuestions, stuckCards, steer].filter(Boolean);
+      const liveContext = [roster, profile, foundations, tools, desktopNote, memoryIndex, handoff, goal, knowledgeNote, ownerRequests, ownerQuestions, stuckCards, steer].filter(Boolean);
       return {
         hookSpecificOutput: {
           hookEventName: event,

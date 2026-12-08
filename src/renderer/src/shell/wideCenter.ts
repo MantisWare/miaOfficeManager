@@ -62,3 +62,12 @@ export function fileClosedPatch(s: { dockAsideForFile: boolean }, viewAfter: str
 
 /** The element id of the center host the wide 1:1 is drawn into (App.tsx). */
 export const DOCK_CENTER_ID = 'cth-dock-center';
+
+/** How far right the office moves when the conversation is a tall panel on the
+ *  left. `cover` is the panel's right edge. The shift stops once the office
+ *  would have less than `minRoom` px left, so it stays on screen. */
+export function officeInset(visible: number, cover: number, minRoom = 200): number {
+  const room = Math.max(0, visible);
+  const want = Math.max(0, cover);
+  return Math.min(want, Math.max(0, room - minRoom));
+}

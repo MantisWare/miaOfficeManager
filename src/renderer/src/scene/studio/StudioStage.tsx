@@ -12,6 +12,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSPr
 import { useTranslation } from 'react-i18next';
 import { useStoreWithEqualityFn } from 'zustand/traditional';
 import { useStore, actionText, liveActivity, ACTION_CLOCKING_IN, ROSTER_BOOT_HOME, type Agent } from '@/store/store';
+import { officeInset } from '@/shell/wideCenter';
 import { useClockingIn } from '@/hooks/useClockingIn';
 import type { HarnessConfig } from '@/store/config';
 import { departments, type DepartmentName } from '@/design/tokens';
@@ -217,8 +218,10 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
   // a bigger window gets a bigger office; pod and plate positions stay in
   // stage coords so relative layout is unchanged).
   const fitW = Math.max(200, box.w - bleed);
+  const dockCover = useStore((s) => s.dockCover);
+  const inset = officeInset(fitW, dockCover);
   const fitH = Math.max(200, box.h - BOTTOM_ROOM);
-  const roomW = fitW * STAGE_FILL;
+  const roomW = (fitW - inset) * STAGE_FILL;
   const roomH = fitH * STAGE_FILL;
   // A card above its pod keeps its size while the stage scales, so on a short
   // window it can rise past the top edge (Kelly's card under the top bar at
@@ -227,7 +230,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
   const lifted = plan.pods.filter((p) => p.slot.mode === 'above').map((p) => cardRect(p.slot, p.members.length));
   const k = Math.min(roomW / STAGE_W, roomH / STAGE_H,
     ...lifted.map((r) => (roomH - CARD_ROOM - r.h) / (STAGE_H - r.top - r.h)));
-  const ox = (fitW - STAGE_W * k) / 2;
+  const ox = inset + ((fitW - inset) - STAGE_W * k) / 2;
   const oy = Math.max(0, (fitH - STAGE_H * k) / 2, ...lifted.map((r) => CARD_ROOM + r.h - (r.top + r.h) * k));
   const at = (x: number, y: number): CSSProperties => ({ position: 'absolute', left: ox + x * k, top: oy + y * k });
 
@@ -236,14 +239,15 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
   // over 240 ms (FLIP, docs/designs/needs-you-empty-state.md eng R3), never
   // re-rendered per frame. Reduced motion skips the ease.
   const flipRef = useRef<HTMLDivElement>(null);
-  const geom = useRef<{ k: number; ox: number; oy: number; bleed: number } | null>(null);
+  const geom = useRef<{ k: number; ox: number; oy: number; bleed: number; inset: number } | null>(null);
   useLayoutEffect(() => {
     const prev = geom.current;
-    geom.current = { k, ox, oy, bleed };
+    geom.current = { k, ox, oy, bleed, inset };
     const el = flipRef.current;
-    // Only a column change eases. The stage's own few pixel resize that
-    // follows it lands inside the running ease rather than restarting it.
-    if (!prev || !el || prev.bleed === bleed) return;
+    // Only a column change, or the tall conversation opening, eases. The
+    // stage's own few pixel resize that follows it lands inside the running
+    // ease rather than restarting it.
+    if (!prev || !el || (prev.bleed === bleed && prev.inset === inset)) return;
     if (prev.k === k && prev.ox === ox && prev.oy === oy) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const sc = prev.k / k;
@@ -252,7 +256,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
     void el.getBoundingClientRect();
     el.style.transition = 'transform 240ms cubic-bezier(0.2, 0, 0, 1)';
     el.style.transform = '';
-  }, [k, ox, oy, bleed]);
+  }, [k, ox, oy, bleed, inset]);
 
   // Pause every animation while nobody can see the stage (DESIGN.md 11.2).
   const [docHidden, setDocHidden] = useState(document.hidden);

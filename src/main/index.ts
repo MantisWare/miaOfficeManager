@@ -2921,7 +2921,8 @@ function writeFleetSnapshot(): void {
           lastTool: spans.length ? spans[spans.length - 1].tool : null,
           lastActiveSecAgo: u ? Math.round((now - u.ts) / 1000) : null,
           inboxBacklog: hive.inboxBacklog(id),
-          onHold: !!a.onHold
+          onHold: !!a.onHold,
+          desktop: agentDesktopOn(readConfig().agentCapabilities?.[id]?.desktop, { id })
         };
       });
     hive.writeFleetSnapshot({ ts: now, agents });
