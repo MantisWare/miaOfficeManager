@@ -9,7 +9,7 @@
 
 A MantisWare product. Mia runs the office. You run the business. She only taps you when a decision actually needs a human, which is the entire point of having a manager.
 
-**[miaofficemanager.com](https://miaofficemanager.com)**
+**[miaofficemanager.com](https://miaofficemanager.com)** · [Style guide](./STYLE-GUIDE.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./branding/reference/studio/home-dark.png">
@@ -19,9 +19,9 @@ A MantisWare product. Mia runs the office. You run the business. She only taps y
 Pick the kind of business, then the people. Each one is an AI teammate with a job, a folder, and a memory. The whole office runs on your computer, on the Claude plan you already pay for.
 
 <p>
-  <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-FF6B6B.svg?style=flat-square&labelColor=1A1320"></a>
-  <img alt="Status: early release" src="https://img.shields.io/badge/status-early%20release-FFFDF5.svg?style=flat-square&labelColor=1A1320">
-  <img alt="Platform: macOS and Windows 11" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%2011-FFFDF5.svg?style=flat-square&labelColor=1A1320">
+  <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1A1A1A.svg?style=flat-square&labelColor=1A1A1A"></a>
+  <img alt="Status: early release" src="https://img.shields.io/badge/status-early%20release-FAFAF8.svg?style=flat-square&labelColor=1A1A1A">
+  <img alt="Platform: macOS and Windows 11" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%2011-FAFAF8.svg?style=flat-square&labelColor=1A1A1A">
 </p>
 
 <br>

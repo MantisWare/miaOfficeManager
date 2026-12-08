@@ -21,9 +21,8 @@ point here.
    and in the token files (§14). Do not paste a hex value into a component.
 
 **Version.** v2 "Studio", adopted 2026-09-30. It replaces the v1 pixel system
-(`archive/DESIGN-v1-pixel.md`). As of adoption, **neither the app nor the site has been
-migrated**: both still render v1. The migration is tracked in §17. Until an item there is
-closed, the code is behind the spec, not the other way round.
+(`archive/DESIGN-v1-pixel.md`). The desktop app renders v2. Open website rows stay
+in §17. Where this file and the code disagree, record the gap there.
 
 **Reference screens.** The v2 screens are in [`reference/studio/`](./reference/studio/)
 (§20), shot from the app's own components. When this text and a reference screen disagree,
@@ -35,14 +34,9 @@ this text wins.
 
 ### 1.1 The idea
 
-Mia is the boss who kept every job on her own desk and called it leadership.
-MiaOfficeManager is the office she should have run: a team of AI agents that does the
-work, while the owner signs off on it. Every design decision reinforces one of two
-things. Either **the work is delegated**, or **you stay in control**.
-
-v2 makes the first one visible. The home screen is an office you can watch: work comes in
-through mailboxes, goes to Mia, and she hands it to whoever's job it is. Only what
-Mia can't settle comes to you.
+MiaOfficeManager is a desktop office for a small team of AI coworkers. The owner
+talks to Mia, who routes work to the departments and brings back decisions that
+need the owner. The floor shows who is doing the work on the owner's computer.
 
 ### 1.2 Why v2
 
@@ -69,57 +63,30 @@ There is no louder web palette. A hue means the same thing everywhere: coral mea
 
 ### 1.4 The mark
 
-A drawn capital M standing on a short coral desk. The desk is the work. The M is Mia,
-who stands on it. There is no slash: a line through the letter was the old mark.
+An M roofline around two department pods and Mia's central glass office. The path
+and pane are drawn on a 16 × 16 canvas in the brand generator. The standalone
+mark starts at 16 px. Keep clear space of at least one eighth of its width.
 
-**Construction.** One filled path and one rounded bar, in a 16 × 16 box. Origin
-top-left, `x` right, `y` down. The path, in order:
-
-`(2.1, 2.8) (2.1, 13.2) (4.55, 13.2) (4.55, 8.15) (8, 11.85) (11.45, 8.15) (11.45, 13.2) (13.9, 13.2) (13.9, 2.8) (11.15, 2.8) (8, 6.85) (4.85, 2.8)`
-
-The desk is a rounded rectangle at `x 3.4, y 14.35, width 9.2, height 1.05, radius 0.52`.
-
-**Colors.** The mark does not follow the theme.
-
-| Use | M | Desk | Ground |
+| Use | Roof and pods | Glass office | Ground |
 |---|---|---|---|
-| On light | `#1A1320` | `#FF6B6B` | transparent or `#F7F7FB` |
-| On dark | `#ECEAF4` | `#FF6B6B` | transparent or `#14131C` |
+| On light | `#1A1A1A` | `#2965EC` | transparent or `#FAFAF8` |
+| On dark | `#ECECEE` | `#9BB6F5` | transparent or `#0B0C0E` |
 
-The desk is always `#FF6B6B`, which is the logo coral, not the UI coral (§3.2). The mark
-is a logo, not UI.
-
-**Size and space**
-
-- Draw it as SVG, or as a raster of that SVG. Minimum 16 px.
-- Clear space is 2 units (1/8 of the mark's width) on every side.
-- In the app top bar the mark is 26 px.
-
-**Don't**
-
-- Don't rotate, outline, add a shadow to, or recolor the mark.
-- Don't put a line through the M, and don't draw it as pixels.
-- Don't put the mark on coral or on a busy image.
-- Don't use pixel art in the brand.
+Use the matching theme mark on a plain surface and preserve its proportions.
 
 ### 1.5 Wordmark
 
-`MiaOfficeManager` in **Sora SemiBold (600)**,
-letter-spacing `-0.02em`, all in ink. Coral appears only in the mark's desk.
-
-- Beside the mark, the wordmark's cap height is 55 to 60% of the mark's height, and the
-  gap is 10 px at 26 px mark size (scale proportionally).
-- In the app the lockup sits at the left of the top bar (§7.1). On the web it is the nav
-  logo.
-- The lockup files in `logo/lockup/` are outlined, so no font is needed.
+Set **MiaOfficeManager** in Sora SemiBold (600) with `-0.02em` tracking.
+The horizontal lockup is for title bars and headers. The stacked lockup fits
+square compositions. Keep the horizontal lockup at least 150 px wide.
+Both SVG lockups include outlined letterforms.
 
 ### 1.6 App icon [App]
 
-The M on a tile. Canvas 1024 × 1024, tile inset 100 px (824 × 824),
-macOS continuous corner radius 185 px, tile fill `#FFFDF5` with a 2 px inner line
-`#1A1320` at 12% opacity, mark at 512 × 512 centered. Windows `.ico` and Linux PNGs use
-the square tile with no radius. Favicons and the Apple touch icon use the same `#FFFDF5`
-ground.
+The dark-surface mark is centered on a graphite `#22252B` tile. The macOS
+master uses a 1024 × 1024 canvas and an 824 × 824 rounded tile. The mark uses a
+640 × 640 canvas within it. Windows and favicons use a square tile for clarity
+at small sizes. Linux uses the rounded PNG master.
 
 ### 1.7 Name, cast, parody and legal lines
 
@@ -169,20 +136,20 @@ light only (§15).
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg` | `#F7F7FB` | `#14131C` | App and page ground, stage ground |
-| `floor` | `#E9E7F7` | `#26223B` | Studio platform floor, subtle fills |
-| `card` | `#FFFFFF` | `#1F1E2B` | Cards, panels, inputs, popovers |
-| `card-2` | `#FAFAFD` | `#24233A` | Inset rows inside a card (stats strip, input fill) |
-| `rail` | `#F8F7FC` | `#181722` | Right column ground (§3.8 allows a 2 stop gradient `#FBFBFE` to `#F6F5FB` in light) |
-| `chrome` | `#F1F0F8` | `#1B1A26` | macOS title bar strip, top bar ground under 70% white |
-| `ink` | `#1E1B2E` | `#ECEAF4` | Primary text, primary buttons (light), icons |
-| `ink-2` | `#4A4660` | `#CFCCDD` | Secondary text, captions, tab labels |
-| `ink-3` | `#6C6884` | `#A5A2B8` | Tertiary text: meta, placeholders, hints, legends |
-| `ink-4` | `#B4B1C6` | `#8C89A0` | **Non-text only**: disabled icons, info icon ring, decorative dots |
-| `line` | `#E8E6F2` | `rgba(255,255,255,.09)` | Card borders, dividers (decorative) |
-| `line-2` | `#DAD7EA` | `rgba(255,255,255,.14)` | Stronger dividers, secondary button border |
-| `line-input` | `#8F8AA6` | `#76728C` | Boundaries that identify a control (input, textarea, select, switch track off). 3:1 or better |
-| `neutral-soft` | `#F0EFF5` | `#2A2938` | Idle pill fill, quiet chips |
+| `bg` | `#FAFAF8` | `#0B0C0E` | App and page ground, stage ground |
+| `floor` | `#F0F0ED` | `#111215` | Studio platform floor, subtle fills |
+| `card` | `#FFFFFF` | `#141518` | Cards, panels, inputs, popovers |
+| `card-2` | `#F7F7F5` | `#18191E` | Inset rows inside a card (stats strip, input fill) |
+| `rail` | `#F4F4F1` | `#111215` | Right column ground |
+| `chrome` | `#ECECE9` | `#101114` | macOS title bar strip, top bar ground under 70% white |
+| `ink` | `#1A1A1A` | `#ECECEE` | Primary text, primary buttons (light), icons |
+| `ink-2` | `#3F3F42` | `#C8C8CC` | Secondary text, captions, tab labels |
+| `ink-3` | `#62656B` | `#9A9DA5` | Tertiary text: meta, placeholders, hints, legends |
+| `ink-4` | `#A8A8A4` | `#6E6E74` | **Non-text only**: disabled icons, info icon ring, decorative dots |
+| `line` | `#E8E8E4` | `rgba(255, 255, 255, .08)` | Card borders, dividers (decorative) |
+| `line-2` | `#DCDCD6` | `rgba(255, 255, 255, .14)` | Stronger dividers, secondary button border |
+| `line-input` | `#878A8E` | `#777B86` | Boundaries that identify a control (input, textarea, select, switch track off). 3:1 or better |
+| `neutral-soft` | `#F0F0ED` | `#1A1B20` | Idle pill fill, quiet chips |
 
 Never `#000` or `#FFF` for text in dark mode. White text on dark fills is `#FFFFFF`
 only on `ink` buttons in light mode.
@@ -194,24 +161,16 @@ Each accent has three roles: the **base** (dots, strokes, icons, fills without t
 
 | Hue | Meaning | Base light | Soft light | Text light | Base dark | Soft dark | Text dark |
 |---|---|---|---|---|---|---|---|
-| `coral` | Needs you. Only the owner's to-dos | `#FF5A5F` | `#FFECEC` | `#C8303A` | `#FF5A5F` | `rgba(255,90,95,.16)` | `#FF8C90` |
-| `green` | Done, on, live, good | `#1FB872` | `#E3F7EC` | `#157D4D` | `#34CD8A` | `rgba(52,205,138,.14)` | `#34CD8A` |
-| `blue` | Working | `#4C6FFF` | `#E8EDFF` | `#3553E8` | `#8FA3FF` | `rgba(124,147,255,.16)` | `#8FA3FF` |
-| `violet` | Thinking, a question between teammates | `#8B5CF6` | `#F0EAFE` | `#7043E6` | `#B69CFF` | `rgba(167,139,250,.17)` | `#B69CFF` |
-| `amber` | Sticky notes, a proposal, a loop warning | `#F2A93B` | `#FFF4DF` | `#8F5C07` | `#F2B45A` | `rgba(242,180,90,.15)` | `#F2B45A` |
-| `indigo` | Mia, links, focus, requests | `#6C5CE7` | `#EEEBFD` | `#4338CA` | `#9D90FF` | `rgba(157,144,255,.16)` | `#A99FFF` |
+| `coral` | Needs you | `#DC2626` | `#FDECEC` | `#B91C1C` | `#EF4444` | `rgba(239, 68, 68, .16)` | `#FCA5A5` |
+| `green` | Done or connected | `#1B7A32` | `#E5F4E9` | `#166534` | `#4ECB71` | `rgba(78, 203, 113, .16)` | `#4ECB71` |
+| `blue` | Working and handoffs | `#2965EC` | `#E8EEFC` | `#1D4ED8` | `#9BB6F5` | `rgba(41, 101, 236, .18)` | `#9BB6F5` |
+| `violet` | Thinking and questions | `#5E6A78` | `#EEF1F4` | `#3E4854` | `#C5CDD6` | `rgba(197, 205, 214, .14)` | `#C5CDD6` |
+| `amber` | Proposals and warnings | `#B7791F` | `#FBF3E4` | `#8A5A10` | `#E9C46A` | `rgba(233, 196, 106, .16)` | `#E9C46A` |
+| `indigo` | Selection and focus | `#1A1A1A` | `#EAEAE6` | `#1A1A1A` | `#F1F1EF` | `rgba(241, 241, 239, .12)` | `#F1F1EF` |
 
-**Coral fills that carry text** (the Needs you button, count badges, a coral primary
-button) use `coral-strong` `#D4363D` in light mode (4.78:1 with white). In dark mode they
-keep `#FF5A5F` and use `ink-on-coral` `#14131C` text (6.0:1). Plain `#FF5A5F` with white
-text measures 3.05:1 and is not allowed for text under 18.66 px bold.
-
-Rules:
-
-- Coral is reserved. No decorative coral, no coral CTA on the website, no coral for
-  errors that the owner doesn't have to act on (use `ink-2` with an icon).
-- A new accent needs all six columns at once, or none.
-- The logo coral `#FF6B6B` (§1.4), the desk under the M, is not a UI token.
+Owner attention badges and filled red controls use `coral-strong` with the
+matching `on-coral` token. Reserve red for work that requires owner attention.
+Every status uses a text label or an accessible name alongside the color.
 
 ### 3.3 Message acts [Both]
 
@@ -220,7 +179,7 @@ hive message act:
 
 | Act | Token | Color | Glyph |
 |---|---|---|---|
-| `request` | `act-request` | light `#5B55C9`, dark `#8F89F2` | envelope |
+| `request` | `act-request` | light `#2965EC`, dark `#9BB6F5` | envelope |
 | `query` | `act-question` | `violet` base | `?` |
 | `propose` | `act-propose` | `amber` base | envelope with a dot |
 | `inform` | `act-inform` | `ink-4` | envelope, outline only |
@@ -264,7 +223,7 @@ monitor with code, operations box, team sparkle. They sit in the department tab 
 | `it` | IT Engineer, IT Security | `#E0E6F7` | `#BAC5E8` | `#9DABDA` | `#5468C4` |
 | `operations` | Supply Chain, Inventory & Shipping, Quality Control | `#D5F3F4` | `#A9E3E5` | `#86D2D5` | `#169BA3` |
 | `team` | A new job written in the hire wizard | `#EDEBF6` | `#D8D5EA` | `#C4C0DE` | `#6C6884` |
-| `manager` | Mia | glass (§8.4) | | | `#6C5CE7` |
+| `manager` | Mia | glass (§8.4) | | | `#2965EC` |
 
 **Wash** (owner, 2026-11-05; `docs/designs/ask-me-department-colors.md`). A department's
 lightest tint, for the chips of the Ask me department row (§7.8): `l` mixed half into `card`
@@ -320,24 +279,18 @@ person. A person can be Working and still have "1 for you".
 
 ### 3.6 Logo colors
 
-`#1A1320` (M on light), `#ECEAF4` (M on dark), `#FF6B6B` (slash). Fixed. See §1.4.
+Use the light and dark mark variants in §1.4. The pane uses the theme's blue.
 
 ### 3.7 Shadows as color
 
-| Token | Light | Dark |
-|---|---|---|
-| `shadow-sm` | `0 1px 2px rgba(30,27,46,.05)` | `0 1px 2px rgba(0,0,0,.35)` |
-| `shadow-md` | `shadow-sm, 0 6px 18px rgba(62,52,140,.08)` | `shadow-sm, 0 8px 22px rgba(0,0,0,.32)` |
-| `shadow-lg` | `shadow-sm, 0 10px 30px rgba(62,52,140,.10)` | `shadow-sm, 0 12px 32px rgba(0,0,0,.40)` |
-| `shadow-hub` | `shadow-sm, 0 10px 26px rgba(92,76,220,.14)` | `shadow-sm, 0 10px 26px rgba(0,0,0,.45)` |
-| `shadow-coral` | `0 4px 14px rgba(212,54,61,.30)` | `0 4px 14px rgba(255,90,95,.25)` |
-| `ring-select` | `0 0 0 3px rgba(30,27,46,.08)` | `0 0 0 3px rgba(236,234,244,.12)` |
+Use the `shadow-*` and `ring-select` tokens from the renderer or the generated
+brand palette for each theme.
 
 ### 3.8 Gradients [Both]
 
 Allowed only here: the stage's radial light (white at 0 to transparent at 70%, 900 × 520
 ellipse at the stage center), the rail's two stop vertical gradient, the context meter
-fill (`#8E83F5` to `#6C5CE7`), glass and glow in the studio illustration (§8), and the
+fill (`#9BB6F5` to `#2965EC`), glass and glow in the studio illustration (§8), and the
 web hero's backdrop (the same radial light). Nowhere else.
 
 ---
@@ -528,7 +481,7 @@ layer, so the update badge's cards keep competing at 400.
 
 Office, Tasks, Pulse (§7.27), Who talks to whom, then any **file tabs** (docs/designs/open-file-tab.md).
 Tab: `t-ui` 500, `ink-2`, padding 7 × 13, `r-md`.
-Active: `ink` fill, white text (dark mode: `ink` fill `#ECEAF4`, text `#14131C`). No tab
+Active: `ink` fill, `bg` text (dark: `#ECECEE` on `#0B0C0E`). No tab
 carries a count: the Needs you button (§7.5) is the one coral number, what is waiting on
 the owner. A blocked count on Tasks beside it read as the same thing with a different
 number (owner, 2026-10-01); blocked work shows in the board's Blocked column and on
@@ -936,8 +889,8 @@ The group list is data driven: a new enforced capability adds a group. Nothing a
 before it is enforced (§2.4).
 
 **Work** (terminal). A row: eye icon plus "Watching" and a live dot; zoom (minus, 100%,
-plus) as a segmented group ("Focus" only when focus mode is on, `SHOW_FOCUS_MODE`). Then the terminal pane: `#1B1A28` fill in
-both themes, `r-lg`, JetBrains Mono 12 px, padding 14. Locked input line at the bottom:
+plus) as a segmented group ("Focus" only when focus mode is on, `SHOW_FOCUS_MODE`). Then the terminal pane: `card` fill in
+each theme, `r-lg`, JetBrains Mono 12 px, padding 14. Locked input line at the bottom:
 lock icon plus "Locked while Mia runs Kelly. Talk 1:1 to type." Under the pane:
 secondary "Message Mia about Kelly", primary "Talk 1:1", hint "Mia sends Kelly no
 work during a 1:1". In a 1:1 the input unlocks and the message queue composer (attach,
@@ -1007,14 +960,13 @@ instead of its label card, so an idle office stays calm (owner, 2026-09-30).
 
 ### 7.15 For you badge
 
-Pill, `coral` soft fill, 1 px `#FFC7C9` border (dark: `coral` at 35%), `coral` text
-`#C8303A` (dark `#FF8C90`), `t-micro` 600, a 5 px `coral` dot, "1 for you". Shown only
+Pill, `coral` soft fill, a `coral` border at 35%, `coral-text`, `t-micro` 600, a 5 px `coral` dot, "1 for you". Shown only
 when an Ask me card is tagged to this person. It is a button: it opens the Needs you board at
 the pod's newest ask with focus in its reply field; the rest of the pod still opens the panel.
 
 ### 7.16 Sticky count
 
-17 px square, `#FFE58A` fill, `#6B5200` mono 10 px 600 text (5.9:1), rotated −5°, corner
+17 px square, `amber-soft` fill (`#FBF3E4`), `amber-text` (`#8A5A10`) mono 10 px 600 text (5.4:1), rotated −5°, corner
 radius 2 2 6 2, `shadow-sm` tinted amber. Count of tasks this person is doing. Click opens
 the first task.
 
@@ -1051,7 +1003,7 @@ The name is `t-micro` 400 `ink-3`, "Nobody yet" when nobody holds it. Its access
 says the channels and the holder ("support@harborpine.com and WhatsApp +1 555 0142,
 Kelly").
 
-Broken: coral soft fill, `#FFC7C9` border, coral top rule, the broken channel's icon in
+Broken: coral soft fill, a `coral` border at 35%, coral top rule, the broken channel's icon in
 `coral` text, and a last line in `coral` text 600, "Password stopped working" or
 "WhatsApp stopped working" ("Both stopped working" when two are), with a small "Fix"
 coral pill that opens Settings, Connections at that channel (Mailboxes or WhatsApp; just
@@ -1215,7 +1167,7 @@ Centered overlay over the stage (never over the right column), 528 px wide, `r-2
   fill, `bg` text, a caret to its link, `r-lg`, `shadow-lg`, title 13/600, body 13, links 12.
   White on the white card was hard to read (owner, 2026-10-02).
 - Info tip: a 15 px circle, 1 px `ink-4` ring, "i" in `ink-3`. Hover or focus shows a
-  tooltip: `ink` fill, white `t-meta`, `r-md`, max 260 px. (Dark: `#ECEAF4` fill, `#14131C`
+  tooltip: `ink` fill, `bg` text, `r-md`, max 260 px. (Dark: `#ECECEE` fill, `#0B0C0E`
   text.)
 - Toasts (completion, update, Claude Code update): bottom right above the bottom bar,
   `card`, `line`, `r-xl`, `shadow-lg`, 360 px max, up to 4 stacked. Auto dismiss per today.
@@ -1758,10 +1710,10 @@ at 75% (dark: 13%) runs along the top front edges. Strokes match fills; no outli
 
 ### 8.2 Platform
 
-A raised floor slab in `floor` tones: top `#F1EFFB` to `#E4E1F5` (dark `#302B49` to
-`#26223B`), left `#D7D3EF`, right `#C6C0E6`, a white grid at 70% (dark 5%), a soft
-`#8A82C9` shadow at 22% beneath (dark black at 55%). The stage ground carries the radial
-light (§3.8) and a faint dot grid masked to the edges.
+A raised floor slab in `floor` tones: top `#F4F4F1` to `#E8E8E4` (dark `#1A1B20` to
+`#141518`), left `#E4E4E0` (dark `#18191E`), right `#D4D4CE` (dark `#111215`), a white grid at 70% (dark 5%), an ink
+shadow at 16% beneath (dark black at 55%). The stage ground carries the radial
+light (§3.8), white in both themes, and a faint dot grid masked to the edges.
 
 ### 8.3 Pods
 
@@ -1794,8 +1746,8 @@ spaced 0.5 for Latin words and unspaced for scripts that join, such as Arabic.
 
 ### 8.4 Mia's glass pod
 
-A raised platform with a glass box (back wall white at 78%, front at 42%; dark: indigo
-tinted at 20% and 10%), two monitors, a ring on the floor in `indigo`, and a name plate on
+A raised platform with a glass box (back wall white at 78%, front at 42%; dark: blue
+glass at 18% and 8%), two monitors, a ring on the floor in `blue`, and a name plate on
 the front glass just right of his door, sized to the glass: a 12 px tall ink plate, his name
 in white Sora 600 at 8 px (shortened with an ellipsis past 12 letters), and a status light
 that glows green while he works; it always ends before the glass's corner (owner,
@@ -1807,9 +1759,9 @@ than a desk (72) so his walls carry his numbers:
   fill the board the way four did. Each column's count in mono inside the board's top (never
   on its edge) in the column color, up to four stickies under it. Stickies pop
   on; Doing breathes; his marker writes under the columns while he works.
-- Right wall, above the monitors: a lit sign (ink, indigo rim) with three mono numbers and
+- Right wall, above the monitors: a lit sign (ink, blue rim) with three mono numbers and
   glyphs: handed out today, waiting on you (coral when above zero), kept; his context gauge
-  along its bottom (indigo, amber at 65%, coral at 85%). Numbers tick when they change.
+  along its bottom (blue, amber at 65%, coral at 85%). Numbers tick when they change.
 - The clock (real time, rings for scheduled jobs) at the front end of the left wall, with
   clear space between it and the board.
 
@@ -2721,7 +2673,7 @@ quote bubbles, instant panel swaps. The web hero shows the still.
   bold and up; 3:1 for control boundaries (`line-input`) and focus indicators. The values in
   §3 are measured; keep them measured. Decorative lines (`line`, `line-2`) are not control
   boundaries.
-- Focus: 2 px `indigo` (`#6C5CE7`, 4.9:1 on `card`) outline with 2 px offset on every
+- Focus: 2 px `indigo` (light `#1A1A1A`, 17.4:1 on `card`; dark `#F1F1EF`, 16.1:1 on `card`) outline with 2 px offset on every
   interactive element, including pod label cards and graph nodes. Web: 3 px, 3 px offset.
 - Keyboard: Tab reaches everything. On the stage, Tab enters the pods, arrow keys move
   between label cards in reading order, Enter selects, Esc returns focus to the board.
@@ -2786,7 +2738,7 @@ points at a real release.
 
 Rules:
 
-- Change §3 here, then `source/build.py`, then run it; then the app and site files.
+- Change the app token values and §3 together, then regenerate the kit with `source/build.py`.
 - A token that exists on one surface only says so in a comment.
 - **[Web]** Any edit to `site.css` bumps the `?v=` query in `index.html` and `404.html`.
 
@@ -2795,7 +2747,7 @@ Rules:
 ## 15. Themes
 
 - **[App]** Light and dark, one token swap. The terminal follows the switch as today.
-  Dark is lifted: the ground is `#14131C`, never `#000`; text is `#ECEAF4`, never `#FFF`.
+  The dark ground is `#0B0C0E` and primary ink is `#ECECEE`.
 - **[App]** The TV show office themes (`OfficeThemePicker`) are retired with the floor.
 - **[Web]** Light only. The brand's first impression is the light studio.
 
@@ -2805,7 +2757,7 @@ Rules:
 
 1. Decide at the right level. If it changes what a color, face or shape *means*, it is a
    brand change (§1 to §4, §8) and is decided for both surfaces at once.
-2. Edit this file, then `source/build.py` and the token files, then components.
+2. Edit this file and the theme tokens. Regenerate the kit before updating consumers.
 3. Before merging a visual change, check the app at 1280 × 800 and 1440 × 900 in both
    themes and in Arabic, and the web at the §5.3 widths.
 4. Record deliberate deviations in §17 with a reason, or remove them.
@@ -2854,7 +2806,8 @@ Needs you rework on `design/studio-v2`, through 2026-10-01). Each row is **Fix**
 
 | Date | Change |
 |---|---|
-| 2026-12-07 | The mark is a drawn M on a coral desk (§1.4, §1.6). The pixel M with a slash through it is retired. Files are `logo/mark/mark-*`. |
+| 2026-12-08 | The running app follows the style guide: paper and graphite surfaces, blue glass for work, red only for owner attention. Window ground, stage light, Mia's sign, flight tokens, the terminal, and the update card leave the old cream and purple. |
+| 2026-12-07 | The mark is an M roofline around two pods and Mia's blue glass office (§1.4, §1.6). The pixel M with a slash through it is retired. Files are `logo/mark/mark-*`. |
 | 2026-10-03 | Floor character: each person is drawn as their character's prop, and each department has a line icon (§3.4, §7.10, §7.14, §7.17); desks carry their person's prop, and the floor has plants and a water cooler (§8.3); the ring holds up to 9 pods, operations and team included (§8.9); banter goes to a partner who would say it (§8.8). The right column shows on the Office view only (§7.6). No pack caption beside Hire (§7.19). Tasks view: a Waiting column that only Mia sets (§7.20, §7.21). Who talks to whom: a time range instead of the last 200 messages, people as their props, no Topics (§7.22). |
 | 2026-10-03 | Tasks view: the dismiss `x` closes a card as Done by the owner's decision ("Closed by owner"), never deletes it; "With Mia", "Mia hasn't moved this" and "Nothing asked" on cards; Task detail's status offers To do, Doing and Done (§7.20, §7.21). |
 | 2026-10-05 | Web: platform switch, Beta tag and install dialog drawings for the download page (§9.8 to §9.10). |
