@@ -47,6 +47,7 @@
     "i18next": "^26.3.6",
     "imapflow": "^2.0.7",
     "mailparser": "^3.9.28",
+    "microsandbox": "0.8.4",
     "node-pty": "^1.0.0",
     "nodemailer": "^10.0.10",
     "react": "^18.3.1",

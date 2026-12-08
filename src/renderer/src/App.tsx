@@ -30,6 +30,7 @@ import { SidebarSplitter } from '@/components/SidebarSplitter';
 import { acquireTerminal } from '@/components/terminalPool';
 import { TaskDetailOverlay } from '@/components/TaskDetailOverlay';
 import { DesktopModal } from '@/components/desktop/DesktopModal';
+import { DesktopPreview } from '@/components/desktop/DesktopPreview';
 import { useTranslation } from 'react-i18next';
 import { TopBar, NeedsYouStrip } from '@/shell/TopBar';
 import { setDialogsSuspended } from '@/shell/useDialog';
@@ -623,6 +624,7 @@ export function App() {
             ) : (
               <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 12px 0' }}>
                 <NeedsYouStrip />
+                <DesktopPreview agentId={agent.id} />
                 <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
                   <AgentDetailPanel agent={agent} />
                 </div>

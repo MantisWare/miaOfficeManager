@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { COMPUTER_IMAGE, DOCKER_MISSING, containerName, dockerRunArgs, imageMissingDetail, isAgentId } from '../../shared/agentDesktop';
+import { COMPUTER_IMAGE, DOCKER_MISSING, containerName, containerPresence, dockerRunArgs, imageInspectPresent, imageMissingDetail, isAgentId } from '../../shared/agentDesktop';
 import type { SandboxProvider } from './provider';
 
 function run(args: string[], opts?: { timeout?: number; maxBuffer?: number; encoding?: BufferEncoding | 'buffer' }): Promise<{ stdout: string | Buffer; stderr: string; code: number }> {
@@ -11,22 +11,33 @@ function run(args: string[], opts?: { timeout?: number; maxBuffer?: number; enco
       maxBuffer: opts?.maxBuffer ?? 1024 * 1024,
       encoding: encoding === 'buffer' ? 'buffer' : encoding
     }, (err, stdout, stderr) => {
-      const code = typeof err?.code === 'number' ? err.code : (err ? 1 : 0);
-      if (err && (stdout === undefined || (typeof stdout === 'string' && stdout.length === 0) || (Buffer.isBuffer(stdout) && stdout.length === 0))) {
+      if (err) {
         reject(err);
         return;
       }
-      resolve({ stdout, stderr: String(stderr ?? ''), code });
+      resolve({ stdout, stderr: String(stderr ?? ''), code: 0 });
     });
   });
+}
+
+function exitCode(err: unknown): number {
+  const code = (err as { code?: unknown }).code;
+  return typeof code === 'number' ? code : 1;
+}
+
+function exitStdout(err: unknown): string {
+  const stdout = (err as { stdout?: unknown }).stdout;
+  if (typeof stdout === 'string') return stdout;
+  if (Buffer.isBuffer(stdout)) return stdout.toString('utf8');
+  return '';
 }
 
 async function inspectState(name: string): Promise<'missing' | 'running' | 'stopped'> {
   try {
     const res = await run(['inspect', '-f', '{{.State.Running}}', name], { timeout: 8000 });
-    return String(res.stdout).trim() === 'true' ? 'running' : 'stopped';
-  } catch {
-    return 'missing';
+    return containerPresence(res.code, String(res.stdout));
+  } catch (err) {
+    return containerPresence(exitCode(err), exitStdout(err));
   }
 }
 
@@ -42,10 +53,21 @@ export class DockerSandbox implements SandboxProvider {
 
   async ensureImage(): Promise<{ ok: boolean; detail: string }> {
     try {
-      await run(['image', 'inspect', COMPUTER_IMAGE], { timeout: 8000 });
+      const res = await run(['image', 'inspect', COMPUTER_IMAGE], { timeout: 8000 });
+      if (imageInspectPresent(res.code) !== true) return { ok: false, detail: imageMissingDetail(COMPUTER_IMAGE) };
       return { ok: true, detail: '' };
     } catch {
-      return { ok: false, detail: imageMissingDetail() };
+      return { ok: false, detail: imageMissingDetail(COMPUTER_IMAGE) };
+    }
+  }
+
+  private async create(agentId: string, homeDir: string): Promise<void> {
+    try {
+      await run(dockerRunArgs(agentId, homeDir), { timeout: 60000 });
+    } catch (err) {
+      const text = `${(err as { message?: string }).message ?? ''}\n${(err as { stderr?: string }).stderr ?? ''}`;
+      if (/no such image|unable to find image|pull access denied/i.test(text)) throw new Error(imageMissingDetail(COMPUTER_IMAGE));
+      throw err;
     }
   }
 
@@ -67,9 +89,15 @@ export class DockerSandbox implements SandboxProvider {
     const name = containerName(agentId);
     const state = await inspectState(name);
     if (state === 'missing') {
-      await run(dockerRunArgs(agentId, homeDir), { timeout: 60000 });
+      await this.create(agentId, homeDir);
     } else if (state === 'stopped') {
-      await run(['start', name], { timeout: 30000 });
+      try {
+        await run(['start', name], { timeout: 30000 });
+      } catch (err) {
+        const missing = /no such container|no such object/i.test(`${(err as { message?: string }).message ?? ''}\n${(err as { stderr?: string }).stderr ?? ''}`);
+        if (missing !== true) throw err;
+        await this.create(agentId, homeDir);
+      }
     }
     let ready = false;
     for (let i = 0; i < 25; i += 1) {

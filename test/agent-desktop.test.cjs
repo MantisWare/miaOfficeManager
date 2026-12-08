@@ -48,6 +48,15 @@ test('idle stop waits for no viewers and no run', () => {
   assert.equal(desk.machineBusy({ viewers: 0, execution: false, mode: 'teach' }), true);
 });
 
+test('a failed docker inspect is a missing desktop, even when stdout is not empty', () => {
+  assert.equal(desk.containerPresence(1, '\n'), 'missing');
+  assert.equal(desk.containerPresence(1, '[]\n'), 'missing');
+  assert.equal(desk.containerPresence(0, 'false\n'), 'stopped');
+  assert.equal(desk.containerPresence(0, 'true\n'), 'running');
+  assert.equal(desk.imageInspectPresent(1), false);
+  assert.equal(desk.imageInspectPresent(0), true);
+});
+
 test('docker run args publish no host port', () => {
   const args = desk.dockerRunArgs('oscar', '/tmp/home');
   assert.equal(args.includes('-p'), false);
@@ -89,7 +98,7 @@ test('missing Docker or image does not start a container', async () => {
     const unbuilt = serviceFor(dir, noImage);
     const detail = await unbuilt.ensure('oscar');
     assert.equal(detail.dockerOk, true);
-    assert.match(detail.detail, /docker build -t miaofficemanager-computer:local infra\/computer/);
+    assert.match(detail.detail, /debian:trixie-slim/);
     assert.equal(noImage.startCount, 0);
   } finally {
     cleanup();
@@ -258,11 +267,28 @@ test('profile preview and center modal are wired', () => {
   const root = path.join(__dirname, '..');
   const profile = fs.readFileSync(path.join(root, 'src/renderer/src/components/ProfileTab.tsx'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'src/renderer/src/App.tsx'), 'utf8');
+  const preview = fs.readFileSync(path.join(root, 'src/renderer/src/components/desktop/DesktopPreview.tsx'), 'utf8');
   const security = fs.readFileSync(path.join(root, 'docs/SECURITY.md'), 'utf8');
-  assert.match(profile, /DesktopPreview/);
+  assert.doesNotMatch(profile, /DesktopPreview/);
+  assert.match(app, /<DesktopPreview agentId=\{agent\.id\} \/>/);
+  assert.match(preview, /aria-expanded/);
+  assert.match(preview, /textAlign: 'center'/);
   assert.match(app, /DesktopModal/);
   assert.match(security, /no published/);
-  assert.match(security, /docker exec/);
+  assert.match(security, /Micro Sandbox command channel/);
+});
+
+test('desktops boot through Micro Sandbox', () => {
+  const root = path.join(__dirname, '..');
+  const index = fs.readFileSync(path.join(root, 'src/main/index.ts'), 'utf8');
+  const provider = fs.readFileSync(path.join(root, 'src/main/computer/msbProvider.ts'), 'utf8');
+  const rules = fs.readFileSync(path.join(root, 'src/shared/agentDesktop.ts'), 'utf8');
+  assert.match(index, /new MicroSandbox\(\)/);
+  assert.doesNotMatch(index, /new DockerSandbox\(\)/);
+  assert.match(provider, /ensureRuntime/);
+  assert.match(provider, /DESKTOP_GUEST_IMAGE/);
+  assert.match(rules, /debian:trixie-slim/);
+  assert.doesNotMatch(provider, /execFile\('docker'/);
 });
 
 function runNode(args, env) {

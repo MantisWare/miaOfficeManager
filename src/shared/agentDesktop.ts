@@ -8,6 +8,8 @@ export const DESKTOP_IDLE_MS = 15 * 60 * 1000;
 export const DESKTOP_WIDTH = 1280;
 export const DESKTOP_HEIGHT = 800;
 export const COMPUTER_IMAGE = 'miaofficemanager-computer:local';
+/** OCI guest Micro Sandbox pulls. Debian trixie ships Chromium; Firefox is the fallback. */
+export const DESKTOP_GUEST_IMAGE = 'debian:trixie-slim';
 export const DESKTOP_LABEL = 'miaofficemanager.desktop=1';
 export const MAX_TEACH_ACTIONS = 40;
 
@@ -15,8 +17,8 @@ export const DOCKER_MISSING = 'Docker is not running. Install Docker Desktop and
 export const DESKTOP_BUSY = 'Two desktops are already in use. Close one before starting another.';
 export const TAKE_CONTROL_BUSY = 'This agent is using the desktop. Take control when it hands the screen over, or after the task finishes.';
 
-export function imageMissingDetail(image: string = COMPUTER_IMAGE): string {
-  return `Desktop image ${image} is not built. From the miaOfficeManager repo run: docker build -t ${image} infra/computer`;
+export function imageMissingDetail(image: string = DESKTOP_GUEST_IMAGE): string {
+  return `Desktop guest ${image} is not available yet. The first start downloads it.`;
 }
 
 export type DesktopPhase = 'stopped' | 'starting' | 'running' | 'stopping';
@@ -90,6 +92,19 @@ export function isSkillId(id: string): boolean {
 
 export function containerName(agentId: string): string {
   return `mom-desk-${agentId}`;
+}
+
+/**
+ * Docker writes a newline for a missing container and `[]` for a missing image,
+ * then exits non-zero. The exit code is the result. Stdout is not.
+ */
+export function containerPresence(code: number, stdout: string): 'missing' | 'running' | 'stopped' {
+  if (code !== 0) return 'missing';
+  return stdout.trim() === 'true' ? 'running' : 'stopped';
+}
+
+export function imageInspectPresent(code: number): boolean {
+  return code === 0;
 }
 
 export function dockerRunArgs(agentId: string, homeDir: string, image: string = COMPUTER_IMAGE): string[] {

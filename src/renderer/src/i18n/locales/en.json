@@ -1545,7 +1545,7 @@
       "open": "Open desktop",
       "running": "Desktop is running.",
       "empty": "This desktop is off until you start it, or until the agent needs it.",
-      "dockerNeeded": "Docker is needed for this desktop.",
+      "dockerNeeded": "Micro Sandbox is needed for this desktop.",
       "watch": "Watch",
       "control": "Take control",
       "teach": "Teach",

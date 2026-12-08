@@ -83,7 +83,7 @@ import { KnowledgeManager } from './knowledge';
 import { loungeEnv, loungeHasBriefings } from './loungeCli';
 import { computerSpawnEnv, computerCliPaths } from './computerCli';
 import { ComputerService } from './computer/service';
-import { DockerSandbox } from './computer/dockerProvider';
+import { MicroSandbox } from './computer/msbProvider';
 import { registerComputerIpc } from './computer/register';
 import { MemoryTidy } from './memoryTidy';
 import { checkDistinct, readCheckPhase, readDistinctMode, readJobProfile } from './hireCheck';
@@ -7683,7 +7683,7 @@ const safeClearer = new SafeClearer({
 const loungeStore = new LoungeStore(() => hive.root());
 const computerService = new ComputerService({
   hiveRoot: () => hive.root(),
-  provider: new DockerSandbox(),
+  provider: new MicroSandbox(),
   ingestText: (text, opts) => knowledge.ingestText(text, opts)
 });
 registerComputerIpc(ipcMain, computerService);

@@ -14,7 +14,6 @@ import { effectiveWorkStyle } from '@shared/miaWorkStyle';
 import { ScheduledJobsList } from './ScheduledJobs';
 import { AgentName } from './AgentIcon';
 import { groupName } from './fieldText';
-import { DesktopPreview } from './desktop/DesktopPreview';
 
 /**
  * PROFILE: who this agent is, the first tab on every agent (owner, 2026-09-25;
@@ -138,8 +137,6 @@ export function ProfileTab({ agent }: { agent: Agent }) {
         ) : (
           <p style={{ margin: '8px 0 0', fontSize: 14, lineHeight: '20px', color: 'var(--cth-ink-500)' }}>{t('profile.noRole', { name })}</p>
         )}
-
-        <DesktopPreview agentId={agent.id} />
 
         {/* No "send them" section: Mia decides who gets what (owner, 2026-09-25).
             parseRoleLine still takes the routing sentences out of the summary. */}

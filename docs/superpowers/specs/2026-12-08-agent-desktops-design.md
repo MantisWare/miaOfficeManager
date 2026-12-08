@@ -15,29 +15,29 @@ Success looks like:
 - Take control is exclusive. It waits while the agent holds the screen, unless the agent has handed the screen over.
 - Teach stop writes `hive/skills/<id>.json`, a note in that agent's `memory/inbox.md`, a procedure file, and a short company-knowledge document.
 - At most two desktops run at once. An idle one stops after 15 minutes, and a third start reclaims an idle machine first.
-- Missing Docker or a missing image explains what to do. The rest of the office still works.
+- A missing Micro Sandbox runtime explains what to do. The rest of the office still works.
 
 ## Non-goals (v1)
 
-- Firecracker, E2B, paired hosts, or an in-browser VM.
+- E2B, a paired host, or an in-browser VM.
 - A shared team computer. Each agent gets a private machine.
 - Replacing the Work-tab terminal.
 - Copying the full playbook into company knowledge. Knowledge gets a short summary.
 - Requiring the MiaBot app to be running.
-- Publishing a host port for the desktop. The app drives the container with `docker exec`.
+- Publishing a host port for the desktop. The app drives the guest through the Micro Sandbox command channel.
 
 ## Decisions
 
 | Topic | Choice |
 |---|---|
-| Runtime | Docker image `miaofficemanager-computer:local`, owned by this app |
+| Runtime | Micro Sandbox microVM, guest `debian:trixie-slim` |
 | Boot | Lazy |
 | UI | Profile preview; center click opens the modal |
 | Teach save | Playbook + private memory + company-knowledge summary |
 | Cap | 2 running desktops office-wide |
 | Idle stop | 15 minutes with no viewers and no agent run |
 | Agent bridge | File RPC in the agent's own hive folder, plus `computer` and `skills` CLIs |
-| Screen | 1280×800, frames via `docker exec` (no published port) |
+| Screen | 1280×800, frames through the guest command channel (no published port) |
 
 ## Architecture
 
@@ -47,7 +47,7 @@ Profile preview / center modal
         ▼
 ComputerService (Electron main)
         │
-        ├── DockerSandbox  docker exec / docker run
+        ├── MicroSandbox   command channel, no published port
         ├── hive/agents/<id>/computer/home   (mounted at /home/agent)
         ├── hive/agents/<id>/computer/rpc    (agent CLI requests)
         └── hive/skills/<id>.json
@@ -56,17 +56,11 @@ ComputerService (Electron main)
                 └── company knowledge (short summary)
 ```
 
-The agent runtime (Claude Code / PTY) stays separate. The container is disposable. The home directory, browser profile, and playbooks stay on disk.
+The agent runtime (Claude Code / PTY) stays separate. The microVM is disposable. The home directory, browser profile, and playbooks stay on disk.
 
-## Desktop image
+## Desktop guest
 
-`infra/computer` is a Debian image with Xvfb, Fluxbox, xterm, Chromium, scrot, and xdotool. The owner builds it once:
-
-```text
-docker build -t miaofficemanager-computer:local infra/computer
-```
-
-The container is named `mom-desk-<agentId>`, labeled `miaofficemanager.desktop=1`, and mounts that agent's computer home. It does not publish a port, mount the Docker socket, or run privileged.
+Micro Sandbox pulls `debian:trixie-slim` and, on the first start, installs a virtual screen, Fluxbox, xterm, scrot, xdotool, and Chromium (Firefox ESR if Chromium is not in that image). The sandbox is named `mom-desk-<agentId>`, labeled `miaofficemanager.desktop=1`, and bind-mounts that agent's computer home. It does not publish a port.
 
 ## Screen, preview, modal
 
@@ -88,7 +82,7 @@ On save:
 
 ## Agent bridge
 
-Agents do not call Docker and do not open a socket. `resources/computer.cjs` writes `agents/<id>/computer/rpc/in/<id>.json`. ComputerService polls and writes `rpc/out/<id>.json`.
+Agents do not call the hypervisor and do not open a socket. `resources/computer.cjs` writes `agents/<id>/computer/rpc/in/<id>.json`. ComputerService polls and writes `rpc/out/<id>.json`.
 
 Commands: `status`, `ensure`, `exec`, `open`, `shot`, `handoff`, `replay`.
 
@@ -98,20 +92,19 @@ Spawn instructions include `YOUR COMPUTER` and `SHARED SKILLS` when the desktop 
 
 | Event | Behavior |
 |---|---|
-| Agent `ensure`, preview Start, or modal open | Boot if this agent's container is not running |
+| Agent `ensure`, preview Start, or modal open | Boot if this agent's microVM is not running |
 | Already two running, one idle | Stop the least recently active idle machine, then boot |
 | Already two running, both busy | Refuse with a clear detail string |
-| Idle 15 minutes, no viewers, no execution | `docker stop`. Home stays |
+| Idle 15 minutes, no viewers, no execution | Stop the microVM. Home stays |
 | App quit | Stop labeled desktops |
-| Docker daemon missing | Detail tells the owner to start Docker Desktop |
-| Image missing | Detail includes the `docker build` command |
-| Agent archived | Container stops on the next idle pass or quit. Home stays |
+| Runtime missing | Detail says Micro Sandbox could not start. The office still runs |
+| Agent archived | The microVM stops on the next idle pass or quit. Home stays |
 
 ## Security
 
-- The container is the permission boundary for desktop work.
-- No published host port. Frames and input go through `docker exec` in the main process.
-- The renderer never receives the Docker socket.
+- The microVM is the permission boundary for desktop work.
+- No published host port. Frames and input go through the Micro Sandbox command channel in the main process.
+- The renderer never receives the hypervisor.
 - RPC files live in the agent's own hive folder. Ids are a tight character set so a request cannot escape that folder.
 - Another program running as the owner can still see the agent's files. That matches the rest of the hive.
 

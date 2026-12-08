@@ -44,6 +44,9 @@ importers:
       mailparser:
         specifier: ^3.9.28
         version: 3.9.28
+      microsandbox:
+        specifier: 0.8.4
+        version: 0.8.4
       node-pty:
         specifier: ^1.0.0
         version: 1.1.0
@@ -428,6 +431,13 @@ packages:
     resolution: {integrity: sha512-9QOtNffcOF/c1seMCDnjckb3R9WHcG34tky+FHpNKKCW0wc/scYLwMtO+ptyGUfMW0/b/n4qRiALlaFHc9Oj7Q==}
     engines: {node: '>= 10.0.0'}
 
+  '@microsandbox/core@0.8.4':
+    resolution: {integrity: sha512-xyj/l+i3JlJfiX5bDqmuXtu0AJErJqCgO7uWeWcQI8imsBwsY4SBMW2UiXHSzFZN7Ba36FeHqFFfmmcEe70g+w==}
+    engines: {node: '>= 22'}
+
+  '@microsandbox/types@0.8.4':
+    resolution: {integrity: sha512-epTVOr+ncMeQjk3nvwZZ6G5BOJLLWY3a0PcRIaYt6dhD0ElR5T0jUtGUuR9oMeamRzlyxpjTq2qG6owXvJRIVA==}
+
   '@npmcli/fs@2.1.2':
     resolution: {integrity: sha512-yOJKRvohFOaLqipNtwYB9WugyZKhC/DZC4VYPmpaCzDBrA8YpK3qHZ8/HGscMnE4GqbkLNuVcCnxkeQEdGt6LQ==}
     engines: {node: ^12.13.0 || ^14.15.0 || >=16.0.0}
@@ -593,6 +603,38 @@ packages:
   '@sindresorhus/is@4.6.0':
     resolution: {integrity: sha512-t09vSN3MdfsyCHoFcTRCH/iUtG7OJ0CsjzB8cjAmKc/va/kIgeDI/TxsigdncE/4be734m0cvIYwNaV4i2XqAw==}
     engines: {node: '>=10'}
+
+  '@superradcompany/microsandbox-darwin-arm64@0.8.4':
+    resolution: {integrity: sha512-2fIhIyfgK/x5YEYnXKk7TCrpDAxsBczLFS0x5wAH5ah973AwD4YR/X9iT+PwJ9ehLZP7bX4VdIw3wXAvkI6f3w==}
+    engines: {node: '>= 22'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@superradcompany/microsandbox-linux-arm64-gnu@0.8.4':
+    resolution: {integrity: sha512-IJete7iRvFIT3B4k3dwh74YAbwOC32rbTbl5C531nFooAm9n7kT9vd+IzdiCbDtjt+07rn57QxAq+84rAmdiyQ==}
+    engines: {node: '>= 22'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@superradcompany/microsandbox-linux-x64-gnu@0.8.4':
+    resolution: {integrity: sha512-tscvcKV7eAklJ3AVE4Kw19Fj84NEaSud6j+LcJ4xXTXAIG5y8YuM+cMM6vz7IYPxUO1AspUniJvN4Yk4eM2Htg==}
+    engines: {node: '>= 22'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@superradcompany/microsandbox-win32-arm64-msvc@0.8.4':
+    resolution: {integrity: sha512-wtfXxMOLSVdUrpLlJfo8Tc+sSZyvXGzz4l3H+7gSmkhsLZinkQ/NiBtcXJwOL/VSHxRAMtBKpkp9Lk9TJ+tPPQ==}
+    engines: {node: '>= 22'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@superradcompany/microsandbox-win32-x64-msvc@0.8.4':
+    resolution: {integrity: sha512-7oKTcHtCGmUDvoyB08Ve99Z9xe0KZBFx2iVaXxMMb2Bi+WQdQBwOzg7NiDJpKj7GPtL83gImGPHgT1ugI5nRew==}
+    engines: {node: '>= 22'}
+    cpu: [x64]
+    os: [win32]
 
   '@szmarczak/http-timer@4.0.6':
     resolution: {integrity: sha512-4BAffykYOgO+5nzBWYwE3W90sBgLJoUPRWWcL8wlyiM8IB8ipJz3UMJ9KXQd1RKQXpKp8Tutn80HZtWsu2u76w==}
@@ -1825,6 +1867,11 @@ packages:
   micromark@4.0.2:
     resolution: {integrity: sha512-zpe98Q6kvavpCr1NPVSCMebCKfD7CA2NqZ+rykeNhONIJBpc1tFKt9hucLGwha3jNTNI8lHpctWJWoimVF4PfA==}
 
+  microsandbox@0.8.4:
+    resolution: {integrity: sha512-ZpEooGR5KTZ+JbvtP1mOW91jlTeoHtQYVEyfjAbDCFhKcqB6yJMCmNddB9mr/pvSHkn/gHYA/+ko3rgZyna8gw==}
+    engines: {node: '>= 22'}
+    hasBin: true
+
   mime-db@1.52.0:
     resolution: {integrity: sha512-sPU4uV7dYlvtWJxwwxHD0PuihVNiE7TyAbQ5SWxDCB9mUYvOgroQOwYQQOKPJ8CIbE+1ETVlOoK1UC2nU3gYvg==}
     engines: {node: '>= 0.6'}
@@ -2957,6 +3004,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@microsandbox/core@0.8.4':
+    dependencies:
+      '@microsandbox/types': 0.8.4
+
+  '@microsandbox/types@0.8.4': {}
+
   '@npmcli/fs@2.1.2':
     dependencies:
       '@gar/promisify': 1.1.3
@@ -3056,6 +3109,21 @@ snapshots:
       selderee: 0.12.0
 
   '@sindresorhus/is@4.6.0': {}
+
+  '@superradcompany/microsandbox-darwin-arm64@0.8.4':
+    optional: true
+
+  '@superradcompany/microsandbox-linux-arm64-gnu@0.8.4':
+    optional: true
+
+  '@superradcompany/microsandbox-linux-x64-gnu@0.8.4':
+    optional: true
+
+  '@superradcompany/microsandbox-win32-arm64-msvc@0.8.4':
+    optional: true
+
+  '@superradcompany/microsandbox-win32-x64-msvc@0.8.4':
+    optional: true
 
   '@szmarczak/http-timer@4.0.6':
     dependencies:
@@ -4730,6 +4798,16 @@ snapshots:
       micromark-util-types: 2.0.2
     transitivePeerDependencies:
       - supports-color
+
+  microsandbox@0.8.4:
+    dependencies:
+      '@microsandbox/core': 0.8.4
+    optionalDependencies:
+      '@superradcompany/microsandbox-darwin-arm64': 0.8.4
+      '@superradcompany/microsandbox-linux-arm64-gnu': 0.8.4
+      '@superradcompany/microsandbox-linux-x64-gnu': 0.8.4
+      '@superradcompany/microsandbox-win32-arm64-msvc': 0.8.4
+      '@superradcompany/microsandbox-win32-x64-msvc': 0.8.4
 
   mime-db@1.52.0: {}
 

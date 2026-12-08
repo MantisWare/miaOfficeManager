@@ -339,6 +339,9 @@ interface State {
   openDesktopModal: (agentId: string) => void;
   closeDesktopModal: () => void;
   setDesktopMode: (mode: DesktopMode) => void;
+  /** The top desktop card stays collapsed until the owner opens it again. */
+  desktopPanelOpen: boolean;
+  setDesktopPanelOpen: (open: boolean) => void;
   /** Bumped by openNeedsYou; the board focuses on each new seq. */
   needsYouFocus: { seq: number; taskId?: string } | null;
 
@@ -1096,6 +1099,8 @@ export const useStore = create<State>((set, get) => ({
   openDesktopModal: (agentId) => set({ desktopModal: { agentId, mode: 'watch' } }),
   closeDesktopModal: () => set({ desktopModal: null }),
   setDesktopMode: (mode) => set((s) => s.desktopModal ? { desktopModal: { ...s.desktopModal, mode } } : {}),
+  desktopPanelOpen: true,
+  setDesktopPanelOpen: (open) => set({ desktopPanelOpen: open }),
   needsYouFocus: null,
 
   updateAgent: (id, patch) =>

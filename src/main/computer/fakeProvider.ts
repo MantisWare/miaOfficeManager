@@ -1,4 +1,4 @@
-import { containerName } from '../../shared/agentDesktop';
+import { containerName, imageMissingDetail } from '../../shared/agentDesktop';
 import type { SandboxProvider } from './provider';
 
 /** In-memory sandbox for tests. Never talks to Docker. */
@@ -15,14 +15,14 @@ export class FakeSandbox implements SandboxProvider {
 
   async detect(): Promise<{ ok: boolean; detail: string }> {
     return this.detectOk
-      ? { ok: true, detail: 'Docker is available.' }
-      : { ok: false, detail: 'Docker is not running. Install Docker Desktop and start it, then try again.' };
+      ? { ok: true, detail: 'Micro Sandbox is available.' }
+      : { ok: false, detail: 'Micro Sandbox is not available on this computer.' };
   }
 
   async ensureImage(): Promise<{ ok: boolean; detail: string }> {
     return this.imageOk
       ? { ok: true, detail: '' }
-      : { ok: false, detail: 'Desktop image miaofficemanager-computer:local is not built. From the miaOfficeManager repo run: docker build -t miaofficemanager-computer:local infra/computer' };
+      : { ok: false, detail: imageMissingDetail() };
   }
 
   async listRunning(): Promise<string[]> {
