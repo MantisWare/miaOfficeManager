@@ -133,7 +133,7 @@ test('the wizard over the floor: the open office runs until Open the office, the
   assert.match(wiz, /if \(add\) \{\s*void firstFreeHome\(\)\.then/);
   // The Ready step: the account choice, and no sign in wait for a different account.
   assert.match(wiz, /\{step === 'ready' && add && \(\n\s*<ClaudeAccountChoice/);
-  assert.match(wiz, /\{step === 'ready' && !\(add && claudeLogin === 'own'\) && <GetMiaReady/);
+  assert.match(wiz, /\{step === 'ready' && !skipEngineReady && <GetMiaReady/);
   assert.match(wiz, /role="radiogroup"/);
 
   const app = read('src/renderer/src/App.tsx');

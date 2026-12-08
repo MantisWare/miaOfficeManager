@@ -22,7 +22,14 @@ export const OFFICE_ROLES = {
   nick: { role: 'IT Engineer', folder: 'IT' },
   creed: { role: 'Quality Control', folder: 'Quality' },
   meredith: { role: 'Supply Chain', folder: 'Supply Chain' },
-  darryl: { role: 'Inventory & Shipping', folder: 'Inventory' }
+  darryl: { role: 'Inventory & Shipping', folder: 'Inventory' },
+  iris: { role: 'Legal', folder: 'Legal' },
+  noah: { role: 'Operations', folder: 'Operations' },
+  ruth: { role: 'Partnerships', folder: 'Partnerships' },
+  andre: { role: 'Customer Success', folder: 'Success' },
+  kenji: { role: 'Insights', folder: 'Insights' },
+  lila: { role: 'Product', folder: 'Product' },
+  nora: { role: 'Compliance', folder: 'Compliance' }
 } as const;
 
 /** The departments the studio seats people in; `team` is the general pod. */
@@ -32,16 +39,16 @@ export type OfficeDepartment = 'front-desk' | 'support' | 'sales' | 'finance' | 
 export interface DepartmentSource { id: string; character?: string; description?: string; sourceCard?: string }
 
 const KEYWORDS: [RegExp, OfficeDepartment][] = [
-  [/\b(sales|business development|account exec)/i, 'sales'],
+  [/\b(sales|business development|account exec|partner)/i, 'sales'],
   [/\b(admin|assistant|front desk|reception|executive|office coordinator)/i, 'front-desk'],
   [/\b(support|customer|service|success|help ?desk)/i, 'support'],
-  [/\b(financ|accountan|accounting|bookkeep|billing|payroll|cfo|controller)/i, 'finance'],
-  [/\b(market|social|content|brand|seo|community)/i, 'marketing'],
+  [/\b(financ|accountan|accounting|bookkeep|billing|payroll|cfo|controller|insight|analyst)/i, 'finance'],
+  [/\b(market|social|content|brand|seo|community|product)/i, 'marketing'],
   [/\b(hr\b|human resources|people|recruit|talent)/i, 'people'],
   // "IT" only in capitals: the word "it" in a role line is not a department.
   [/\bIT\b/, 'it'],
   [/\b(engineer|security|developer|devops|systems)/i, 'it'],
-  [/\b(supply|inventory|shipping|logistic|quality|warehouse|procure|purchas)/i, 'operations']
+  [/\b(supply|inventory|shipping|logistic|quality|warehouse|procure|purchas|operations|legal|counsel|compliance)/i, 'operations']
 ];
 
 const ROLES = OFFICE_ROLES as Record<string, { role: string }>;

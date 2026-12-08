@@ -578,7 +578,7 @@ function initials(s: string): string {
 }
 
 /** The M mark (branding/logo/mark/mark-light.svg), inline. */
-const MARK = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" aria-hidden="true" viewBox="0 0 16 16"><path d="M 2.1 2.8 L 2.1 13.2 L 4.55 13.2 L 4.55 8.15 L 8 11.85 L 11.45 8.15 L 11.45 13.2 L 13.9 13.2 L 13.9 2.8 L 11.15 2.8 L 8 6.85 L 4.85 2.8 Z" fill="#1A1320"/><rect x="3.4" y="14.35" width="9.2" height="1.05" rx="0.52" fill="#FF6B6B"/></svg>';
+const MARK = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-hidden="true" viewBox="0 0 16 16"><path d="M 1 5.7 L 4.4 3.2 L 8 5.7 L 11.6 3.2 L 15 5.7 L 15 12.8 L 13.05 12.8 L 13.05 7.75 L 10.72 6.06 L 8 7.8 L 5.28 6.06 L 2.95 7.75 L 2.95 12.8 L 1 12.8 Z M 3.4 10.02 L 6 8.55 L 6 12.8 L 3.4 12.8 Z M 12.6 10.02 L 10 8.55 L 10 12.8 L 12.6 12.8 Z" fill="#1A1A1A"/><rect x="6.5" y="9.55" width="3" height="3.25" fill="#2965EC"/></svg>';
 
 export interface PageOptions {
   /** @font-face rules for Sora and IBM Plex Mono (main reads the bundled files). */
@@ -701,7 +701,7 @@ export function pageHtml(facts: CaseStudyFacts, edits: CaseStudyEdits, opts: Pag
 ${opts.fontCss}
 ${print ? `@page{size:${paper.css};margin:${CONTINUED_MARGIN_IN}in 0}
 @page :first{margin:0}` : ''}
-:root{--hero:${pal.hero};--tint:${pal.tint};--hline:${pal.line};--aw:${pal.away};--hl:${pal.highlight};--ink:#1A1A1A;--ink2:#3F3F42;--ink3:#6C6C70;--line:#E8E8E4}
+:root{--hero:${pal.hero};--tint:${pal.tint};--hline:${pal.line};--aw:${pal.away};--hl:${pal.highlight};--ink:#1A1A1A;--ink2:#3F3F42;--ink3:#62656B;--line:#E8E8E4}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#fff}
 body{font-family:Sora,"PingFang SC","Noto Sans SC","SF Arabic","Noto Sans Arabic",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -785,12 +785,12 @@ nav .btn{margin-inline-start:auto;padding:9px 16px;font-size:13px}
 .big-l{font-size:15px;line-height:22px;color:var(--ink2);font-weight:300}
 .strip{display:flex;align-items:flex-end;gap:4px;height:130px;margin-top:22px;border-bottom:1px solid var(--line)}
 .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;border-radius:3px 3px 0 0;overflow:hidden;min-height:1px}
-.bar .run{background:#E4E1EC}
+.bar .run{background:#E8E8E4}
 .bar .aw{background:var(--aw)}
 .strip-x{display:flex;justify-content:space-between;font-size:11px;line-height:15px;color:var(--ink3);margin-top:6px}
 .legend{display:flex;gap:16px;font-size:12px;line-height:16px;color:var(--ink2);margin-top:12px}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:6px}
-.k-aw{background:var(--aw)}.k-run{background:#E4E1EC}
+.k-aw{background:var(--aw)}.k-run{background:#E8E8E4}
 .close{padding:72px 0;background:var(--tint);border-top:1px solid var(--hline)}
 .close .wrap{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center}
 .close h2{font-size:34px;line-height:42px;letter-spacing:-.03em;font-weight:600}

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Only the engines this build offers (BUILD_ENGINES, Claude Code today) can be
+ * Only the engines this build offers (BUILD_ENGINES) can be
  * picked anywhere (owner, 2026-09-24). Setup and Edit Agent already used the
  * list; the hire dialog, Mia's engine picker, the per-agent model picker
  * and voice hiring still offered every engine, and the others are not wired to
@@ -17,8 +17,8 @@ const loadTs = require('./load-ts.cjs');
 
 const read = (rel) => fs.readFileSync(path.resolve(__dirname, '..', rel), 'utf8');
 
-test('this build offers Claude Code only', () => {
-  assert.deepEqual([...loadTs('src/shared/agentProvider.ts').BUILD_ENGINES], ['claude']);
+test('this build offers Claude, Codex and OpenRouter', () => {
+  assert.deepEqual([...loadTs('src/shared/agentProvider.ts').BUILD_ENGINES], ['claude', 'codex', 'openrouter']);
 });
 
 test('the hire dialog lists this build\'s engines, plus an imported hire\'s', () => {

@@ -134,8 +134,11 @@ export function teamPlan(
 
 // ─── Starting a picked team member (Decision 44) ─────────────────────────────
 
-/** "oscar" → "Oscar". The cast's display names are exactly this. */
-export function teamMemberName(def: Pick<AgentDefinitionV2, 'id' | 'character'>): string {
+/** The name on the card and in the office. A pack `name` wins; otherwise the
+ *  sprite id, capitalized ("oscar" → "Oscar"). */
+export function teamMemberName(def: Pick<AgentDefinitionV2, 'id' | 'character' | 'name'>): string {
+  const given = def.name?.trim();
+  if (given) return given;
   const base = def.character || def.id;
   return base.charAt(0).toUpperCase() + base.slice(1);
 }

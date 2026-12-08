@@ -26,6 +26,8 @@ export interface EngineSetupStatus {
   /** Once ready: the terminals that could not start for want of Claude and
    *  should start now. Only those restart; agents already working keep going. */
   restart?: string[];
+  /** OpenRouter: the office key, not Claude's installer or account. */
+  openRouter?: boolean;
 }
 
 /** Whether Mia can start: installed, and not known to be signed out. */

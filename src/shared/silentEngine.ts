@@ -64,7 +64,7 @@ export function neverReports(engine: string, version: string | null): boolean {
  *  a Research that isn't reporting is never left running (owner, 2026-10-17). */
 export function guardedWithoutReports(engine: string, platform: string, isResearch = false): boolean {
   if (platform === 'win32' || isResearch) return false;
-  return engine === 'claude' || engine === 'codex';
+  return engine === 'claude' || engine === 'codex' || engine === 'openrouter';
 }
 
 /** How it went quiet: never checked in after starting, or went quiet mid work. */

@@ -195,11 +195,12 @@ export function mergeWithCore(pack: OfficePack, core: OfficePack): OfficePack {
   if (pack.businessType === 'core') return pack;
   const overridden = new Set(pack.agents.map((a) => a.id));
   const inherited = core.agents.filter((a) => !overridden.has(a.id));
-  const agents = [...inherited, ...pack.agents];
-  // Core agents are pre-checked unless the business pack says otherwise, so
-  // finance appears on the team screen without every pack author remembering it.
+  const agents = [...pack.agents, ...inherited];
+  // Inherited core roles join the team screen. Only the core pack's default
+  // picks start checked (Finance). The rest wait for the owner to pick them,
+  // and a business pack that restates a core role keeps its own pick.
   const picks = new Set(pack.defaultPicks);
-  for (const a of core.agents) if (!overridden.has(a.id)) picks.add(a.id);
+  for (const id of core.defaultPicks) if (!overridden.has(id)) picks.add(id);
   return { ...pack, agents, defaultPicks: [...picks] };
 }
 

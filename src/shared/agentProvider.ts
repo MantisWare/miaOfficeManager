@@ -1,8 +1,8 @@
 /**
  * Agent providers — the CLI a worker runs on: Claude Code, the OpenAI Codex CLI
- * (`codex`, the ChatGPT engine) or Google's Gemini CLI (`gemini`). Every other
- * engine was removed (owner, 2026-11-11); a member saved on one moves to Claude
- * Code when it is loaded (onRetiredEngine).
+ * (`codex`, the ChatGPT engine), OpenRouter on that same Codex CLI, or Google's
+ * Gemini CLI (`gemini`). Every other engine was removed (owner, 2026-11-11); a
+ * member saved on one moves to Claude Code when it is loaded (onRetiredEngine).
  * Each provider declares how to build its spawn command (model/auto-mode flags) and
  * whether it accepts the hive's Claude-specific identity injection
  * (`--append-system-prompt` + `--settings`).
@@ -14,7 +14,7 @@ import { COMMAND_GROUPS as CLAUDE_COMMAND_GROUPS } from './claudeCommands';
 import { CODEX_COMMAND_GROUPS } from './codexCommands';
 import { tokenizeCommand } from './commandLine';
 
-export type AgentProvider = 'claude' | 'codex' | 'gemini';
+export type AgentProvider = 'claude' | 'codex' | 'gemini' | 'openrouter';
 
 /** Structured descriptor for how a NON-hiveAware provider gets hive lifecycle
  *  events (live status + Stop→inbox-drain + cost): a config-file hook shim is
@@ -132,10 +132,10 @@ export interface AgentProviderPreset {
   instructionsDelivery?: InstructionsDelivery;
 }
 
-/** The engines this build offers the owner. Only Claude Code is supported for
- *  now; the Codex and Gemini presets stay below, fully wired, so bringing one
- *  back means adding its id here and nothing else. Setup's manager step reads this. */
-export const BUILD_ENGINES: readonly AgentProvider[] = ['claude'];
+/** The engines this build offers the owner. Gemini stays wired and hidden.
+ *  OpenRouter runs the Codex CLI with one office API key, so a saved member
+ *  must keep `provider: 'openrouter'` (a bare `codex` command is GPT). */
+export const BUILD_ENGINES: readonly AgentProvider[] = ['claude', 'codex', 'openrouter'];
 
 export const AGENT_PROVIDER_PRESETS: AgentProviderPreset[] = [
   {
@@ -205,9 +205,8 @@ export const AGENT_PROVIDER_PRESETS: AgentProviderPreset[] = [
     canReceiveInbox: true,
     initialPromptFlag: undefined,
     positionalInitialPrompt: true,
-    // Codex's long-context coding model for the orchestrator role. // TODO-verify
-    // the exact codex CLI model id (couldn't install the codex CLI to confirm).
-    recommendedOrchestratorModel: 'gpt-5-codex',
+    // A model id from the Codex catalog (modelCatalog.json).
+    recommendedOrchestratorModel: 'gpt-6-astra',
     // Codex resumes via a SUBCOMMAND, not a flag: `codex resume [OPTIONS]
     // [SESSION_ID]`. A `--resume <id>` flag does not exist, which is why restarts
     // used to silently start a brand-new session instead of continuing.
@@ -241,11 +240,41 @@ export const AGENT_PROVIDER_PRESETS: AgentProviderPreset[] = [
     installCommand: 'npm install -g @google/gemini-cli',
     docsUrl: 'https://github.com/google-gemini/gemini-cli',
     instructionsDelivery: 're-injected on compact'
+  },
+  {
+    // The Codex CLI again, with an OpenRouter provider in the per-agent
+    // config and OPENROUTER_API_KEY on the process. No ChatGPT login.
+    id: 'openrouter',
+    label: 'OpenRouter',
+    defaultCommand: 'codex',
+    commandGroups: CODEX_COMMAND_GROUPS,
+    autoModeFlag: '-a never -s workspace-write',
+    autoFlag: '-a never -s workspace-write',
+    autoStanceTokens: ['-a', '--ask-for-approval', '-s', '--sandbox', '--full-auto', '--dangerously-bypass-approvals-and-sandbox'],
+    nonInteractiveEnv: { CODEX_NON_INTERACTIVE: '1' },
+    supportsModel: true,
+    modelFlag: '--model',
+    hiveAware: false,
+    hookBridge: 'codex',
+    canReceiveInbox: true,
+    initialPromptFlag: undefined,
+    positionalInitialPrompt: true,
+    recommendedOrchestratorModel: 'z-ai/glm-5.3-flashx',
+    resumeFlag: undefined,
+    resumeSubcommand: 'resume',
+    installCommand: 'npm install -g @openai/codex',
+    docsUrl: 'https://openrouter.ai/docs',
+    instructionsDelivery: 'system-level'
   }
 ];
 
 export function isAgentProvider(value: unknown): value is AgentProvider {
-  return value === 'claude' || value === 'codex' || value === 'gemini';
+  return value === 'claude' || value === 'codex' || value === 'gemini' || value === 'openrouter';
+}
+
+/** GPT and OpenRouter both spawn the `codex` binary. */
+export function isCodexCli(provider: AgentProvider | undefined): boolean {
+  return provider === 'codex' || provider === 'openrouter';
 }
 
 export function normalizeAgentProvider(value: unknown): AgentProvider | undefined {

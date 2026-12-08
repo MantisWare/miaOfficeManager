@@ -20,6 +20,10 @@ export const RESEARCH_ID = 'research';
  *  app's text is written with this default and shown with the current name
  *  (researchText); the locale files take the name as {{name}}. */
 export const RESEARCH_NAME = 'Pete';
+/** The name a new organization gives Research. An office that already chose
+ *  a name keeps it. Sentences written with Pete are swapped to this one
+ *  while it is the name in use (researchText). */
+export const NEW_OFFICE_RESEARCH_NAME = 'Avery';
 export const RESEARCH_ROLE = 'Research';
 
 /** Words the hive routes by, and the app's own senders: never a name for

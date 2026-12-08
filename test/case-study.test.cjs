@@ -209,7 +209,7 @@ test('the hero keeps white text at 4.5:1 and its tint keeps labels readable', ()
   for (const c of ['#FFD84D', '#7FD1FF', '#8C5A2B', '#FF5A5F', null]) {
     const p = cs.heroPalette(c);
     assert.ok(cs.contrast(p.hero, '#FFFFFF') >= 4.5, `${c} hero`);
-    assert.ok(cs.contrast(p.tint, '#4A4660') >= 4.5, `${c} tint`);
+    assert.ok(cs.contrast(p.tint, '#3F3F42') >= 4.5, `${c} tint`);
     assert.ok(cs.contrast(p.tint, '#1A1A1A') >= 4.5);
     assert.ok(cs.contrast(p.highlight, p.hero) >= 3, `${c} headline number on the hero (large bold text)`);
     assert.notEqual(p.highlight.toUpperCase(), '#FFFFFF', 'a tint, not plain white');

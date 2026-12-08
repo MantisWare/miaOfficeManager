@@ -21,8 +21,8 @@ import { REFUSAL_WEB_TOOL, REFUSAL_WEB_TOOL_OFF } from './research';
 /** The reason when the office settings cannot be read: the gate fails closed. */
 export const WEB_SETTINGS_UNREADABLE = 'The app could not read the office settings, so web pages and searches are refused for now. Try again shortly.';
 
-/** The web tools the hook gates. */
-export const WEB_TOOLS: ReadonlySet<string> = new Set(['WebFetch', 'WebSearch']);
+/** The web tools the hook gates. `web_search` is Codex's name for the same search. */
+export const WEB_TOOLS: ReadonlySet<string> = new Set(['WebFetch', 'WebSearch', 'web_search']);
 
 /**
  * The hook's decision for one tool call. Tools other than WebFetch and

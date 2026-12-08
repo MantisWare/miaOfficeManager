@@ -15,10 +15,10 @@
     ],
     "codex": [
       { "label": "CLI default", "minAppVersion": null, "maxAppVersion": null },
-      { "id": "gpt-6-astra", "label": "GPT-6 Astra", "minAppVersion": null, "maxAppVersion": null },
-      { "id": "gpt-5.6-sol", "label": "GPT-5.6 Sol", "minAppVersion": null, "maxAppVersion": null },
-      { "id": "gpt-5.6-terra", "label": "GPT-5.6 Terra", "minAppVersion": null, "maxAppVersion": null },
-      { "id": "gpt-5.6-luna", "label": "GPT-5.6 Luna", "minAppVersion": null, "maxAppVersion": null }
+      { "id": "gpt-6-astra", "tier": "top", "label": "GPT-6 Astra", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "gpt-5.6-sol", "tier": "middle", "label": "GPT-5.6 Sol", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "gpt-5.6-terra", "tier": "middle", "label": "GPT-5.6 Terra", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "gpt-5.6-luna", "tier": "small", "label": "GPT-5.6 Luna", "minAppVersion": null, "maxAppVersion": null }
     ],
     "gemini": [
       { "label": "CLI default", "minAppVersion": null, "maxAppVersion": null },
@@ -26,6 +26,18 @@
       { "id": "pro", "label": "Pro", "minAppVersion": null, "maxAppVersion": null },
       { "id": "flash", "label": "Flash", "minAppVersion": null, "maxAppVersion": null },
       { "id": "flash-lite", "label": "Flash Lite", "minAppVersion": null, "maxAppVersion": null }
+    ],
+    "openrouter": [
+      { "id": "z-ai/glm-5.3-flashx", "tier": "middle", "label": "GLM 5.3 Flash", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "z-ai/glm-5.3", "tier": "top", "label": "GLM 5.3", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "openai/gpt-6.2-astra", "tier": "top", "label": "GPT 6.2 Astra", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "anthropic/claude-fable-5.2", "tier": "top", "label": "Claude Fable 5.2", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "google/gemini-4-neon", "tier": "middle", "label": "Gemini 4 Neon", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "moonshotai/kimi-k3", "tier": "middle", "label": "Kimi K3", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "qwen/qwen4-max", "tier": "middle", "label": "Qwen 4 Max", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "x-ai/grok-4.7", "tier": "middle", "label": "Grok 4.7", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "minimax/minimax-m4", "tier": "middle", "label": "MiniMax M4", "minAppVersion": null, "maxAppVersion": null },
+      { "id": "deepseek/deepseek-v4.1-flash-1017", "tier": "small", "label": "DeepSeek V4.1 Flash", "minAppVersion": null, "maxAppVersion": null }
     ]
   }
 }

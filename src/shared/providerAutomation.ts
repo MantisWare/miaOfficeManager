@@ -37,6 +37,9 @@ const CONTEXT_COMMANDS: Record<AgentProvider, ProviderContextCommands> = {
   // The binary is right and that catalog is incomplete (see report).
   codex: { compact: '/compact', clear: '/clear' },
 
+  // OpenRouter runs that same Codex TUI, so it takes the same two commands.
+  openrouter: { compact: '/compact', clear: '/clear' },
+
   // Google Gemini CLI's command reference documents `/compress` as replacing
   // the chat context with a summary and `/clear` as starting a clean context.
   gemini: { compact: '/compress', clear: '/clear' }
@@ -84,9 +87,16 @@ export function isCompactionCommand(text: string): boolean {
 /** Initial TUI output needs a short provider-specific settle before typing. */
 export function terminalReadySettleMs(provider: AgentProvider): number {
   switch (provider) {
-    case 'gemini': return 500;
-    case 'codex': return 500;
-    default: return 400;
+    case 'gemini':
+    case 'codex':
+    case 'openrouter':
+      return 500;
+    case 'claude':
+      return 400;
+    default: {
+      const never: never = provider;
+      return never;
+    }
   }
 }
 

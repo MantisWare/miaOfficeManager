@@ -87,12 +87,13 @@ export function firstFreeCharacter(preferred: string, taken: ReadonlySet<string>
  * What "Write a new job" starts with: the job of the character the owner
  * picked (owner, 2026-10-03: picking Creed and writing a new job should keep
  * "Quality Control", for the owner to change). Their family's role and folder
- * from the office role map, the same ones every pack card uses; empty for a
- * character with no job family.
+ * from the office role map, the same ones every pack card uses. A character
+ * with no family card uses their own id when that id is a role. Empty when
+ * neither is.
  */
 export function newJobStart(character: string): { title: string; folder?: string } {
-  const card = CHARACTER_CARD[character] as keyof typeof OFFICE_ROLES | undefined;
-  const role = card ? OFFICE_ROLES[card] : undefined;
+  const card = (CHARACTER_CARD[character] ?? character) as keyof typeof OFFICE_ROLES;
+  const role = OFFICE_ROLES[card];
   return role ? { title: role.role, folder: role.folder } : { title: '' };
 }
 
