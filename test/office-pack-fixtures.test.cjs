@@ -80,7 +80,7 @@ test('the restaurant pack ships the full starter cast', () => {
   const core = validateOfficePack(readPack('core.json'), 'bundled').pack;
   const restaurant = validateOfficePack(readPack('restaurant-food.json'), 'bundled').pack;
   const ids = mergeWithCore(restaurant, core).agents.map((a) => a.id).sort();
-  assert.deepEqual(ids, ['creed', 'darryl', 'dwight', 'kelly', 'meredith', 'nick', 'oscar', 'pam', 'ryan', 'sadiq', 'toby']);
+  assert.deepEqual(ids, ['andre', 'creed', 'darryl', 'dwight', 'iris', 'kelly', 'kenji', 'lila', 'meredith', 'nick', 'noah', 'nora', 'oscar', 'pam', 'ruth', 'ryan', 'sadiq', 'toby']);
 });
 
 test('no shipped pack pre-sets an outward capability to on-its-own', () => {

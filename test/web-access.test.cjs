@@ -21,7 +21,7 @@ const P = (p) => path.resolve(p);
 
 test('web pages and search are Research\'s alone', () => {
   // Value: protects=no member or Mia sends office data to a website; fails_when=anyone but Research passes the gate; why_new=owner direction 2026-10-13; seam=none
-  for (const tool of ['WebFetch', 'WebSearch']) {
+  for (const tool of ['WebFetch', 'WebSearch', 'web_search']) {
     assert.deepEqual(W.webAccess(true, true, tool), { ok: true });
     assert.deepEqual(W.webAccess(false, true, tool), { ok: false, reason: R.REFUSAL_WEB_TOOL });
     assert.deepEqual(W.webAccess(false, false, tool), { ok: false, reason: R.REFUSAL_WEB_TOOL_OFF });

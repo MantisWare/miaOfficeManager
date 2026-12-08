@@ -16,12 +16,15 @@
  *
  * The office and business folders both have a space in their names
  * (officeOn). The engines are those with a hook bridge the issue names:
- * Claude Code, Codex and Gemini CLI. Mac and Linux only for now (see
+ * Claude Code, Codex, OpenRouter and Gemini CLI. Mac and Linux only for now (see
  * fake-engines.cjs).
  */
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { posixOnly } = require('./platform.cjs');
 const { officeOn, isolateHome, AGENT, STEPS, FAKE_ENGINES } = require('./fake-engines.cjs');
 
@@ -34,7 +37,7 @@ const heard = (events, event) => events.filter((e) => e.event === event);
 
 test('the stand-ins cover the engines with a hook bridge the issue names', () => {
   // Value: protects=the suite keeps covering Claude Code, Codex and Gemini CLI; fails_when=an engine's stand-in is dropped or renamed; why_new=issue #443; seam=none
-  assert.deepEqual(FAKE_ENGINES, ['claude', 'codex', 'gemini']);
+  assert.deepEqual(FAKE_ENGINES, ['claude', 'codex', 'openrouter', 'gemini']);
 });
 
 for (const engine of FAKE_ENGINES) {
@@ -84,8 +87,12 @@ for (const engine of FAKE_ENGINES) {
   test(`${engine}: a hook without the member's own secret is heard by nobody`, posixOnly('the stand-in CLIs run hooks with sh'), async (t) => {
     // Value: protects=no process can speak for a member without its per start secret (#61); fails_when=a shim stops sending the secret, or the server trusts a frame without one; why_new=issue #443; seam=stand-in CLI into a real HookServer
     const { cli, events } = await office(t, engine);
-    await cli.step('stop', { env: { HIVE_HOOK_SEAL: undefined } });
-    await cli.step('stop', { env: { HIVE_HOOK_SEAL: 'from-an-earlier-start' } });
+    // The secret is a file. The environment holds only its path (hook-auth).
+    const forged = path.join(os.tmpdir(), `md-forged-seal-${engine}`);
+    fs.writeFileSync(forged, 'from-an-earlier-start\n');
+    t.after(() => fs.rmSync(forged, { force: true }));
+    await cli.step('stop', { env: { HIVE_HOOK_FILE: undefined } });
+    await cli.step('stop', { env: { HIVE_HOOK_FILE: forged } });
     assert.deepEqual(heard(events, 'Stop'), [], `${engine}: a frame with no secret or an old one reached the app`);
     await cli.step('stop');
     assert.deepEqual(heard(events, 'Stop').map((e) => e.agentId), [AGENT], 'with its own secret it is heard');

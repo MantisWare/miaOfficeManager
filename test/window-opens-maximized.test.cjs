@@ -1,8 +1,10 @@
 'use strict';
 
 /**
- * A launch opens at most the default office size (1440×900), and smaller when
- * the display is. It used to maximize on every launch, which on a large screen
+ * A launch opens at most the default office width (1440), and smaller when
+ * the display is. During setup the height is the display's own, so a tall
+ * screen fits the step without a scroll. The office itself stays at most
+ * 900 tall. It used to maximize on every launch, which on a large screen
  * left the setup wizard's steps at the left edge and its card in the middle.
  * The window has no maximum size, so the green button still fills the screen.
  */
@@ -18,7 +20,9 @@ const win = main.slice(main.indexOf('function launchBounds('), main.indexOf('fun
 test('a launch is capped at the default size and is not maximized; maximize stays available', () => {
   // Value: protects=a large display opens the wizard at a normal size; fails_when=ready-to-show maximizes again, or the window cannot be maximized; why_new=owner 2026-12-07, wizard steps sat left of a centered card; seam=source pin
   assert.match(win, /Math\.min\(geom\?\.width \?\? DEFAULT_WIN\.width, DEFAULT_WIN\.width\)/);
-  assert.match(win, /Math\.min\(geom\?\.height \?\? DEFAULT_WIN\.height, DEFAULT_WIN\.height\)/);
+  assert.match(win, /setup = readConfig\(\)\.onboardingComplete !== true/);
+  assert.match(win, /const officeHeight = Math\.min\(geom\?\.height \?\? DEFAULT_WIN\.height, DEFAULT_WIN\.height\)/);
+  assert.match(win, /const height = setup \? Number\.POSITIVE_INFINITY : officeHeight/);
   assert.match(win, /const opening = launchBounds\(geom\)/);
   assert.match(win, /win\.once\('ready-to-show', \(\) => \{\s*win\.show\(\);\s*\}\);/);
   assert.doesNotMatch(win, /win\.maximize\(\)/);

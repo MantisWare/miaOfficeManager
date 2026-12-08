@@ -200,6 +200,18 @@ test('every engine bridge reads the seal file, and the spawn puts the path in th
   }
 });
 
+test('Codex and OpenRouter use the same seal file as Claude', async (t) => {
+  const { home, hive } = office(t);
+  for (const provider of ['codex', 'openrouter']) {
+    const inj = await hive.ensureAgent({ id: provider, name: provider, provider, cwd: home });
+    const seal = hookSealFile(home, provider);
+    assert.equal(inj.env.HIVE_HOOK_FILE, seal, provider);
+    assert.equal(inj.env.HIVE_HOOK_SEAL, undefined, provider);
+    assert.match(fs.readFileSync(seal, 'utf8').trim(), /^[0-9a-f]{48}$/, provider);
+    assert.equal(hive.hookTokenOwner(fs.readFileSync(seal, 'utf8').trim()), provider);
+  }
+});
+
 test('another agent is refused the first agent\'s hook seal', () => {
   // Value: protects=one member cannot read or change another's hook secret; fails_when=a second agent's file tools open the first agent's seal, or Mia's shell rules leave the folder open; why_new=the hook-secret review; seam=none; no_claim=none beyond protects
   const home = '/office';

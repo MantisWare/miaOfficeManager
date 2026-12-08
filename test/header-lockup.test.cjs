@@ -27,13 +27,22 @@ test('the header uses the brand kit lockup, one per theme', () => {
 
 test('the window icon, loading screen and app icon come from the brand kit', () => {
   const main = read('src/renderer/src/main.tsx');
-  assert.match(main, /import brandMark from '@brandkit\/logo\/mark\/mark-light\.svg\?url';/);
-  assert.match(main, /favicon\.href = brandMark;/);
-  assert.match(main, /img\.src = brandMark;/);
+  assert.match(main, /import brandFavicon from '@brandkit\/web\/favicon\.svg\?url';/);
+  assert.match(main, /favicon\.href = brandFavicon;/);
+  for (const [theme, variant] of [['light', 'Light'], ['dark', 'Dark']]) {
+    assert.ok(main.includes(`import brandMark${variant} from '@brandkit/logo/mark/mark-${theme}.svg?url';`));
+    assert.ok(main.includes(`['${theme}', brandMark${variant}]`));
+  }
   assert.doesNotMatch(main, /@brand\/logo\.png/);
   assert.doesNotMatch(read('src/renderer/index.html'), /DBM|#6E1423/);
   for (const f of ['icon.icns', 'icon.ico', 'icon.svg']) {
     assert.ok(fs.readFileSync(path.resolve(__dirname, '../build', f)).equals(fs.readFileSync(path.resolve(__dirname, '../branding/app-icon', f))), f);
   }
   assert.ok(fs.readFileSync(path.resolve(__dirname, '../build/icon.png')).equals(fs.readFileSync(path.resolve(__dirname, '../branding/app-icon/icon-1024.png'))));
+});
+
+test('the published case study uses the same geometry as the light mark', () => {
+  const kitMark = read('branding/logo/mark/mark-light.svg').trim();
+  const inlineMark = read('src/shared/caseStudy.ts').match(/^const MARK = '(.*)';$/m)?.[1];
+  assert.equal(inlineMark?.replace(' width="16" height="16" aria-hidden="true"', ''), kitMark);
 });

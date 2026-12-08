@@ -18,7 +18,7 @@ const { SHOW_DEV_TOOLS } = loadTs('src/shared/buildFeatures.ts');
 test('the page shows Claude Code, uv and MemPalace, nothing else', () => {
   assert.equal(SHOW_DEV_TOOLS, false);
   const ids = prerequisiteRows(toolCatalog()).map((t) => t.id).sort();
-  assert.deepEqual(ids, ['engine:claude', 'mempalace', 'uv']);
+  assert.deepEqual(ids, ['engine:claude', 'engine:codex', 'engine:openrouter', 'mempalace', 'uv']);
 });
 
 test('the switch brings every row back, and the catalog itself is untouched', () => {
@@ -34,10 +34,10 @@ test('the panel filters what it shows, not what main reports', () => {
   assert.match(main, /return toolCatalog\(\)\.map\(/, 'tools:status keeps the full catalog');
 });
 
-test('Agents & Models has no API keys panel: no kept engine reads one', () => {
-  // Value: protects=the other engines' API keys panel stays gone with them; fails_when=the panel or its switch comes back; why_new=owner 2026-11-11, only Claude, Gemini and ChatGPT; seam=source pins; no_claim=a rendered Settings
+test('the old per-engine API key panel stays gone', () => {
+  // Value: protects=AiEnginesSettings stays gone; fails_when=that panel or its switch comes back; why_new=owner 2026-11-11; seam=source pins; no_claim=a rendered Settings. OpenRouter's one office key is OpenRouterKeyForm, not that panel.
   const P = loadTs('src/shared/agentProvider.ts');
-  assert.deepEqual([...P.BUILD_ENGINES], ['claude']);
+  assert.deepEqual([...P.BUILD_ENGINES], ['claude', 'codex', 'openrouter']);
   assert.equal('showByokSettings' in P, false);
   assert.equal(fs.existsSync(path.resolve(__dirname, '../src/renderer/src/components/AiEnginesSettings.tsx')), false);
   const modal = fs.readFileSync(path.resolve(__dirname, '../src/renderer/src/components/SettingsModal.tsx'), 'utf8');

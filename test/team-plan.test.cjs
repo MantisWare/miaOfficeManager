@@ -121,6 +121,7 @@ const { teamMemberName, teamMemberRole, teamMemberGoal, teamAccent } = loadTs('s
 test('a team member is named after their character', () => {
   assert.equal(teamMemberName({ id: 'oscar', character: 'oscar' }), 'Oscar');
   assert.equal(teamMemberName({ id: 'kelly' }), 'Kelly');
+  assert.equal(teamMemberName({ id: 'oscar', character: 'oscar', name: 'Nadia' }), 'Nadia');
 });
 
 test('the role is the job title plus the plain-language summary, so Mia can route by it', () => {

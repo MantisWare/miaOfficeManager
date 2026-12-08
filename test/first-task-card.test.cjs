@@ -31,7 +31,7 @@ test('one-time first tasks are cards; recurring ones are scheduled jobs; waiting
   assert.deepEqual(withCard('pro-services'), ['creed', 'darryl', 'dwight', 'meredith', 'nick', 'pam', 'sadiq', 'toby']);
   assert.deepEqual(withCard('restaurant-food'), ['creed', 'darryl', 'dwight', 'meredith', 'nick', 'pam', 'sadiq', 'toby']);
   assert.deepEqual(withCard('retail-shop'), ['creed', 'darryl', 'dwight', 'meredith', 'nick', 'pam', 'sadiq', 'toby']);
-  assert.deepEqual(withCard('core'), []);
+  assert.deepEqual(withCard('core'), ['andre', 'iris', 'kenji', 'lila', 'noah', 'nora', 'ruth']);
   for (const n of PACKS) {
     const p = pack(n);
     for (const id of ['kelly', 'oscar']) assert.equal(p.agents.find((a) => a.id === id)?.firstTask, undefined, `${n}/${id}`);

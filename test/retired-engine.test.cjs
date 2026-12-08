@@ -38,15 +38,14 @@ const REMOVED_COMMANDS = [
 
 test('only Claude Code, Codex and Gemini are engines; the rest are gone', () => {
   // Value: protects=the removed engines are removed and only those; fails_when=one comes back as a preset or a kept engine is dropped with them; why_new=owner 2026-11-11, only Gemini, Claude and ChatGPT; seam=pure; no_claim=what each kept engine does
-  assert.deepEqual(P.AGENT_PROVIDER_PRESETS.map((p) => p.id), ['claude', 'codex', 'gemini']);
-  for (const id of ['claude', 'codex', 'gemini']) assert.equal(P.isAgentProvider(id), true, id);
+  assert.deepEqual(P.AGENT_PROVIDER_PRESETS.map((p) => p.id), ['claude', 'codex', 'gemini', 'openrouter']);
+  for (const id of ['claude', 'codex', 'gemini', 'openrouter']) assert.equal(P.isAgentProvider(id), true, id);
   for (const id of REMOVED) {
     assert.equal(P.isAgentProvider(id), false, `${id} is no engine`);
     assert.ok(!P.AGENT_PROVIDER_PRESETS.some((p) => p.id === id), `${id} has no preset`);
   }
   assert.equal('BYOK_ENGINES' in P, false, 'the API keys for other engines went with them');
-  // Setup still offers Claude Code only.
-  assert.deepEqual([...P.BUILD_ENGINES], ['claude']);
+  assert.deepEqual([...P.BUILD_ENGINES], ['claude', 'codex', 'openrouter']);
 });
 
 test('a member saved on Pi moves to Claude Code and keeps the rest', () => {
@@ -99,7 +98,7 @@ test('Claude Code, Codex and Gemini members are left exactly as they are', () =>
   // A saved kept engine decides even when the program reads otherwise.
   const explicit = { provider: 'claude', command: 'npx @anthropic-ai/claude-code' };
   assert.equal(P.moveOffRetiredEngine(explicit), explicit);
-  for (const id of ['claude', 'codex', 'gemini']) assert.equal(P.onRetiredEngine(undefined, id), false, `Mia on ${id}`);
+  for (const id of ['claude', 'codex', 'gemini', 'openrouter']) assert.equal(P.onRetiredEngine(undefined, id), false, `Mia on ${id}`);
 });
 
 test('a hire link may name Claude Code or Codex, never a removed engine', () => {

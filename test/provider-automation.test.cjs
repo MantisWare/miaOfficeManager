@@ -41,6 +41,7 @@ test('a clear command is not a compaction command', () => {
 test('provider readiness policies allow each TUI to settle', () => {
   assert.equal(terminalReadySettleMs('claude'), 400);
   assert.equal(terminalReadySettleMs('codex'), 500);
+  assert.equal(terminalReadySettleMs('openrouter'), 500);
   assert.equal(terminalReadySettleMs('gemini'), 500);
 });
 

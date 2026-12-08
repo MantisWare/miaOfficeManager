@@ -98,14 +98,14 @@ test('a failed first status read shows a retry instead of an endless checking sp
 
 test('setup ends on the Ready step with Claude, and Open the office waits for it', () => {
   const w = read('src/renderer/src/components/OnboardingWizard.tsx');
-  assert.match(w, /const withReady = isClaudeProvider\(godProvider\);/);
+  assert.match(w, /const withReady = isClaudeProvider\(godProvider\) \|\| godProvider === 'openrouter';/);
   assert.match(w, /const lastStep: Step = withReady \? 'ready' : 'permissions';/);
   assert.match(w, /: s === 'permissions' \? 'ready'/);
   // In the first setup (add unset) the Ready step always waits for the sign in;
   // only Add a business with a different Claude account signs in when it opens.
-  assert.match(w, /\{step === 'ready' && !\(add && claudeLogin === 'own'\) && <GetMiaReady provider=\{godProvider\} onReadyChange=\{setEngineReady\} \/>\}/);
-  assert.match(w, /onClick=\{finish\} disabled=\{busy \|\| \(!engineReady && !\(add && claudeLogin === 'own'\)\)\}>\s*\{busy \? t\('common\.saving'\) : t\('engineSetup\.openOffice'\)\}/);
-  assert.match(w, /\{step === 'ready' && !engineReady && !\(add && claudeLogin === 'own'\) && \(\s*<PixelButton variant="ghost" size="md" onClick=\{finish\}/, 'Set up later still opens the office');
+  assert.match(w, /\{step === 'ready' && !skipEngineReady && <GetMiaReady provider=\{godProvider\} onReadyChange=\{setEngineReady\} \/>\}/);
+  assert.match(w, /onClick=\{finish\} disabled=\{busy \|\| \(!engineReady && !skipEngineReady\)\}>\s*\{busy \? t\('common\.saving'\) : t\('engineSetup\.openOffice'\)\}/);
+  assert.match(w, /\{step === 'ready' && !engineReady && !skipEngineReady && \(\s*<PixelButton variant="ghost" size="md" onClick=\{finish\}/, 'Set up later still opens the office');
   // Value: protects=an owner whose Mia runs on another engine still has a way out of setup; fails_when=the permissions Finish button is removed or tied to Claude, so with no Ready step the last step has neither Next nor Finish; why_new=only the Claude path was pinned; seam=none (source pin, the renderer has no DOM harness)
   assert.match(w, /\{step !== lastStep && step !== 'resume' && \(/, 'Next hides only on the real last step');
   assert.match(w, /\{step === 'permissions' && lastStep === 'permissions' && \(\s*<PixelButton variant="primary" size="md" onClick=\{finish\}/);
@@ -223,7 +223,7 @@ test('main, the bridge and the step agree on the setup channels, terminal names 
   const preload = read('src/preload/index.ts');
   const ready = read('src/renderer/src/components/GetMiaReady.tsx');
   const invoked = [...preload.matchAll(/ipcRenderer\.invoke\('(engineSetup:[A-Za-z]+)'/g)].map((m) => m[1]).sort();
-  assert.deepEqual(invoked, ['engineSetup:install', 'engineSetup:signIn', 'engineSetup:status', 'engineSetup:useApiKey']);
+  assert.deepEqual(invoked, ['engineSetup:install', 'engineSetup:saveOpenRouterKey', 'engineSetup:signIn', 'engineSetup:status', 'engineSetup:useApiKey']);
   for (const ch of invoked) assert.ok(main.includes(`ipcMain.handle('${ch}'`), `main handles ${ch}`);
   const heard = [...preload.matchAll(/ipcRenderer\.on\('(engineSetup:[A-Za-z]+)'/g)].map((m) => m[1]);
   assert.deepEqual(heard, ['engineSetup:changed']);

@@ -154,6 +154,24 @@ test('missing executable and a synchronous spawn failure also clean up', async (
   }
 });
 
+test('OpenRouter puts the office key on the process and the provider on -c, never in a file', async () => {
+  const before = calls.length;
+  HM.setHiddenOpenRouterKey(() => undefined);
+  assert.deepEqual(await HM.runHiddenModel('text', { ...base, engine: 'openrouter' }), { ok: false, error: 'engine unavailable' });
+  assert.equal(calls.length, before);
+  const key = 'sk-openrouter-office-key';
+  HM.setHiddenOpenRouterKey(() => key);
+  const result = await HM.runHiddenModel('text', { ...base, engine: 'openrouter', engineModel: 'z-ai/glm-5.3' });
+  HM.setHiddenOpenRouterKey(() => undefined);
+  assert.equal(result.ok, true);
+  const call = calls.at(-1);
+  assert.equal(call.opts.env.OPENROUTER_API_KEY, key);
+  assert.equal(call.args.filter((a) => a === 'z-ai/glm-5.3').length, 1);
+  assert.ok(call.args.includes('model_provider="openrouter"'));
+  assert.ok(call.args.includes('model_providers.openrouter.wire_api="responses"'));
+  assert.ok(call.args.every((a) => !a.includes(key)));
+});
+
 test('Windows native executable launch preserves argument boundaries and never uses a shell', () => {
   const file = 'C:\\Program Files\\Codex\\codex.exe';
   const args = HM.codexCheckArgs('C:\\Private Folder\\workspace', 'C:\\Private Folder\\answer.txt', 'chosen');

@@ -85,20 +85,28 @@ test('the check covers every engine that claims the hive, and only those', () =>
   assert.ok(claimed.includes('claude'), 'the engine this build offers must be in the set');
   // Claude, Codex and Gemini are all that is left (owner, 2026-11-11), and
   // every one of them claims the hive.
-  assert.deepEqual(claimed, ['claude', 'codex', 'gemini']);
+  assert.deepEqual(claimed, ['claude', 'codex', 'gemini', 'openrouter']);
 });
 
 test('every engine that claims the hive is spawned with the protocol', async (t) => {
   for (const preset of AGENT_PROVIDER_PRESETS.filter(claimsHive)) {
     await t.test(preset.id, async (st) => {
       const injection = await injectFor(preset.id, st);
-      if (preset.id === 'codex') {
+      if (preset.id === 'codex' || preset.id === 'openrouter') {
         const codexConfig = path.join(injection.env.CODEX_HOME, 'config.toml');
-        assert.ok(fs.existsSync(codexConfig), 'codex: config.toml must exist');
+        assert.ok(fs.existsSync(codexConfig), `${preset.id}: config.toml must exist`);
         const content = fs.readFileSync(codexConfig, 'utf8');
-        assert.ok(isProtocol(content), 'codex: config.toml must carry the protocol in developer_instructions');
+        assert.ok(isProtocol(content), `${preset.id}: config.toml must carry the protocol in developer_instructions`);
+        assert.match(content, /network_access = false/);
         assert.deepEqual(injection.args.filter(isProtocol), [],
-          'codex: the protocol must not also ride argv when delivered at system-level');
+          `${preset.id}: the protocol must not also ride argv when delivered at system-level`);
+        if (preset.id === 'openrouter') {
+          assert.match(content, /model_provider = "openrouter"/);
+          assert.match(content, /wire_api = "responses"/);
+          assert.match(content, /env_key = "OPENROUTER_API_KEY"/);
+          assert.equal((content.match(/OPENROUTER_API_KEY/g) ?? []).length, 1);
+          assert.equal(fs.existsSync(path.join(injection.env.CODEX_HOME, 'auth.json')), false);
+        }
         return;
       }
       const carried = injection.args.filter(isProtocol);

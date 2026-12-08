@@ -84,6 +84,12 @@ const ENGINES = {
     shellTool: 'Bash',
     answer: claudeAnswer
   },
+  openrouter: {
+    hooks: codexHooks,
+    events: { start: 'SessionStart', prompt: 'UserPromptSubmit', preTool: 'PreToolUse', postTool: 'PostToolUse', stop: 'Stop' },
+    shellTool: 'Bash',
+    answer: claudeAnswer
+  },
   gemini: {
     hooks: geminiHooks,
     events: { start: 'SessionStart', prompt: 'BeforeAgent', preTool: 'BeforeTool', postTool: 'AfterTool', stop: 'AfterAgent' },

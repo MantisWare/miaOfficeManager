@@ -47,25 +47,31 @@ test('without the studio the side tracks are equal, so the card is centered', ()
   const [aStart, aCard, aEnd] = tracks(alone);
   assert.equal(aStart, aEnd, 'equal start and end tracks center the card');
   assert.equal(aCard, '${cardTrack}');
-  assert.match(wizard, /const cardTrack = step === 'team' \? 'minmax\(0, 1400px\)' : 'minmax\(0, 560px\)';/, 'wide on Team, 560 elsewhere');
+  assert.match(wizard, /const cardMax = step === 'team' \? 1200 : 960;/);
+  assert.match(wizard, /const cardTrack = hasStudio \? 'minmax\(0, 560px\)' : `minmax\(0, min\(\$\{cardMax\}px, 100%\)\)`;/, 'grows alone, 560 beside the studio');
+  assert.match(wizard, /minmax\(min\(100%, 280px\), 1fr\)/, 'business types fill the card width');
   const [sStart, sCard] = tracks(withStudio);
   assert.match(sStart, /0fr/, 'the start track closes when the studio shows');
   assert.equal(sCard, aCard, 'the card track keeps its width, so only the side tracks animate');
   assert.match(wizard, /columnGap: 0/, 'no gap is left behind by a closed start track');
 });
 
-test('a tall step starts at the top and the window scrolls', () => {
-  // Auto margins on the grid item center an overflow. The top is then clipped
-  // out of the scroll range, and the sticky footer is all that stays on screen.
-  assert.match(wizard, /flex: '1 0 auto'/);
-  assert.match(wizard, /alignContent: step === 'team' \? 'start' : 'safe center'/);
-  assert.match(wizard, /alignSelf: step === 'team' \? 'start' : 'safe center'/);
+test('a tall step starts at the top and the card column scrolls', () => {
+  // Centering the grid item loops in Chromium, and a sticky bar in the window
+  // scrollport drops the form until a hover paints one frame.
+  assert.match(wizard, /flex: '1 1 auto', minHeight: 0/);
+  assert.match(wizard, /alignContent: 'start'/);
+  assert.match(wizard, /overflow: 'visible'/);
+  assert.match(wizard, /ref=\{scroller\} style=\{\{ gridColumn: 2, gridRow: 1, minWidth: 0, minHeight: 0, alignSelf: 'stretch', overflowY: 'auto' \}\}/);
+  assert.doesNotMatch(wizard, /position: 'sticky'/);
   assert.doesNotMatch(wizard, /margin: step === 'team'/);
 });
 
 test('the studio and the glow read the same flag', () => {
   assert.match(wizard, /\{hasStudio && \(\s*<div className="cth-onboarding-studio cth-onb-studio-in"/);
-  assert.match(wizard, /className=\{`cth-onb-glow\$\{hasStudio \? ' is-studio' : ''\}`\} aria-hidden/);
+  assert.match(wizard, /className=\{`cth-onb-glow\$\{hasStudio \? ' is-studio' : ''\}`\}/);
+  assert.match(wizard, /backgroundColor: 'var\(--cth-bg\)'/);
+  assert.doesNotMatch(wizard, /z-index: -1|zIndex: -1/);
   assert.doesNotMatch(wizard, /radial-gradient\(900px 600px at 72%/, 'the glow no longer sits fixed at 72% in the page background');
 });
 
@@ -88,7 +94,8 @@ test('Team: members side by side as cards, the folder idea in one line', () => {
   assert.match(wizard, /gridTemplateColumns: 'repeat\(auto-fill, minmax\(280px, 1fr\)\)', gap: 10/);
   // Team opened midway down, where Details was left (owner, 2026-11-19).
   assert.match(wizard, /useEffect\(\(\) => \{ scroller\.current\?\.scrollTo\(\{ top: 0 \}\); \}, \[step\]\);/, 'each step opens at its top');
-  assert.match(wizard, /<div ref=\{scroller\} style=\{\{\s*position: 'fixed', inset: 0, zIndex: 200, overflowY: 'auto',/, 'on the box that scrolls');
+  assert.match(wizard, /className=\{`cth-onb-glow\$\{hasStudio \? ' is-studio' : ''\}`\} style=\{\{\s*position: 'fixed', inset: 0, zIndex: 200, overflow: 'hidden',/, 'the window frame does not scroll');
+  assert.match(wizard, /ref=\{scroller\} style=\{\{ gridColumn: 2/, 'the card column is the scroller');
   assert.match(wizard, /t\('onboarding\.team\.folderLine', \{ root: tildePath\(folderSuggestions\.root\) \}\)\}<\/span>\s*<InfoTip text=\{t\('onboarding\.team\.folderNote'/);
   const en = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/src/i18n/locales/en.json'), 'utf8'));
   assert.doesNotMatch(en.onboarding.team.folderLine, /[\u2013\u2014]| - /);

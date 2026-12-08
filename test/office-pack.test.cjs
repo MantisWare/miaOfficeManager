@@ -332,9 +332,26 @@ test('lenient strictness lets an unknown pack field through without carrying it'
   assert.equal('futureKnob' in res.pack, false);
 });
 
+test('a core role that is not a default pick is offered and starts unchecked', () => {
+  const business = validateOfficePack(pack(), 'bundled').pack;
+  const core = validateOfficePack(
+    corePack({
+      agents: [agent('oscar', { role: 'Finance' }), agent('iris', { role: 'Legal' })],
+      defaultPicks: ['oscar']
+    }),
+    'bundled'
+  ).pack;
+  const merged = mergeWithCore(business, core);
+  assert.ok(merged.agents.some((a) => a.id === 'iris'), 'the extra core role is on the team screen');
+  assert.ok(merged.defaultPicks.includes('oscar'));
+  assert.equal(merged.defaultPicks.includes('iris'), false);
+  assert.equal(merged.agents.at(-1).id, 'iris', 'extra core roles follow the business pack');
+});
+
 test('mergeWithCore does not force-pick an overridden core agent, and does not mutate inputs', () => {
   // The business pack restates Oscar but leaves him unpicked: that is the pack
-  // author's call, and only INHERITED core agents are auto-picked.
+  // author's call. An inherited core role is auto-picked only when the core
+  // pack lists that role as a default pick.
   const business = validateOfficePack(
     pack({ agents: [agent('pam'), agent('oscar', { role: 'Finance' })], defaultPicks: ['pam'] }),
     'bundled'

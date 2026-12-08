@@ -46,6 +46,10 @@ test('provider commands use matching models and equivalent bypass modes', () => 
     'codex --model gpt-5.6-sol -a never -s workspace-write'
   );
   assert.equal(
+    buildSpawnCommand(autoConfig, 'z-ai/glm-5.3-flashx', 'openrouter'),
+    'codex --model z-ai/glm-5.3-flashx -a never -s workspace-write'
+  );
+  assert.equal(
     buildSpawnCommand(autoConfig, 'pro', 'gemini'),
     'gemini --model pro --approval-mode=yolo'
   );
@@ -64,6 +68,7 @@ test('model picker options stay provider-specific', () => {
     modelsForProvider('gemini').map((model) => model.id),
     [undefined, 'auto', 'pro', 'flash', 'flash-lite']
   );
+  assert.equal(modelsForProvider('openrouter').find((model) => model.id === 'z-ai/glm-5.3-flashx')?.label, 'GLM 5.3 Flash');
 });
 
 test('Command Center model choices round-trip provider and model', () => {
@@ -95,7 +100,7 @@ test('onboarding lists every engine — orchestrator-capable first, workers-only
     modelProvidersForAgent(true).map((preset) => preset.id),
     'selectable rows are exactly the god-eligible engines, same order'
   );
-  assert.deepEqual(eligible.map((preset) => preset.id), ['claude', 'codex', 'gemini']);
+  assert.deepEqual(eligible.map((preset) => preset.id), ['claude', 'codex', 'gemini', 'openrouter']);
   assert.deepEqual(workersOnly.map((preset) => preset.id), []);
 });
 
@@ -103,21 +108,18 @@ test('God only sees providers that can drain hive inbox messages', () => {
   // God-eligible = supportsModel && canReceiveInbox: all three kept engines.
   assert.deepEqual(
     modelProvidersForAgent(true).map((preset) => preset.id),
-    ['claude', 'codex', 'gemini']
+    ['claude', 'codex', 'gemini', 'openrouter']
   );
   assert.deepEqual(
     modelProvidersForAgent(false).map((preset) => preset.id),
-    ['claude', 'codex', 'gemini']
+    ['claude', 'codex', 'gemini', 'openrouter']
   );
 });
 
-test('this build offers only Claude Code at setup, and keeps Codex and Gemini in the code', () => {
-  // The owner's call (2026-09-23): the current build supports Claude Code only.
-  // Codex and Gemini stay wired so each can come back by adding its id to
-  // BUILD_ENGINES, with no other change (the rest went 2026-11-11).
-  assert.deepEqual([...BUILD_ENGINES], ['claude']);
+test('this build offers Claude, Codex and OpenRouter, and keeps Gemini in the code', () => {
+  assert.deepEqual([...BUILD_ENGINES], ['claude', 'codex', 'openrouter']);
   const { eligible, workersOnly } = onboardingEngineChoices();
-  assert.deepEqual(eligible.map((preset) => preset.id), ['claude']);
+  assert.deepEqual(eligible.map((preset) => preset.id), ['claude', 'codex', 'openrouter']);
   assert.deepEqual(workersOnly, [], 'engines this build does not offer are not shown, not even disabled');
   for (const id of ['codex', 'gemini']) {
     assert.ok(AGENT_PROVIDER_PRESETS.some((p) => p.id === id), `${id} preset must stay in the code`);

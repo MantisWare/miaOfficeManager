@@ -13,10 +13,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const src = fs.readFileSync(path.resolve(__dirname, '../src/renderer/src/components/EditAgentModal.tsx'), 'utf8');
+const choice = fs.readFileSync(path.resolve(__dirname, '../src/renderer/src/components/ModelChoice.tsx'), 'utf8');
 const engine = src.slice(src.indexOf('<Fields id="engine">'), src.indexOf('</Fields>', src.indexOf('<Fields id="engine">')));
 
 test('provider and model are dropdowns, not button grids', () => {
-  assert.equal((engine.match(/<select\s*\n/g) || []).length, 2);
+  assert.equal((engine.match(/<select\s*\n/g) || []).length, 1);
+  assert.match(engine, /<ModelChoice/);
+  assert.match(choice, /<select/);
   assert.doesNotMatch(engine, /<button\b/, 'no buttons left in the engine section');
 });
 
@@ -26,8 +29,9 @@ test('the provider list is this build\'s engines, plus the one the agent runs on
 });
 
 test('the model list always includes the current model', () => {
-  assert.match(engine, /\[\.\.\.known, \{ id: model, label: t\('editAgent\.modelCurrent', \{ model \}\) \}\]/);
-  assert.match(engine, /onChange=\{\(e\) => setModel\(e\.target\.value \|\| undefined\)\}/);
+  assert.match(choice, /\[\.\.\.known, \{ id: model, label: model \}\]/);
+  assert.match(choice, /OpenRouterModelSearch|openRouterModels/);
+  assert.match(engine, /onModel=\{\(next\) => setModel\(next\)\}/);
 });
 
 // 2026-10-02 (docs/designs/edit-agent.md): Edit agent let the owner turn Pam
@@ -39,7 +43,7 @@ test('Edit agent changes only name, role, job and engine; never the character or
   const save = src.slice(src.indexOf('const save = async'));
   const patch = save.slice(save.indexOf('updateAgent(agent.id, {'), save.indexOf('});', save.indexOf('updateAgent(agent.id, {')));
   assert.doesNotMatch(patch, /character|accent/);
-  assert.match(patch, /provider,\s*model,\s*command,\s*description: trimmedDescription\s*$/);
+  assert.match(patch, /provider,\s*model,\s*command,\s*description: trimmedDescription,/);
 });
 
 test('groups on soft panels, field labels only: who, the job, the scheduled jobs, then the engine (owner, 2026-10-23, mockup 2B)', () => {

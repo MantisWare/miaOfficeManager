@@ -183,7 +183,7 @@ test('someone hired from the card under another name is never offered the card c
   const [offer] = workStyleOffers([{ id: 'erin-x', name: 'Erin', goal: 'old', sourceCard: 'saas-consulting/pam' }], cards, 'saas-consulting', { name: 'Sunrise Bakery' }, {});
   assert.match(offer.description, /^Executive Admin: Runs the business inbox to zero/);
   assert.doesNotMatch(offer.description + offer.goal, /\b(Pam|Erin)\b/);
-  const older = { ...def, routing: 'Pam sorts the inbox.' };
+  const older = { ...def, routing: 'Helen sorts the inbox.' };
   const [swapped] = workStyleOffers([{ id: 'erin-x', name: 'Erin', goal: 'old', sourceCard: 'saas-consulting/pam' }], new Map([['saas-consulting/pam', older]]), 'saas-consulting', {}, {});
   assert.equal(swapped.description, 'Executive Admin: Erin sorts the inbox.', 'a name an older card carries is swapped, as hiring does');
 });
