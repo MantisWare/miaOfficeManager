@@ -15,13 +15,13 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { getText } from './fetchText';
 import { parseModelCatalog, type ModelCatalog } from '../shared/modelCatalogPayload';
+import { REPO_RAW } from '../shared/updateState';
 
 /** THIS repo's catalog. It used to be the upstream munder-difflin file, which
  *  meant another project decided which models our owners could pick: its list
  *  replaced ours on every refresh, and it had no Opus 5.5. A change here only
  *  goes live once docs/model-catalog.json is pushed to this repo's main. */
-export const CATALOG_URL =
-  'https://raw.githubusercontent.com/agentvivekkumar/miaofficemanager/main/docs/model-catalog.json';
+export const CATALOG_URL = `${REPO_RAW}/docs/model-catalog.json`;
 
 /** Models ship on a human timescale, and a stale list costs the user nothing —
  *  every command field in the app stays editable. Six hours matches the hero

@@ -38,7 +38,7 @@ test('the hero download links name Windows beside Mac', () => {
   assert.ok(end > 0, 'README has a hero block');
   const hero = readme.slice(0, end);
   assert.match(hero, /\[Download for Mac\]/);
-  assert.match(hero, /\[Download for Windows[^\]]*\]\(https:\/\/github\.com\/agentvivekkumar\/miaofficemanager\/releases\/latest\)/);
+  assert.match(hero, /\[Download for Windows[^\]]*\]\(https:\/\/github\.com\/MantisWare\/miaOfficeManager\/releases\/latest\)/);
 });
 
 test('What you need names a Windows PC', () => {

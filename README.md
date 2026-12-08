@@ -26,7 +26,7 @@ Pick the kind of business, then the people. Each one is an AI teammate with a jo
 
 <br>
 
-**[Download for Mac](https://github.com/agentvivekkumar/miaofficemanager/releases/latest)** · **[Download for Windows](https://github.com/agentvivekkumar/miaofficemanager/releases/latest)**
+**[Download for Mac](https://github.com/MantisWare/miaOfficeManager/releases/latest)** · **[Download for Windows](https://github.com/MantisWare/miaOfficeManager/releases/latest)**
 
 </div>
 
@@ -279,7 +279,7 @@ and signs you in where you can see it, or takes an Anthropic API key instead.
 
 **On a Mac**
 
-1. Download the `.dmg` from the [latest release](https://github.com/agentvivekkumar/miaofficemanager/releases/latest).
+1. Download the `.dmg` from the [latest release](https://github.com/MantisWare/miaOfficeManager/releases/latest).
 2. Open it and drag **MiaOfficeManager** into your Applications folder.
 3. Open it from Applications. The first time, macOS asks if you're sure you want to open an app
    downloaded from the internet. Click **Open**.
@@ -289,7 +289,7 @@ Setup takes it from there.
 
 **On Windows 11**
 
-1. Download the file ending in `-win-x64-setup.exe` from the same [latest release](https://github.com/agentvivekkumar/miaofficemanager/releases/latest).
+1. Download the file ending in `-win-x64-setup.exe` from the same [latest release](https://github.com/MantisWare/miaOfficeManager/releases/latest).
 2. Open it. The first time, Windows says **Windows protected your PC**. Click **More info**, then
    **Run anyway**.
 
@@ -331,7 +331,7 @@ You need Node.js 20 or newer, pnpm 11 (the version in `packageManager`), and a C
 `xcode-select --install`; on Windows, [`node-pty`'s prerequisites](https://github.com/microsoft/node-pty#dependencies)).
 
 ```bash
-git clone https://github.com/agentvivekkumar/miaofficemanager.git
+git clone https://github.com/MantisWare/miaOfficeManager.git
 cd miaofficemanager
 pnpm install       # also rebuilds node-pty for Electron
 pnpm run dev       # the app with hot reload
@@ -369,7 +369,7 @@ developer controls, such as opening a Terminal in an agent's folder, are switche
 ## Contributing
 
 Contributions are welcome. Start with [`CONTRIBUTING.md`](./CONTRIBUTING.md). Found a bug or have an
-idea? [Open an issue](https://github.com/agentvivekkumar/miaofficemanager/issues).
+idea? [Open an issue](https://github.com/MantisWare/miaOfficeManager/issues).
 [`CONTRIBUTORS.md`](./CONTRIBUTORS.md) lists everyone with a merged pull request. Changes are in
 [`CHANGELOG.md`](./CHANGELOG.md).
 

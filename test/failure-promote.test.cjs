@@ -9,7 +9,7 @@ const { runPromotion, newer, retrying, RETRY_DELAYS_MS, RUN_RETRIES } = require(
 const { buildCanary } = require('../tools/failure-reports/canary.cjs');
 
 const REPORTS = 'miaofficemanager-reports/failures';
-const MAIN = 'agentvivekkumar/miaofficemanager';
+const MAIN = 'MantisWare/miaOfficeManager';
 const HOUR = 3600_000;
 const T0 = Date.parse('2026-11-01T12:00:00Z');
 

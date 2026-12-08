@@ -8,21 +8,21 @@
 - **Click it to open mantisware.co.za,** in your browser. Rest the pointer on it to see Waldo Marais.
 - **It reads clearly on light and dark floors,** just like the program mark.
 
-Every feature, release by release: [docs/FEATURES.md](https://github.com/agentvivekkumar/miaofficemanager/blob/main/docs/FEATURES.md)
+Every feature, release by release: [docs/FEATURES.md](https://github.com/MantisWare/miaOfficeManager/blob/main/docs/FEATURES.md)
 
 ## Download
 
 | Platform | Download |
 |---|---|
-| Mac (Apple Silicon and Intel) | [`MiaOfficeManager-0.1.10-mac-universal.dmg`](https://github.com/agentvivekkumar/miaofficemanager/releases/latest/download/MiaOfficeManager-0.1.10-mac-universal.dmg) |
+| Mac (Apple Silicon and Intel) | [`MiaOfficeManager-0.1.10-mac-universal.dmg`](https://github.com/MantisWare/miaOfficeManager/releases/latest/download/MiaOfficeManager-0.1.10-mac-universal.dmg) |
 
 <!-- windows -->
-**Windows 11 (x64):** [`MiaOfficeManager-0.1.10-win-x64-setup.exe`](https://github.com/agentvivekkumar/miaofficemanager/releases/download/v0.1.10/MiaOfficeManager-0.1.10-win-x64-setup.exe). ARM PCs aren't supported. This build is not yet signed with a Microsoft certificate: when Windows says **Windows protected your PC**, click **More info**, then **Run anyway**.
+**Windows 11 (x64):** [`MiaOfficeManager-0.1.10-win-x64-setup.exe`](https://github.com/MantisWare/miaOfficeManager/releases/download/v0.1.10/MiaOfficeManager-0.1.10-win-x64-setup.exe). ARM PCs aren't supported. This build is not yet signed with a Microsoft certificate: when Windows says **Windows protected your PC**, click **More info**, then **Run anyway**.
 <!-- /windows -->
 
 Linux will follow.
 
-[Source code (zip)](https://github.com/agentvivekkumar/miaofficemanager/archive/refs/tags/v0.1.10.zip) · [Source code (tar.gz)](https://github.com/agentvivekkumar/miaofficemanager/archive/refs/tags/v0.1.10.tar.gz)
+[Source code (zip)](https://github.com/MantisWare/miaOfficeManager/archive/refs/tags/v0.1.10.zip) · [Source code (tar.gz)](https://github.com/MantisWare/miaOfficeManager/archive/refs/tags/v0.1.10.tar.gz)
 
 ## Installing on your Mac
 

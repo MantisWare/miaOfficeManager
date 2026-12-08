@@ -187,7 +187,7 @@ import { loadOpenRouterModels, setOpenRouterModelsKey } from './openRouterModels
 import { exitLine, type StoppedMember } from '../shared/agentExit';
 import { claudeCliFlags, claudeCliVersion, lastClaudeCliVersion } from './claudeCliVersion';
 import { AUTO_FAILURE_REPORTS } from '../shared/buildFeatures';
-import { APP_NAME, APP_DATA_DIR, APP_URL_SCHEME } from '../shared/appName';
+import { APP_NAME, APP_DATA_DIR, APP_URL_SCHEME, COPYRIGHT, CREDITS, PRODUCT_URL, PROGRAM_URL } from '../shared/appName';
 import { copyOfficeData, homeFolderStatus, homeReadyAtLaunch } from './homeFolder';
 import { backfillOfficeRecord, findOffice, folderLayoutFor, isUsableTeamFolder, officeSwitchGuard, readOfficeRecord, syncOfficeRecord } from './officeFile';
 import { addBusiness, adoptOpenOffice, businessDraft, businessNameAt, currentOfficeId, listBusinesses, migrateToOfficeSettings, neverOpenedBusiness, noteOfficeClosed, officeClaudeDir, officesAfterMove, relocateBusiness, removeMissingBusiness, removeUnfinishedBusiness, saveBusinessDraft } from './officeSettings';
@@ -8001,6 +8001,16 @@ function onSystemResume(reason: string): void {
 }
 
 app.whenReady().then(() => {
+  // macOS About MiaOfficeManager… — same house credits as Settings → About.
+  app.setAboutPanelOptions({
+    applicationName: APP_NAME,
+    applicationVersion: app.getVersion(),
+    version: app.getVersion(),
+    copyright: COPYRIGHT,
+    credits: `${CREDITS}\n${PROGRAM_URL}\n${PRODUCT_URL}`,
+    website: PROGRAM_URL
+  });
+
   // A file check cut short by a quit or crash leaves its settings folder, with
   // the checked text, in the temp folder (hiddenClaude.ts isolateConfig).
   sweepIsolatedLeftovers();

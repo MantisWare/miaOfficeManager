@@ -25,6 +25,15 @@ export const AUTHOR_URL = 'https://mantisware.co.za';
 /** The author mark's full name, shown when the pointer rests on it. */
 export const AUTHOR_TITLE = 'Waldo Marais';
 
+/** Copyright line for the macOS About panel and the packaged app. */
+export const COPYRIGHT = 'Copyright © 2026 MantisWare';
+
+/** Short credits line for About: who makes the product. */
+export const CREDITS = 'A MantisWare product by Waldo Marais';
+
+/** The product website. */
+export const PRODUCT_URL = 'https://miaofficemanager.com';
+
 /** The data folder under Application Support. Pinned explicitly so a future
  *  rename of the app never moves it (Electron would otherwise derive the folder
  *  from the name and start empty). Was `munder-difflin`; the owner chose a clean

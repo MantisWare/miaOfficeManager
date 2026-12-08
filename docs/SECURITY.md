@@ -34,7 +34,7 @@ This is an early prototype. Security fixes target the `main` branch only.
 Please **do not** open a public issue for security problems.
 
 - Use GitHub's **private vulnerability reporting**: the *Security → Report a
-  vulnerability* tab on https://github.com/agentvivekkumar/miaofficemanager, with a
+  vulnerability* tab on https://github.com/MantisWare/miaOfficeManager, with a
   description, reproduction steps, and impact.
 
 You can expect an acknowledgement within a few days. Once a fix is available we'll

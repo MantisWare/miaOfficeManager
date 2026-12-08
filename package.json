@@ -8,11 +8,11 @@
     "node": ">=20"
   },
   "packageManager": "pnpm@11.5.2",
-  "author": "Waldo Marais",
-  "homepage": "https://github.com/agentvivekkumar/miaofficemanager",
+  "author": "MantisWare",
+  "homepage": "https://github.com/MantisWare/miaOfficeManager",
   "repository": {
     "type": "git",
-    "url": "https://github.com/agentvivekkumar/miaofficemanager.git"
+    "url": "https://github.com/MantisWare/miaOfficeManager.git"
   },
   "scripts": {
     "predev": "node tools/name-dev-electron.cjs",

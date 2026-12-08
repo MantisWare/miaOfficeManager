@@ -239,7 +239,11 @@
       "connections": "Connections",
       "memoryKnowledge": "Memory & Knowledge",
       "companyProfile": "Company profile",
-      "research": "Research & privacy"
+      "research": "Research & privacy",
+      "about": "About"
+    },
+    "about": {
+      "license": "Source code is MIT licensed. MiaOfficeManager is a MantisWare product."
     },
     "changeHome": {
       "newHome": "New office folder",

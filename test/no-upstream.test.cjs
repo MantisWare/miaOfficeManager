@@ -39,12 +39,12 @@ test('no file the app ships or builds from points upstream', () => {
 
 test('updates come from this repo, with installers named for this app', () => {
   const { REPO, installerUrl } = loadTs('src/shared/updateState.ts');
-  assert.equal(REPO, 'agentvivekkumar/miaofficemanager');
+  assert.equal(REPO, 'MantisWare/miaOfficeManager');
   assert.equal(installerUrl('1.0.0', 'darwin', 'arm64'),
-    'https://github.com/agentvivekkumar/miaofficemanager/releases/download/v1.0.0/MiaOfficeManager-1.0.0-mac-universal.dmg', 'Mac releases ship one universal dmg');
+    'https://github.com/MantisWare/miaOfficeManager/releases/download/v1.0.0/MiaOfficeManager-1.0.0-mac-universal.dmg', 'Mac releases ship one universal dmg');
   assert.match(read('src/main/updater.ts'), /import \{[^}]*\bREPO\b[^}]*\} from '\.\.\/shared\/updateState';/, 'one REPO, shared');
   const builder = read('electron-builder.yml');
-  assert.match(builder, /publish:\n\s+provider: github\n\s+owner: agentvivekkumar\n\s+repo: miaofficemanager/);
+  assert.match(builder, /publish:\n\s+provider: github\n\s+owner: MantisWare\n\s+repo: miaOfficeManager/);
   // The file names the build produces are the ones installerUrl() links to.
   for (const name of ['MiaOfficeManager-${version}-mac-${arch}.${ext}', 'MiaOfficeManager-${version}-win-x64-setup.exe', 'MiaOfficeManager-${version}-linux-x86_64.AppImage']) {
     assert.ok(builder.includes(`artifactName: ${name}`), name);
@@ -52,8 +52,10 @@ test('updates come from this repo, with installers named for this app', () => {
 });
 
 test('fetched content comes from this repo', () => {
-  assert.match(read('src/main/hero.ts'), /raw\.githubusercontent\.com\/agentvivekkumar\/miaofficemanager\/main\/docs\/hero\.json/);
-  assert.match(read('src/main/modelCatalog.ts'), /raw\.githubusercontent\.com\/agentvivekkumar\/miaofficemanager\/main\/docs\/model-catalog\.json/);
+  const { REPO_RAW } = loadTs('src/shared/updateState.ts');
+  assert.equal(REPO_RAW, 'https://raw.githubusercontent.com/MantisWare/miaOfficeManager/main');
+  assert.match(read('src/main/hero.ts'), /REPO_RAW/);
+  assert.match(read('src/main/modelCatalog.ts'), /REPO_RAW/);
   assert.ok(fs.existsSync(path.join(root, 'docs/hero.json')) && fs.existsSync(path.join(root, 'docs/model-catalog.json')));
 });
 

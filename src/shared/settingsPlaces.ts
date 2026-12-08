@@ -18,7 +18,8 @@ export const PLACE_SECTIONS = {
   'agents': 'Agents',
   'connections': 'Connections',
   'research-privacy': 'Research & privacy',
-  'memory-knowledge': 'Memory & Knowledge'
+  'memory-knowledge': 'Memory & Knowledge',
+  'about': 'About'
 } as const;
 
 export type PlaceSectionKey = keyof typeof PLACE_SECTIONS;

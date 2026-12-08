@@ -39,8 +39,10 @@ export type UpdateAction = 'none' | 'check' | 'download' | 'restart' | 'open-rel
 
 /** This app's own GitHub repo: releases (updates) and the links the app opens.
  *  Never the upstream munder-difflin project (owner, 2026-09-24). */
-export const REPO = 'agentvivekkumar/miaofficemanager';
+export const REPO = 'MantisWare/miaOfficeManager';
 export const REPO_URL = `https://github.com/${REPO}`;
+/** Raw files on the default branch (hero payload, model catalog). */
+export const REPO_RAW = `https://raw.githubusercontent.com/${REPO}/main`;
 
 /** The installer for THIS machine in the release tagged v{version}, by the
  *  names electron-builder.yml produces. Used when a status carries no

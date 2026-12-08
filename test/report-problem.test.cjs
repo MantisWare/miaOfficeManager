@@ -15,7 +15,7 @@ const read = (p) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
 test('the report link fills the owner form\'s version and OS fields, and nothing else', () => {
   // Value: protects=reports arrive labeled by OS and version without private data; fails_when=the field ids drift from problem_report.yml, the OS value is not a dropdown option, or more goes in the URL; why_new=E4; seam=none
   const win = new URL(reportProblemUrl({ appVersion: '0.1.1', platform: 'win32', arch: 'x64', osVersion: '10.0.26100' }));
-  assert.equal(win.pathname, '/agentvivekkumar/miaofficemanager/issues/new');
+  assert.equal(win.pathname, '/MantisWare/miaOfficeManager/issues/new');
   assert.deepEqual([...win.searchParams.keys()].sort(), ['app-version', 'os', 'os-version', 'template']);
   assert.equal(win.searchParams.get('os'), 'Windows');
   assert.equal(win.searchParams.get('template'), 'problem_report.yml');

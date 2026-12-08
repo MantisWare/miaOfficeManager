@@ -1,7 +1,7 @@
 # Reverse DNS of this project's own home (was the upstream project's domain).
 appId: io.github.agentvivekkumar.miaofficemanager
 productName: "MiaOfficeManager"
-copyright: Copyright © 2026 Waldo Marais
+copyright: Copyright © 2026 MantisWare
 
 # Where electron-updater looks for new versions (latest*.yml + assets on GitHub
 # releases). The release workflow still uploads assets itself (--publish never);
@@ -9,8 +9,8 @@ copyright: Copyright © 2026 Waldo Marais
 # knows which repo to poll.
 publish:
   provider: github
-  owner: agentvivekkumar
-  repo: miaofficemanager
+  owner: MantisWare
+  repo: miaOfficeManager
 
 # Bake the update toast's "What's new" list straight into latest*.yml.
 #

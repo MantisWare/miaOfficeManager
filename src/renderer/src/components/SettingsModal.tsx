@@ -26,6 +26,7 @@ import { KnowledgeDocList } from './KnowledgeDocList';
 import { OntologyList } from './OntologyList';
 import { PixelButton } from './PixelButton';
 import { SettingsHeroCard } from './SettingsHeroCard';
+import { AboutSettings } from './AboutSettings';
 import { CompanyProfileSettings, type CompanyProfileDraft } from './CompanyProfileSettings';
 import { cityLine, cleanCompanyProfile, mergeEditedProfile } from '@shared/companyProfile';
 import { SetupPanel } from './SetupPanel';
@@ -75,8 +76,8 @@ const group: CSSProperties = { ...panelStyle, gap: 10 };
 
 // Agents & Models and Autonomy & Budgets are one Agents tab (owner, 2026-10-01):
 // the model agents run on, how much they do alone and the limits that stop them.
-export type Section = 'General' | 'Company profile' | 'Prerequisites' | 'Agents' | 'Connections' | 'Research & privacy' | 'Memory & Knowledge';
-const VISIBLE_SECTIONS: Section[] = ['General', 'Company profile', 'Prerequisites', 'Agents', 'Connections', 'Research & privacy', 'Memory & Knowledge'];
+export type Section = 'General' | 'Company profile' | 'Prerequisites' | 'Agents' | 'Connections' | 'Research & privacy' | 'Memory & Knowledge' | 'About';
+const VISIBLE_SECTIONS: Section[] = ['General', 'Company profile', 'Prerequisites', 'Agents', 'Connections', 'Research & privacy', 'Memory & Knowledge', 'About'];
 /** i18n key for each nav section's label — the Section values themselves stay
  *  as stable identifiers (tab state, deep links). */
 const NAV_SECTION_KEYS: Record<Section, string> = {
@@ -86,7 +87,8 @@ const NAV_SECTION_KEYS: Record<Section, string> = {
   'Agents': 'settings.nav.agents',
   'Connections': 'settings.nav.connections',
   'Research & privacy': 'settings.nav.research',
-  'Memory & Knowledge': 'settings.nav.memoryKnowledge'
+  'Memory & Knowledge': 'settings.nav.memoryKnowledge',
+  'About': 'settings.nav.about'
 };
 
 export function SettingsModal({ config, onClose, initialSection, place }: SettingsModalProps) {
@@ -1236,6 +1238,8 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
 
                     </>
                   )}
+
+                  {activeSection === 'About' && <AboutSettings />}
 
                   {/* Danger zone: loud on purpose (owner, 2026-10-02). A tinted red card
                       with a warning mark and a filled red button, the one solid

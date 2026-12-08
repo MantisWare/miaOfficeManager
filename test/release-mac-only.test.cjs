@@ -59,7 +59,7 @@ test('RELEASE.md advertises the Mac DMG, and Windows only inside its strippable 
     assert.match(text, /signed with an Apple Developer ID and notarized by Apple/, `${name} says the app is notarized`);
   }
   const win = (md.match(/<!-- windows -->([\s\S]*?)<!-- \/windows -->/) ?? [])[1] ?? '';
-  assert.match(win, /`MiaOfficeManager-[^`]+-win-x64-setup\.exe`\]\(https:\/\/github\.com\/agentvivekkumar\/miaofficemanager\/releases\/download\/v/, 'tag pinned');
+  assert.match(win, /`MiaOfficeManager-[^`]+-win-x64-setup\.exe`\]\(https:\/\/github\.com\/MantisWare\/miaOfficeManager\/releases\/download\/v/, 'tag pinned');
   assert.match(win, /More info\*\*, then \*\*Run anyway/);
   assert.match(win, /ARM PCs aren't supported/);
 });

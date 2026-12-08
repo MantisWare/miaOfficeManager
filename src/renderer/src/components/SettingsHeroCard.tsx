@@ -22,6 +22,7 @@ import { InfoTip } from './InfoTip';
 import { useWhatsNew, WhatsNewPopover } from './WhatsNewPopover';
 import { useUpdates, UpdateButtons, UpdateDetails, UpdateStatusLine } from './UpdatesSection';
 import { DEFAULT_HERO, type HeroPayload } from '@shared/heroPayload';
+import { CREDITS, PROGRAM_URL } from '@shared/appName';
 import { REPO_URL } from '@shared/updateState';
 import { groupName, hint, panelStyle } from './fieldText';
 
@@ -73,6 +74,9 @@ export function SettingsHeroCard() {
               }}>{hero.plan.label}</span>
               <InfoTip label={hero.plan.label} text={hero.plan.blurb} />
             </div>
+            <button type="button" style={{ ...footLink, marginTop: 4, fontWeight: 500 }} onClick={open(PROGRAM_URL)}>
+              {CREDITS}
+            </button>
             <div style={{ marginTop: 3 }}><UpdateStatusLine u={u} /></div>
           </div>
           <UpdateButtons u={u} />
