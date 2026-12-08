@@ -86,7 +86,7 @@ Agents do not call the hypervisor and do not open a socket. `resources/computer.
 
 Commands: `status`, `ensure`, `exec`, `open`, `shot`, `handoff`, `replay`.
 
-Spawn instructions include `YOUR COMPUTER` and `SHARED SKILLS` when the desktop CLIs are configured. Paths are absolute and stable for the install.
+Spawn instructions include `YOUR COMPUTER` and `SHARED SKILLS` when that person's desktop is on. Paths are absolute and stable for the install. The office role is the template default. The owner turns a desktop on or off per person, on Access and when editing them. With it on, that person may use the desktop, the web tools, and the internet from their shell. With it off, those stay with Research.
 
 ## Lifecycle
 

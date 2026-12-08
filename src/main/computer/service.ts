@@ -21,6 +21,8 @@ import {
   type DesktopStatus,
   type TeachStopResult
 } from '../../shared/agentDesktop';
+import { DESKTOP_TURNED_OFF } from '../../shared/desktopAccess';
+import { desktopDevLog } from './devLog';
 import { persistTaughtSkill } from './persistTaught';
 import { computerHome, rpcInDir, rpcOutDir } from './paths';
 import type { SandboxProvider } from './provider';
@@ -42,6 +44,9 @@ export interface ComputerDeps {
   hiveRoot: () => string | null;
   provider: SandboxProvider;
   ingestText: (text: string, opts: { title?: string; tags?: string[] }) => { docId: string };
+  /** False when this person's desktop switch is off. Absent means allowed, so
+   *  tests that boot a fake machine are unchanged. */
+  allowed?: (agentId: string) => boolean;
   now?: () => number;
   replayGapMs?: number;
 }
@@ -423,20 +428,35 @@ export class ComputerService {
   }
 
   private async boot(agentId: string): Promise<void> {
+    desktopDevLog(`${agentId}: boot`);
     await this.reconcileOnce();
     const m = this.machine(agentId);
+    if (this.deps.allowed?.(agentId) === false) {
+      desktopDevLog(`${agentId}: desktop is turned off`);
+      if (m.phase === 'running') {
+        try { await this.deps.provider.stop(agentId); } catch { /* already gone */ }
+      }
+      m.phase = 'stopped';
+      m.mode = 'watch';
+      m.execution = false;
+      m.detail = DESKTOP_TURNED_OFF;
+      return;
+    }
     if (m.phase === 'running') {
+      desktopDevLog(`${agentId}: already running`);
       m.lastActiveAt = this.now();
       return;
     }
     await this.refreshDocker(true);
     if (this.dockerOk !== true) {
+      desktopDevLog(`${agentId}: runtime unavailable: ${this.dockerDetail}`);
       m.phase = 'stopped';
       m.detail = this.dockerDetail;
       return;
     }
     const image = await this.deps.provider.ensureImage();
     if (image.ok !== true) {
+      desktopDevLog(`${agentId}: guest unavailable: ${image.detail}`);
       m.phase = 'stopped';
       m.detail = image.detail;
       return;
@@ -446,13 +466,18 @@ export class ComputerService {
       .map((x) => ({ agentId: x.agentId, busy: machineBusy(x), lastActiveAt: x.lastActiveAt }));
     const decision = chooseReclaim(running, DESKTOP_CAP);
     if (decision.ok !== true) {
+      desktopDevLog(`${agentId}: not started: ${decision.reason}`);
       m.phase = 'stopped';
       m.detail = decision.reason;
       return;
     }
-    if (decision.stopId) await this.stop(decision.stopId);
+    if (decision.stopId) {
+      desktopDevLog(`${agentId}: stopping idle desktop ${decision.stopId}`);
+      await this.stop(decision.stopId);
+    }
     const root = this.deps.hiveRoot();
     if (!root) {
+      desktopDevLog(`${agentId}: no office is open`);
       m.phase = 'stopped';
       m.detail = 'No office is open.';
       return;
@@ -462,14 +487,18 @@ export class ComputerService {
     try {
       const home = computerHome(root, agentId);
       mkdirSync(home, { recursive: true });
+      desktopDevLog(`${agentId}: starting guest, home ${home}`);
       await this.deps.provider.start(agentId, home);
       m.phase = 'running';
       m.mode = 'watch';
       m.detail = 'Desktop is running.';
       m.lastActiveAt = this.now();
+      desktopDevLog(`${agentId}: running`);
     } catch (err) {
+      const message = errorMessage(err);
+      desktopDevLog(`${agentId}: failed: ${message}`);
       m.phase = 'stopped';
-      m.detail = errorMessage(err);
+      m.detail = message;
     }
   }
 

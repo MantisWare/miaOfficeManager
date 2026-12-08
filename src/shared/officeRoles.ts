@@ -12,24 +12,24 @@
  */
 
 export const OFFICE_ROLES = {
-  oscar: { role: 'Finance', folder: 'Finance' },
-  dwight: { role: 'Sales Director', folder: 'Sales' },
-  kelly: { role: 'Customer Support', folder: 'Support' },
-  pam: { role: 'Executive Admin', folder: 'Admin' },
-  ryan: { role: 'Marketing', folder: 'Marketing' },
-  sadiq: { role: 'IT Security', folder: 'Security' },
-  toby: { role: 'HR Manager', folder: 'HR' },
-  nick: { role: 'IT Engineer', folder: 'IT' },
-  creed: { role: 'Quality Control', folder: 'Quality' },
-  meredith: { role: 'Supply Chain', folder: 'Supply Chain' },
-  darryl: { role: 'Inventory & Shipping', folder: 'Inventory' },
-  iris: { role: 'Legal', folder: 'Legal' },
-  noah: { role: 'Operations', folder: 'Operations' },
-  ruth: { role: 'Partnerships', folder: 'Partnerships' },
-  andre: { role: 'Customer Success', folder: 'Success' },
-  kenji: { role: 'Insights', folder: 'Insights' },
-  lila: { role: 'Product', folder: 'Product' },
-  nora: { role: 'Compliance', folder: 'Compliance' }
+  oscar: { role: 'Finance', folder: 'Finance', desktop: false },
+  dwight: { role: 'Sales Director', folder: 'Sales', desktop: true },
+  kelly: { role: 'Customer Support', folder: 'Support', desktop: true },
+  pam: { role: 'Executive Admin', folder: 'Admin', desktop: false },
+  ryan: { role: 'Marketing', folder: 'Marketing', desktop: true },
+  sadiq: { role: 'IT Security', folder: 'Security', desktop: false },
+  toby: { role: 'HR Manager', folder: 'HR', desktop: false },
+  nick: { role: 'IT Engineer', folder: 'IT', desktop: true },
+  creed: { role: 'Quality Control', folder: 'Quality', desktop: false },
+  meredith: { role: 'Supply Chain', folder: 'Supply Chain', desktop: false },
+  darryl: { role: 'Inventory & Shipping', folder: 'Inventory', desktop: false },
+  iris: { role: 'Legal', folder: 'Legal', desktop: false },
+  noah: { role: 'Operations', folder: 'Operations', desktop: false },
+  ruth: { role: 'Partnerships', folder: 'Partnerships', desktop: true },
+  andre: { role: 'Customer Success', folder: 'Success', desktop: true },
+  kenji: { role: 'Insights', folder: 'Insights', desktop: true },
+  lila: { role: 'Product', folder: 'Product', desktop: true },
+  nora: { role: 'Compliance', folder: 'Compliance', desktop: false }
 } as const;
 
 /** The departments the studio seats people in; `team` is the general pod. */

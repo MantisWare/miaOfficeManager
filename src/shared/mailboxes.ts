@@ -111,6 +111,9 @@ export interface AgentCapabilities {
   github?: GitHubCapability;
   /** "Can check WhatsApp" (shared/whatsapp.ts): one holder per office. */
   whatsapp?: WhatsAppCapability;
+  /** Private desktop and the internet that comes with it. Absent means the
+   *  job's template default (shared/desktopAccess.ts). */
+  desktop?: boolean;
 }
 
 export type MailOp = 'list' | 'read' | 'organize' | 'draft' | 'propose' | 'send';

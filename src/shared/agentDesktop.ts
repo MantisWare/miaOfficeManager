@@ -298,14 +298,19 @@ export function procedureMarkdown(playbook: Playbook): string {
 }
 
 export function computerDesktopLine(node: string, computerCli: string, skillsCli: string): string {
+  const computer = `"${node}" "${computerCli}"`;
+  const skills = `"${node}" "${skillsCli}"`;
   return [
-    'YOUR COMPUTER: you have a private Linux desktop that starts when a task needs it. Work on that desktop stays inside the machine, so you do not ask the owner for extra permission on their computer.',
-    `Run \`"${node}" "${computerCli}" ensure\` before you use it, \`"${node}" "${computerCli}" exec -- <command>\` to run a command there, \`"${node}" "${computerCli}" open <url>\` to open a page, and \`"${node}" "${computerCli}" shot\` to save a screenshot.`,
-    'If it cannot start, the command says why and you continue without the desktop.',
+    'YOUR COMPUTER: you have a private Linux desktop, with its own screen, terminal, and browser. It is not the owner\'s computer and not their browser. It starts when a task needs it. Work there stays inside that machine, so you do not ask the owner for permission to use it, and you do not ask them to look at the screen for you.',
+    'Use this Node path exactly. Bare `node` may not be on your PATH.',
+    `Start it with \`${computer} ensure\`. Open a page with \`${computer} open <url>\` (http or https only). Run a command there with \`${computer} exec -- <command>\`.`,
+    `To see the screen, run \`${computer} shot\`. It prints the path of a PNG in your own hive folder. Read that image file: that picture is the screen. After you open a page, wait a few seconds, take the shot, read the image, and answer from what the picture shows.`,
+    'If a command fails, it says why. Only then do you continue without the desktop.',
+    'These commands are your desktop only. They do not open a teammate\'s screen.',
+    'You have this desktop, so you may also use the web tools and the internet from your shell.',
     'SHARED SKILLS: taught desktop tasks are office-wide playbooks, and a short summary is also in company knowledge.',
-    `Run \`"${node}" "${skillsCli}" list\`, \`"${node}" "${skillsCli}" search "<words>"\`, \`"${node}" "${skillsCli}" get <id>\`, then \`"${node}" "${computerCli}" replay <id>\` to run that playbook on your own desktop.`,
-    'Follow the playbook when it fits. Your private memory notes stay yours; do not open another teammate\'s memory.',
-    'Use that Node path exactly: bare `node` may not be on your PATH.'
+    `Run \`${skills} list\`, \`${skills} search "<words>"\`, \`${skills} get <id>\`, then \`${computer} replay <id>\` to run that playbook on your own desktop.`,
+    'Follow the playbook when it fits. Your private memory notes stay yours; do not open another teammate\'s memory.'
   ].join(' ');
 }
 

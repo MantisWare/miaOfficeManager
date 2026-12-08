@@ -106,6 +106,7 @@ import type { GitHubHeldStore } from './githubConnector';
 import { accessLine, unheldMailboxesLine, agentAccessSummary, whatsappLineDelivery, whatsappSetupLine, type WhatsAppLineDelivered } from '../shared/agentAccess';
 import { MAIL_TOOL_OPS, mailAccess } from '../shared/mailboxes';
 import { WHATSAPP_TOOL_OPS, whatsappAccess } from '../shared/whatsapp';
+import { agentDesktopOn } from '../shared/desktopAccess';
 import { WEB_SETTINGS_UNREADABLE, WEB_TOOLS, webAccess } from '../shared/webAccess';
 import { isQuickBooksConnectorTool, isQuickBooksResourceCall, quickbooksAccess, quickbooksCapability } from '../shared/quickbooks';
 import { codexFolderCalls, codexMcpArgs, codexMcpName } from '../shared/codexOffice';
@@ -883,7 +884,8 @@ export class HookServer {
       let d: ReturnType<typeof webAccess>;
       try {
         const on = this.hive.researchOn();
-        d = webAccess(agentId === RESEARCH_ID && on, on, p.tool_name ?? '');
+        const desk = agentDesktopOn(this.getConfig().agentCapabilities?.[agentId]?.desktop, { id: agentId });
+        d = webAccess(agentId === RESEARCH_ID && on, on, p.tool_name ?? '', desk);
       } catch {
         d = { ok: false, reason: WEB_SETTINGS_UNREADABLE };
       }
@@ -1072,7 +1074,12 @@ export class HookServer {
       // Each member's real access, read per prompt, so a grant or a new
       // mailbox changes the layout key and the full roster goes out again.
       const cfg = this.getConfig();
-      const r = this.hive.teamRoster((id) => accessLine(agentAccessSummary(cfg, id, this.roleReadsBooks?.(id) ?? false, this.memberPresent)));
+      const r = this.hive.teamRoster((id) => {
+        const line = accessLine(agentAccessSummary(cfg, id, this.roleReadsBooks?.(id) ?? false, this.memberPresent));
+        const desk = agentDesktopOn(cfg.agentCapabilities?.[id]?.desktop, { id }) ? 'has a desktop' : null;
+        const bits = [line, desk].filter((part): part is string => !!part);
+        return bits.length ? bits.join('; ') : null;
+      });
       // Mailboxes nobody reads yet ride with the roster, and change its layout
       // key, so Mia knows to name a reader (settings-links-in-replies.md).
       const unheld = unheldMailboxesLine(cfg, this.memberPresent);

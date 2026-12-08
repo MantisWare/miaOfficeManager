@@ -872,6 +872,9 @@ const api = {
    *  mailbox); without it main answers `heldBy` and changes nothing. */
   mailSetCapabilities: (agentId: string, caps: AgentCapabilities & { move?: boolean }): Promise<{ ok: boolean; restartNeeded: boolean; heldBy?: string; movedFrom?: string }> =>
     ipcRenderer.invoke('mail:setCapabilities', agentId, caps),
+  /** Private desktop and the internet that comes with it. */
+  desktopSet: (agentId: string, on: boolean): Promise<{ ok: boolean; restartNeeded: boolean }> =>
+    ipcRenderer.invoke('desktop:set', agentId, on),
   /** A member's Send only grant from another member's mailbox, or null to
    *  remove it (docs/designs/shared-mailboxes.md). */
   mailSetSendOnly: (agentId: string, grant: { mailbox: string; sending: 'send' | 'approval' | 'draft' } | null): Promise<{ ok: boolean; restartNeeded: boolean }> =>

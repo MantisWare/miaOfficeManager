@@ -22,6 +22,7 @@ import { WhatsAppAccessCard } from './WhatsAppAccessCard';
 import type { AccessSection } from '@shared/settingsPlaces';
 import { useResearchName } from '@/shell/research';
 import { fieldLabel } from './fieldText';
+import { DesktopAccessSwitch } from './desktop/DesktopAccessSwitch';
 
 type SectionKey = AccessSection;
 
@@ -303,6 +304,13 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
   if (agent.id === RESEARCH_ID) {
     return (
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 14 }}>
+        <div style={{ maxWidth: '72ch', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--cth-ink)' }}>{t('capabilities.desktop')}</div>
+            <div style={{ ...hint, marginTop: 4 }}>{t('capabilities.desktopBlurb', { name: researchName })}</div>
+          </div>
+          <DesktopAccessSwitch agentId={agent.id} name={researchName} />
+        </div>
         <div style={{ maxWidth: '72ch', ...hint }}>
           {t('capabilities.research', { name: researchName })}{' '}
           <button type="button" style={link} onClick={() => window.dispatchEvent(new CustomEvent('cth:open-settings', { detail: { section: 'Research & privacy' } }))}>
@@ -317,6 +325,13 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 14 }}>
       <div style={{ maxWidth: '72ch' }}>
         <div style={hint}>{t('capabilities.intro', { name })}</div>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginTop: 12 }}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--cth-ink)' }}>{t('capabilities.desktop')}</div>
+            <div style={{ ...hint, marginTop: 4 }}>{t('capabilities.desktopBlurb', { name })}</div>
+          </div>
+          <DesktopAccessSwitch agentId={agent.id} name={name} />
+        </div>
 
         <div style={{ height: 8 }} />
         {/* Email: hidden in this build when SHOW_MAILBOXES is off. */}
@@ -581,12 +596,12 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
 
         {/* Outside the sections, so a closed Email section still shows them. */}
         <div aria-live="polite">
-          {pending && (pending.reason === 'connectors' || pending.reason === 'integrations' || email.enabled || !!grant) && (
+          {pending && (pending.reason === 'connectors' || pending.reason === 'integrations' || pending.reason === 'desktop' || email.enabled || !!grant) && (
             <div style={{ ...notice, background: 'var(--cth-amber-soft)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ flex: 1 }}>
                 {pending.failed ? t('capabilities.restartFailed', { name })
                   : pending.now ? t('capabilities.restarting', { name })
-                  : pending.reason === 'connectors' || pending.reason === 'integrations' ? t('capabilities.connectorsPending', { name }) : t('capabilities.pending', { name })}
+                  : pending.reason === 'connectors' || pending.reason === 'integrations' || pending.reason === 'desktop' ? t('capabilities.connectorsPending', { name }) : t('capabilities.pending', { name })}
               </span>
               {!pending.now && <MiniButton onClick={restartNow}>{t('capabilities.restartNow')}</MiniButton>}
             </div>

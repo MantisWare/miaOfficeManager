@@ -38,6 +38,7 @@ import { canDeleteTeamMember, deleteTeamMember } from '@/shell/deleteTeamMember'
 import { releaseBindingsOf } from '@/shell/releaseBindings';
 import { disposeTerminal } from './terminalPool';
 import { deleteConfirmText } from './triggers/ScheduleList';
+import { DesktopAccessSwitch } from './desktop/DesktopAccessSwitch';
 import { WideButton } from '@/shell/PanelChrome';
 import { PersonAvatar } from '@/scene/office/props';
 import { AgentIconPicker } from './AgentIcon';
@@ -670,7 +671,11 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
         ? { display: 'grid', gridTemplateColumns: 'minmax(300px, 360px) minmax(0, 720px)', justifyContent: 'center', gap: 32, flex: 1, minHeight: 0 }
         : { display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div key="side" style={column}>
-          <Panel id="name">{nameRow}{iconRow}{roleRow}</Panel>
+          <Panel id="name">{nameRow}{iconRow}{roleRow}
+            <Row label={t('capabilities.desktop')} info={t('capabilities.desktopBlurb', { name: who })}>
+              <DesktopAccessSwitch agentId={agent.id} name={who} />
+            </Row>
+          </Panel>
           {wide && (
             <>
               {!isResearch && <Panel id="schedules">{schedules}</Panel>}

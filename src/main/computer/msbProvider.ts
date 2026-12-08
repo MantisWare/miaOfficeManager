@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
-import type { ExecOutput, Sandbox } from 'microsandbox';
+import type { CreationProgress, ExecOutput, Sandbox } from 'microsandbox';
 import { DESKTOP_GUEST_IMAGE, containerName, isAgentId } from '../../shared/agentDesktop';
+import { desktopDevLog } from './devLog';
 import type { SandboxProvider } from './provider';
 
 const INSTALL_DESKTOP = `
@@ -69,6 +70,50 @@ function failed(output: ExecOutput, fallback: string): Error {
   return new Error(tail(output.stderr(), output.stdout(), fallback));
 }
 
+function progressLine(ev: CreationProgress): string | null {
+  switch (ev.kind) {
+    case 'resolving':
+      return `pulling ${ev.reference}`;
+    case 'resolved':
+      return `resolved ${ev.reference}, ${ev.layerCount} layers`;
+    case 'layerDownloadProgress': {
+      const total = ev.totalBytes ?? 0;
+      const pct = total > 0 ? Math.floor((ev.downloadedBytes / total) * 10) * 10 : 0;
+      return `downloading layer ${ev.layerIndex} ${pct}%`;
+    }
+    case 'layerDownloadComplete':
+      return `downloaded layer ${ev.layerIndex}`;
+    case 'layerDownloadVerifying':
+      return null;
+    case 'layerMaterializeStarted':
+      return null;
+    case 'layerMaterializeProgress': {
+      const pct = ev.totalBytes > 0 ? Math.floor((ev.bytesRead / ev.totalBytes) * 10) * 10 : 0;
+      return `unpacking layer ${ev.layerIndex} ${pct}%`;
+    }
+    case 'layerMaterializeWriting':
+      return null;
+    case 'layerMaterializeComplete':
+      return `unpacked layer ${ev.layerIndex}`;
+    case 'stitchMergingTrees':
+      return `merging ${ev.layerCount} layers`;
+    case 'stitchWritingFsmeta':
+      return null;
+    case 'stitchWritingVmdk':
+      return null;
+    case 'stitchComplete':
+      return 'image stored';
+    case 'complete':
+      return `image ready (${ev.layerCount} layers)`;
+    case 'startup':
+      return `booting (${ev.phase})`;
+    default: {
+      const neverEv: never = ev;
+      return neverEv;
+    }
+  }
+}
+
 /**
  * One microVM per agent. The guest is Debian with a virtual screen, a terminal,
  * and a browser. The agent's home is a bind mount. Nothing is published on a host port.
@@ -112,8 +157,32 @@ export class MicroSandbox implements SandboxProvider {
   async start(agentId: string, homeDir: string): Promise<void> {
     mkdirSync(homeDir, { recursive: true });
     const { Sandbox, ensureRuntime } = await sdk();
+    const name = containerName(agentId);
+    desktopDevLog(`${agentId}: checking the Micro Sandbox runtime`);
     await ensureRuntime();
-    const created = await Sandbox.builder(containerName(agentId))
+    desktopDevLog(`${agentId}: runtime ready`);
+    const sb = await this.openGuest(agentId, name, homeDir);
+    await this.prepareDesktop(agentId, sb);
+  }
+
+  private async openGuest(agentId: string, name: string, homeDir: string): Promise<Sandbox> {
+    const { Sandbox } = await sdk();
+    let existing: Sandbox | null = null;
+    try {
+      existing = await Sandbox.get(name);
+    } catch (err) {
+      const missing = err instanceof Error && (err.name === 'SandboxNotFoundError' || /not found/i.test(err.message));
+      if (missing !== true) throw err;
+    }
+    if (existing) {
+      const status = await existing.status();
+      desktopDevLog(`${agentId}: ${name} is ${status}`);
+      const live = status === 'running' ? existing : await Sandbox.getRunning(name);
+      await live.detach();
+      return live;
+    }
+    desktopDevLog(`${agentId}: creating ${name} from ${DESKTOP_GUEST_IMAGE}`);
+    const creation = await Sandbox.builder(name)
       .image(DESKTOP_GUEST_IMAGE)
       .memory(2048)
       .cpus(1)
@@ -124,10 +193,27 @@ export class MicroSandbox implements SandboxProvider {
       .env('DEBIAN_FRONTEND', 'noninteractive')
       .label('miaofficemanager.desktop', '1')
       .volume('/home/agent', (mount) => mount.bind(homeDir))
-      .connectOrCreate();
-    await created.detach();
-    const sb = await Sandbox.getRunning(containerName(agentId));
-    await this.prepareDesktop(sb);
+      .createWithProgress();
+    let last = '';
+    const watch = (async () => {
+      for await (const ev of creation) {
+        const line = progressLine(ev);
+        if (line === null || line === last) continue;
+        last = line;
+        desktopDevLog(`${agentId}: ${line}`);
+      }
+    })();
+    try {
+      const created = await creation.awaitSandbox();
+      await watch;
+      await created.detach();
+      desktopDevLog(`${agentId}: guest is up`);
+      return await Sandbox.getRunning(name);
+    } catch (err) {
+      creation.cancel();
+      await watch.catch(() => {});
+      throw err;
+    }
   }
 
   async stop(agentId: string): Promise<void> {
@@ -205,21 +291,75 @@ export class MicroSandbox implements SandboxProvider {
     return { code: output.code, stdout: output.stdout(), stderr: output.stderr() };
   }
 
-  private async prepareDesktop(sb: Sandbox): Promise<void> {
-    const present = await this.run(sb, 'command -v Xvfb >/dev/null 2>&1 && echo yes || echo no', 15000);
+  private async prepareDesktop(agentId: string, sb: Sandbox): Promise<void> {
+    desktopDevLog(`${agentId}: checking for the virtual screen`);
+    const present = await this.runLogged(agentId, sb, 'command -v Xvfb >/dev/null 2>&1 && echo yes || echo no', 15000);
     if (!present.stdout.includes('yes')) {
-      const install = await this.run(sb, INSTALL_DESKTOP, 8 * 60 * 1000);
+      desktopDevLog(`${agentId}: installing the screen, terminal, and browser`);
+      const install = await this.runLogged(agentId, sb, INSTALL_DESKTOP, 8 * 60 * 1000);
       if (install.code !== 0) throw new Error(tail(install.stderr, install.stdout, 'Could not install the desktop in the guest.'));
+    } else {
+      desktopDevLog(`${agentId}: virtual screen is already installed`);
     }
     const ready = await this.run(sb, 'test -f /tmp/desktop-ready && echo yes || echo no', 8000);
-    if (ready.stdout.includes('yes')) return;
+    if (ready.stdout.includes('yes')) {
+      desktopDevLog(`${agentId}: screen is already up`);
+      return;
+    }
+    desktopDevLog(`${agentId}: starting the screen`);
     await sb.execDetached('sh', ['-c', DISPLAY_LOOP]);
     for (let i = 0; i < 40; i += 1) {
       const again = await sb.fs().exists('/tmp/desktop-ready').catch(() => false);
-      if (again === true) return;
+      if (again === true) {
+        desktopDevLog(`${agentId}: screen is ready`);
+        return;
+      }
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
     const log = await this.run(sb, 'cat /tmp/xvfb.log /tmp/fluxbox.log 2>/dev/null || true', 8000);
     throw new Error(tail(log.stderr, log.stdout, 'The desktop started, but its screen was not ready.'));
+  }
+
+  private async runLogged(
+    agentId: string,
+    sb: Sandbox,
+    script: string,
+    timeoutMs: number
+  ): Promise<{ code: number; stdout: string; stderr: string }> {
+    if (!process.env.ELECTRON_RENDERER_URL) return this.run(sb, script, timeoutMs);
+    const handle = await sb.execStreamWith('sh', (options) => options
+      .arg('-c')
+      .arg(script)
+      .env('DISPLAY', ':1')
+      .cwd('/home/agent')
+      .timeoutMilliseconds(timeoutMs));
+    let stdout = '';
+    let stderr = '';
+    let code = 1;
+    let pending = '';
+    const flush = (force: boolean): void => {
+      const parts = pending.split('\n');
+      if (force !== true) pending = parts.pop() ?? '';
+      for (const part of parts) {
+        const line = part.trim();
+        if (line.length === 0) continue;
+        desktopDevLog(`${agentId}: ${line.length > 240 ? line.slice(0, 240) : line}`);
+      }
+      if (force === true) pending = '';
+    };
+    for await (const ev of handle) {
+      if (ev.kind === 'stdout' || ev.kind === 'stderr') {
+        const text = Buffer.from(ev.data).toString('utf8');
+        if (ev.kind === 'stdout') stdout += text;
+        else stderr += text;
+        pending += text;
+        flush(false);
+      } else if (ev.kind === 'exited') {
+        code = ev.code;
+      }
+    }
+    flush(true);
+    desktopDevLog(`${agentId}: command exited ${code}`);
+    return { code, stdout, stderr };
   }
 }

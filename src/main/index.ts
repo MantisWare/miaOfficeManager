@@ -196,6 +196,8 @@ import { copyOfficeData, homeFolderStatus, homeReadyAtLaunch } from './homeFolde
 import { backfillOfficeRecord, findOffice, folderLayoutFor, isUsableTeamFolder, officeSwitchGuard, readOfficeRecord, syncOfficeRecord } from './officeFile';
 import { addBusiness, adoptOpenOffice, businessDraft, businessNameAt, currentOfficeId, listBusinesses, migrateToOfficeSettings, neverOpenedBusiness, noteOfficeClosed, officeClaudeDir, officesAfterMove, relocateBusiness, removeMissingBusiness, removeUnfinishedBusiness, saveBusinessDraft } from './officeSettings';
 import { folderPolicy, AGENT_TMP_DIR, agentTmpName, researchFolderPolicy, withAgentTmpWall, withGitMirrorWall, withMemberWall, withHookSealWall, hookSealDir, hookSealFile, RESEARCH_TMP_DIR, shellTempWalls, withResearchWall, loungeInboxFile, type AgentFolderPolicy, type FolderLayout } from '../shared/folderAccess';
+import { agentDesktopOn } from '../shared/desktopAccess';
+import { isAgentId } from '../shared/agentDesktop';
 import { sandboxNetwork } from '../shared/webAccess';
 import { businessNameMismatch, isOfficeId, legacyBusinessFolder, touchesOffice } from '../shared/officeRecord';
 import { cleanCompanyProfile, companyProfileContext } from '../shared/companyProfile';
@@ -3932,12 +3934,14 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
       };
       const loungeHiveRoot = hive.root();
       const loungeSpawnEnv = loungeHiveRoot ? loungeEnv(loungeHiveRoot) : null;
+      const hasDesktop = agentDesktopOn(readConfig().agentCapabilities?.[opts.hive.id]?.desktop, { id: opts.hive.id });
       const deskCli = computerCliPaths();
-      const deskOpts = {
-        computerDesktop: true,
+      const deskOpts = hasDesktop ? {
+        computerDesktop: true as const,
         computerCliPath: deskCli.computer,
         skillsCliPath: deskCli.skills
-      };
+      } : {};
+      const deskEnv = hasDesktop ? computerSpawnEnv() : {};
       const inj = await hive.ensureAgent(
         { ...opts.hive, cwd: opts.cwd, provider, isResearch },
         isResearch ? {
@@ -3999,11 +4003,9 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
           docTextCliPath: docTextCliPath(),
           connectors: connectorPlan?.plan,
           cliVersion,
-          // Only Research uses the internet (shared/webAccess.ts): every other
-          // team member's shell reaches no host, Mia included (D9.1), in
-          // every office (owner, ship 2 D16: the Research agent is the app's one way
-          // to the open internet, whatever the pack).
-          network: sandboxNetwork(),
+          // A person without a desktop reaches no host from the shell. Research
+          // and a person whose desktop is on omit this wall (shared/webAccess.ts).
+          ...(hasDesktop ? {} : { network: sandboxNetwork() }),
           ...deskOpts
         }
       );
@@ -4028,8 +4030,8 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
       // Point the agent's mempalace CLI at the shared palace + the `kg` CLI at the
       // enterprise knowledge store (both no-ops / empty when their flags are off).
       opts.env = isResearch
-        ? { ...(opts.env ?? {}), ...inj.env, ...computerSpawnEnv() }
-        : { ...(opts.env ?? {}), ...inj.env, ...memory.env(), ...knowledge.env(), ...(loungeSpawnEnv ?? {}), ...computerSpawnEnv() };
+        ? { ...(opts.env ?? {}), ...inj.env, ...deskEnv }
+        : { ...(opts.env ?? {}), ...inj.env, ...memory.env(), ...knowledge.env(), ...(loungeSpawnEnv ?? {}), ...deskEnv };
       if (sessionTmp) opts.env = { ...opts.env, CLAUDE_CODE_TMPDIR: sessionTmp };
     } catch (e) {
       // Caught so the refusal below can say so; a member is never started
@@ -7684,7 +7686,15 @@ const loungeStore = new LoungeStore(() => hive.root());
 const computerService = new ComputerService({
   hiveRoot: () => hive.root(),
   provider: new MicroSandbox(),
-  ingestText: (text, opts) => knowledge.ingestText(text, opts)
+  ingestText: (text, opts) => knowledge.ingestText(text, opts),
+  allowed: (id) => agentDesktopOn(readConfig().agentCapabilities?.[id]?.desktop, { id })
+});
+ipcMain.handle('desktop:set', async (_evt, agentId: unknown, on: unknown) => {
+  if (typeof agentId !== 'string' || !isAgentId(agentId) || typeof on !== 'boolean') return { ok: false, restartNeeded: false };
+  const caps = readConfig().agentCapabilities ?? {};
+  writeConfig({ agentCapabilities: { ...caps, [agentId]: { ...(caps[agentId] ?? {}), desktop: on } } });
+  if (on !== true) await computerService.stop(agentId).catch(() => undefined);
+  return { ok: true, restartNeeded: !!ptyForAgent(agentId) };
 });
 registerComputerIpc(ipcMain, computerService);
 app.on('will-quit', () => { void computerService.dispose(); });

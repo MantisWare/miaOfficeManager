@@ -26,6 +26,7 @@ import { BUILD_ENGINES } from '@shared/agentProvider';
 import { selectableProviders, type EngineReadiness } from '@shared/providerReadiness';
 import { EngineNeedConfig } from './EngineNeedConfig';
 import { splitAgentRole } from '@shared/agentRole';
+import { agentDesktopOn, desktopRoleId } from '@shared/desktopAccess';
 import { FIRST_TASK_EDITED_MAX } from '@shared/firstTask';
 import { teamAccent } from '@shared/teamPlan';
 import { mailboxHolder } from '@shared/mailboxes';
@@ -654,6 +655,9 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
         releaseBindingAccess();
         setBusy(false); setError(tr('capabilities.saveFailed')); return;
       }
+    }
+    if (desktopRoleId({ id, sourceCard, character })) {
+      await window.cth.desktopSet(id, agentDesktopOn(undefined, { id, sourceCard, character })).catch(() => null);
     }
     const [exe, ...args] = tokenizeCommand(command.trim());
     const spawnRes = await window.cth.spawnPty({

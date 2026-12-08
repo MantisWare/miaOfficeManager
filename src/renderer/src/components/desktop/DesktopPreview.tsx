@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DesktopStatus } from '@shared/agentDesktop';
+import { agentDesktopOn } from '@shared/desktopAccess';
+import { useHarnessConfig } from '@/hooks/useHarnessConfig';
 import { useStore } from '@/store/store';
 import { ChevronGlyph } from '@/shell/TopBar';
 import { PixelButton } from '../PixelButton';
@@ -25,6 +27,13 @@ const emptyStatus = (agentId: string): DesktopStatus => ({
  */
 export const DesktopPreview = ({ agentId }: { agentId: string }) => {
   const { t } = useTranslation();
+  const config = useHarnessConfig();
+  const person = useStore((s) => s.agents.find((a) => a.id === agentId));
+  const allowed = agentDesktopOn(config?.agentCapabilities?.[agentId]?.desktop, {
+    id: agentId,
+    sourceCard: person?.sourceCard,
+    character: person?.character
+  });
   const open = useStore((s) => s.desktopPanelOpen);
   const setOpen = useStore((s) => s.setDesktopPanelOpen);
   const [status, setStatus] = useState<DesktopStatus>(() => emptyStatus(agentId));
@@ -75,7 +84,9 @@ export const DesktopPreview = ({ agentId }: { agentId: string }) => {
   };
 
   const shown = status.detail.length > 0 ? status.detail : '';
-  const detail = status.dockerOk !== true
+  const detail = allowed !== true
+    ? t('profile.desktop.turnedOff')
+    : status.dockerOk !== true
     ? (shown.length > 0 ? shown : t('profile.desktop.dockerNeeded'))
     : status.phase === 'running'
       ? t('profile.desktop.running')
@@ -124,17 +135,19 @@ export const DesktopPreview = ({ agentId }: { agentId: string }) => {
                 textAlign: 'center', fontSize: 13, lineHeight: '19px', color: 'var(--cth-bg)'
               }}>{detail}</p>
             )}
-            <button
-              type="button"
-              aria-label={t('profile.desktop.open')}
-              onClick={() => useStore.getState().openDesktopModal(agentId)}
-              style={{
-                position: 'absolute', left: '22%', right: '22%', top: '18%', bottom: '18%',
-                border: 'none', padding: 0, background: 'transparent', cursor: 'pointer'
-              }}
-            />
+            {allowed === true && (
+              <button
+                type="button"
+                aria-label={t('profile.desktop.open')}
+                onClick={() => useStore.getState().openDesktopModal(agentId)}
+                style={{
+                  position: 'absolute', left: '22%', right: '22%', top: '18%', bottom: '18%',
+                  border: 'none', padding: 0, background: 'transparent', cursor: 'pointer'
+                }}
+              />
+            )}
           </div>
-          {running !== true && (
+          {allowed === true && running !== true && (
             <div style={{ marginTop: 10 }}>
               <PixelButton variant="secondary" size="sm" onClick={start} disabled={pending || status.phase === 'starting'}>
                 {pending || status.phase === 'starting' ? t('profile.desktop.starting') : t('profile.desktop.start')}
