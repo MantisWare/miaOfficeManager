@@ -1200,6 +1200,8 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
                       onClassesChange={(next) => stage({ dataClasses: cleanDataClassOverrides(next) ?? {} } as Partial<HarnessConfig>)}
                       publicTerms={pending.researchPublic ?? config.researchPublic}
                       onPublicTermsChange={(next) => stage({ researchPublic: next } as Partial<HarnessConfig>)}
+                      loungeResearch={pending.loungeResearch ?? config.loungeResearch}
+                      onLoungeResearchChange={(next) => stage({ loungeResearch: next } as Partial<HarnessConfig>)}
                     />
                   )}
 

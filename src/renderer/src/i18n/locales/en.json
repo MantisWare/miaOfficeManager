@@ -1836,6 +1836,18 @@
     "channelsBroken": "Both stopped working",
     "channelTag": "{{channels}}, {{name}}",
     "fix": "Fix",
+    "setupBadge": {
+      "aria": "Needs setup: {{detail}}",
+      "required-email": "Needs a mailbox on Access, Email",
+      "email-incomplete": "Email is on but no mailbox is picked",
+      "mailbox-attention": "Mailbox password needs fixing",
+      "send-only-paused": "Send only is paused: nobody reads that mailbox",
+      "required-whatsapp": "Needs WhatsApp on Access",
+      "whatsapp-incomplete": "WhatsApp is on but not connected",
+      "required-quickbooks": "Needs QuickBooks on Access, Claude connectors",
+      "required-connection": "Needs {{what}} on Access",
+      "connector-unusable": "{{what}} is granted but not usable in Settings"
+    },
     "dept": {
       "front-desk": "Front desk",
       "support": "Support",
@@ -2191,6 +2203,17 @@
   "crash": {
     "line": "Something went wrong on this screen.",
     "reload": "Reload"
+  },
+  "lounge": {
+    "title": "Lounge research",
+    "tip": "When team members hang out at the lounge, they may run a short public scan through {{name}} and file a briefing. Hangout still works when this is off.",
+    "description": "How often idle agents run lounge research passes while the office is open.",
+    "preset": {
+      "off": "Off",
+      "rare": "Rare",
+      "occasional": "Occasional",
+      "steady": "Steady"
+    }
   },
   "research": {
     "title": "Research",

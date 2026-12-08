@@ -33,6 +33,7 @@ import { TopBar, NeedsYouStrip } from '@/shell/TopBar';
 import { setDialogsSuspended } from '@/shell/useDialog';
 import { useRestoreTeam } from '@/hooks/useRestoreTeam';
 import { NeedsYouBoard, RestoreTeamBanner } from '@/shell/NeedsYouBoard';
+import { LoungePanel } from '@/components/LoungePanel';
 import { setCaseStudyScreenOpen, setWorkStyleOffersSource, useNeedsYou } from '@/shell/useNeedsYou';
 import { readWorkStyleOffers } from '@/shell/workStyleOffers';
 import { columnAfterGoneHome } from '@/shell/closingFloor';
@@ -319,7 +320,7 @@ export function App() {
   const barHidden = floorView === 'pulse' || floorView === 'file' || floorView === 'case-study';
   const columnRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const lastColumnMode = useRef<'board' | 'person'>('board');
+  const lastColumnMode = useRef<'board' | 'person' | 'lounge'>('board');
   // The wide panel (wide panel WD1, WD6): a person's or Mia's panel, when
   // the owner chose wide, moves to the center of the window, 10% in from each
   // side. Same element restyled, so a terminal or a half written reply
@@ -473,8 +474,9 @@ export function App() {
     focusNeedsYouPill();
   };
   // While it slides out, the column keeps showing what it showed.
-  const columnMode: 'board' | 'person' = !columnOpen ? lastColumnMode.current
-    : rightColumn === 'board' || !agent ? 'board' : 'person';
+  const columnMode: 'board' | 'person' | 'lounge' = !columnOpen ? lastColumnMode.current
+    : rightColumn === 'lounge' ? 'lounge'
+      : rightColumn === 'board' || !agent ? 'board' : 'person';
   lastColumnMode.current = columnMode;
 
   return (
@@ -608,7 +610,9 @@ export function App() {
                   : { position: 'absolute', top: 4, bottom: 0, insetInlineEnd: 6 })
             }}
           >
-            {columnMode === 'board' || !agent ? (
+            {columnMode === 'lounge' ? (
+              <LoungePanel />
+            ) : columnMode === 'board' || !agent ? (
               <NeedsYouBoard />
             ) : (
               <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 12px 0' }}>

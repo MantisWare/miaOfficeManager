@@ -15,6 +15,9 @@ import { useResearchName } from '@/shell/research';
 import { groupName, hint, panelStyle } from './fieldText';
 import { PublicTermsList } from './PublicTermsList';
 import { cleanPublicTerms, publicProfile, publicSuggestions } from '@shared/publicTerms';
+import { loungeResearchOf, type LoungeResearch } from '@shared/lounge';
+
+const LOUNGE_PRESETS: LoungeResearch[] = ['off', 'rare', 'occasional', 'steady'];
 
 /**
  * Settings, Research & privacy (issue #230, docs/designs/research-agent-privacy.md,
@@ -31,7 +34,7 @@ const group: CSSProperties = { ...panelStyle, gap: 0 };
 const head: CSSProperties = { ...groupName, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' };
 const dot = (color: string): CSSProperties => ({ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 });
 
-export function ResearchPrivacySettings({ config, classes, onClassesChange, publicTerms, onPublicTermsChange }: {
+export function ResearchPrivacySettings({ config, classes, onClassesChange, publicTerms, onPublicTermsChange, loungeResearch, onLoungeResearchChange }: {
   config: HarnessConfig;
   /** The classes as staged (unsaved changes included). */
   classes: Partial<Record<DataClassId, DataClassSetting>> | undefined;
@@ -39,6 +42,9 @@ export function ResearchPrivacySettings({ config, classes, onClassesChange, publ
   /** Always allowed as staged (shared/publicTerms.ts). */
   publicTerms: string[] | undefined;
   onPublicTermsChange: (next: string[]) => void;
+  /** Lounge research cadence as staged (shared/lounge.ts). */
+  loungeResearch: LoungeResearch | undefined;
+  onLoungeResearchChange: (next: LoungeResearch) => void;
 }) {
   const { t } = useTranslation();
   const researchName = useResearchName();
@@ -92,6 +98,7 @@ export function ResearchPrivacySettings({ config, classes, onClassesChange, publ
   const settings = dataClassSettings(classes);
   const counts = allowedCount(settings);
   const setClass = (id: DataClassId, v: DataClassSetting): void => onClassesChange({ ...(classes ?? {}), [id]: v });
+  const loungePreset = loungeResearchOf({ loungeResearch });
 
   const line = phase === 'on' ? { color: 'var(--cth-green)', text: t('research.on', { name: researchName }) }
     : phase === 'failed' ? { color: 'var(--cth-coral)', text: t('research.failed', { name: researchName }) }
@@ -139,6 +146,27 @@ export function ResearchPrivacySettings({ config, classes, onClassesChange, publ
             {t('research.windowsTeam')}<InfoTip label={t('research.windowsTeam')} text={t('research.windowsTeamTip', { name: researchName })} />
           </div>
         )}
+      </div>
+
+      <div style={group}>
+        <h3 style={head}>
+          {t('lounge.title')}
+          <InfoTip label={t('lounge.title')} text={t('lounge.tip', { name: researchName })} />
+        </h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 40 }}>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: '20px', color: 'var(--cth-ink-900)' }}>
+            {t('lounge.description')}
+          </span>
+          <select
+            className="cth-input"
+            value={loungePreset}
+            onChange={(e) => onLoungeResearchChange(e.target.value as LoungeResearch)}
+            aria-label={t('lounge.title')}
+            style={{ flexShrink: 0, width: 'auto', minWidth: 140 }}
+          >
+            {LOUNGE_PRESETS.map((v) => <option key={v} value={v}>{t(`lounge.preset.${v}`)}</option>)}
+          </select>
+        </div>
       </div>
 
       <div style={group}>

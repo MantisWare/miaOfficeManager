@@ -9,7 +9,7 @@ import { DEFAULT_RANGE, MAX_RANGE_MESSAGES, TIME_RANGES, isRangeKey, rangeStart,
 import { useAppTheme } from '@/design/theme';
 import { departmentOf } from '@/scene/studio/layout';
 import { family } from '@/scene/studio/theme';
-import { INK_FIXED, PROP_ART, hasProp } from '@/scene/office/props';
+import { INK_FIXED, hasProp, propArtFor } from '@/scene/office/props';
 import {
   buildGraph,
   type GraphData,
@@ -298,7 +298,7 @@ export function MemoryGraphPanel({
                       <circle r={r} fill={n.isGod ? INK_FIXED : (hasProp(n.character) ? fam?.lit : fam?.l) ?? 'var(--cth-neutral-soft)'} stroke="var(--cth-card)" strokeWidth={2} />
                       {hasProp(n.character) || n.isGod ? (
                         <svg x={-r * 0.72} y={-r * 0.72} width={r * 1.44} height={r * 1.44} viewBox="0 0 24 24" overflow="visible" pointerEvents="none">
-                          {PROP_ART[hasProp(n.character) ? n.character : 'mia']}
+                          {propArtFor(hasProp(n.character) ? n.character : 'mia')}
                         </svg>
                       ) : (
                         <text y={r * 0.32} textAnchor="middle" style={{ fontFamily: 'var(--cth-font-ui)', fontSize: r * 0.9, fontWeight: 700, fill: fam?.acc ?? 'var(--cth-ink-2)' }}>

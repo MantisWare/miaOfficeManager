@@ -22,6 +22,7 @@ import type { MailboxRecord, AgentCapabilities, MailProvider, MailServer } from 
 import type { OpenAttachmentResult, OriginalResult } from '../shared/emailLink';
 import type { ClaudeConnectorsState } from '../shared/claudeConnectors';
 import type { ScheduledMission, ScheduleRequest } from '../shared/missions';
+import type { LoungeBriefing } from '../shared/loungeBriefings';
 import type { MailProposal, ProposalDecision, StandingApproval } from '../shared/mailProposals';
 import type { WhatsAppAccount } from '../shared/whatsapp';
 import type { GitHubCapability, HeldWrite } from '../shared/github';
@@ -1619,7 +1620,13 @@ const api = {
     state?: 'downloaded' | 'available-manual';
     version?: string;
     notes?: string;
-  }): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('update:simulate', opts)
+  }): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('update:simulate', opts),
+
+  lounge: {
+    list: (): Promise<LoungeBriefing[]> => ipcRenderer.invoke('lounge:list'),
+    delete: (id: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('lounge:delete', id),
+    prune: (days?: number): Promise<{ removed: number }> => ipcRenderer.invoke('lounge:prune', days)
+  }
 };
 
 // The renderer's saved state (localStorage `cth.*`: cards, selection, queues,

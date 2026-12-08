@@ -69,5 +69,3 @@ export const CAST_BY_NAME: Record<OfficeCharacterName, CastMember> =
   Object.fromEntries(OFFICE_CAST.map((c) => [c.name, c])) as Record<OfficeCharacterName, CastMember>;
 
 export const DEFAULT_CHARACTER: OfficeCharacterName = 'jim';
-
-
