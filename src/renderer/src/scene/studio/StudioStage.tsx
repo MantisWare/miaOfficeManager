@@ -2,10 +2,11 @@ import { RESEARCH_ID } from '@shared/research';
 /**
  * The Office view: the studio (branding/DESIGN.md 8), the v2 replacement for the
  * pixel floor. The SVG art is drawn on a fixed 1060 x 816 stage and scaled to
- * fit; the label cards, Mia's hub card and the mailbox tags sit over it as
- * HTML at their scaled positions but real size, so text never shrinks below the
- * type floor. Everything shown comes from real state: agent status and action,
- * the task ledger, the mailboxes in config, live hive messages.
+ * fill ~80% of the window (about a 20% margin), growing on larger screens; the
+ * label cards, Mia's hub card and the mailbox tags sit over it as HTML at their
+ * scaled positions but real size, so text never shrinks below the type floor.
+ * Everything shown comes from real state: agent status and action, the task
+ * ledger, the mailboxes in config, live hive messages.
  */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,7 @@ import { useAppTheme } from '@/design/theme';
 import { DeptIcon, PersonAvatar } from '@/scene/office/props';
 import { PixelBadge, type StatusKind } from '@/components/PixelBadge';
 import { AgentName } from '@/components/AgentIcon';
+import { SetupBadge } from '@/components/SetupBadge';
 import { NotReportingTag, useSilentEpisode } from '@/components/SilentEngine';
 import { useHasTerminalDraft } from '@/components/terminalPool';
 import { useOfficeBreak } from '@/components/OfficeBreakNotice';
@@ -29,6 +31,8 @@ import { createBanter, createIdleLines } from '@/scene/office/cafeteriaLines';
 import { browserStorage, markWelcomed, welcomeArmed } from '@/scene/office/peteWelcome';
 import { getNeedsYouFeed, newestAskFor, shownQuestions, useNeedsYou, useNeedsYouCount } from '@/shell/useNeedsYou';
 import { chatCandidates, stillIn } from '@/shell/closingFloor';
+import { useAgentSetupGaps } from '@/hooks/useAgentSetupGaps';
+import type { SetupGap } from '@shared/agentSetupGaps';
 
 /** Nobody has gone home (not closing time). */
 const NOBODY: ReadonlySet<string> = new Set();
@@ -40,7 +44,10 @@ import { HUB, HUB_CARD, POST_GY, cardRect, channelSpots, departmentOf, planStudi
 import { FLIGHT_MS, bendFor, useStudioLife } from './life';
 import { SHOW_MAILBOXES, SHOW_WHATSAPP } from '@shared/buildFeatures';
 import { whatsappHolder } from '@shared/whatsapp';
-import { ChannelBase, DECOR, Decor, Flow, Hub, MailPost, PhoneStand, Platform, Pod, PodGlow, StudioDefs, plateAt, plateWidth, type DeskState } from './StudioArt';
+import { LOUNGE_IDLE_DWELL_MS, LOUNGE_SEAT_COUNT } from '@shared/lounge';
+import { loungeHitRect, loungeSeats } from './loungeLayout';
+import { assignLoungeSeats } from './loungePresence';
+import { ChannelBase, DECOR, Decor, Flow, Hub, LOUNGE_COOLER_AT, LoungeFurniture, LoungeLounger, MailPost, PhoneStand, Platform, Pod, PodGlow, StudioDefs, plateAt, plateWidth, type DeskState } from './StudioArt';
 
 /** The program mark's letter size on the stage: small enough to sit inside the
  *  platform's side band, between its top edge and the light line. */
@@ -55,6 +62,12 @@ function sameDrawnAgents(a: Agent[], b: Agent[]): boolean {
 }
 /** Space kept over the highest card above a pod (its department tab sits on top). */
 const CARD_ROOM = 18;
+/** How much of the available stage box the office may fill. 0.8 leaves about a
+ *  10% inset on each edge (~20% total margin per axis) so the floor grows with
+ *  the window without sitting flush to the chrome. */
+const STAGE_FILL = 0.8;
+/** Stage px held for the floating bottom bar when fitting and centering. */
+const BOTTOM_ROOM = 70;
 /** Stage px from a pod's slot point up to the bottom of its chip: just over the monitors. */
 const CHIP_LIFT = 80;
 /** A card opened from a chip takes the chip's place: its top sits this far
@@ -175,6 +188,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
   const delegated = useDelegatedToday();
   const toYou = useNeedsYouCount();
   const { missions } = useMissions();
+  const setupGaps = useAgentSetupGaps(agents);
 
   const plan = useMemo(() => planStudio(agents), [agents]);
   const families = useMemo(() => {
@@ -196,17 +210,23 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
   // The compact grid and the ring render different host elements: follow the
   // switch, or the stage stops tracking the window's size.
   }, [plan.compact]);
-  // Leave room for the floating bottom bar under the platform.
+  // Leave room for the floating bottom bar under the platform, then fit the
+  // fixed 1060 x 816 stage into STAGE_FILL of what remains (no hard max scale:
+  // a bigger window gets a bigger office; pod and plate positions stay in
+  // stage coords so relative layout is unchanged).
   const fitW = Math.max(200, box.w - bleed);
+  const fitH = Math.max(200, box.h - BOTTOM_ROOM);
+  const roomW = fitW * STAGE_FILL;
+  const roomH = fitH * STAGE_FILL;
   // A card above its pod keeps its size while the stage scales, so on a short
   // window it can rise past the top edge (Kelly's card under the top bar at
   // 1440 x 900). Each one needs its top at least CARD_ROOM down: that pushes
   // the stage down, and shrinks it when there is no room to push.
   const lifted = plan.pods.filter((p) => p.slot.mode === 'above').map((p) => cardRect(p.slot, p.members.length));
-  const k = Math.min(fitW / STAGE_W, (box.h - 40) / STAGE_H, 1.25,
-    ...lifted.map((r) => (box.h - 40 - CARD_ROOM - r.h) / (STAGE_H - r.top - r.h)));
+  const k = Math.min(roomW / STAGE_W, roomH / STAGE_H,
+    ...lifted.map((r) => (roomH - CARD_ROOM - r.h) / (STAGE_H - r.top - r.h)));
   const ox = (fitW - STAGE_W * k) / 2;
-  const oy = Math.max(0, (box.h - 70 - STAGE_H * k) / 2, ...lifted.map((r) => CARD_ROOM + r.h - (r.top + r.h) * k));
+  const oy = Math.max(0, (fitH - STAGE_H * k) / 2, ...lifted.map((r) => CARD_ROOM + r.h - (r.top + r.h) * k));
   const at = (x: number, y: number): CSSProperties => ({ position: 'absolute', left: ox + x * k, top: oy + y * k });
 
   // Opening or closing the right column changes `bleed` once. The scene is laid
@@ -295,11 +315,16 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
   });
   // Closing time first: banter never flies to or from someone gone home.
   const closing = useClosingLights();
-  const quote = useIdleQuote(plan.pods, paused || !!closing?.all, life.throwNote, accentOf, closing?.out ?? NOBODY);
+  const closingOut = closing?.out ?? NOBODY;
   const godBusy = !!god && ['working', 'thinking', 'looping', 'compacting'].includes(god.status);
   // Opening (DESIGN.md 8.12): a desk's light comes on as its person clocks in,
   // a pod's when the first of its people is in, Mia's office when he is.
   const away = useClockingIn(agents);
+  const lounge = useLoungePresence(agents, away, closingOut, paused);
+  const loungeIds = useMemo(() => new Set(lounge.seated.map((s) => s.id)), [lounge.seated]);
+  const loungeSeatedIds = useMemo(() => lounge.seated.map((s) => s.id), [lounge.seated]);
+  const loungeSeatPts = useMemo(() => loungeSeats(LOUNGE_COOLER_AT), []);
+  const quote = useIdleQuote(plan.pods, paused || !!closing?.all, life.throwNote, accentOf, closingOut, loungeSeatedIds);
   const godStatus = useStore((s) => s.godStatus);
   const hubAway = godStatus === 'booting' || (!!god && away.has(god.id));
   const kickoff = useKickoff(plan.pods, paused);
@@ -312,6 +337,10 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
   const dimmed = (ids: string[]) => !!selected && !ids.includes(selected);
   const dimStyle = (on: boolean): CSSProperties => ({ opacity: on ? 0.45 : 1, transition: 'opacity var(--cth-dur-base) var(--cth-ease)' });
   const select = (id: string) => useStore.getState().select(id);
+  const openSetup = (id: string) => {
+    const gap = setupGaps[id]?.[0];
+    useStore.getState().openAgentAccess(id, gap?.section);
+  };
 
   // A quiet pod shows a small chip on the pod; its full card opens while the
   // pointer is on the chip or the card (owner, 2026-09-30: cards on every idle
@@ -352,6 +381,23 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
     const w = plateWidth(name);
     return { l: ox + (px - w / 2) * k, t: oy + (py - 6 - w / 4) * k, r: ox + (px + w / 2) * k, b: oy + (py + 6 + w / 4) * k };
   };
+
+  const loungeBox = useMemo(() => {
+    const rect = loungeHitRect(LOUNGE_COOLER_AT);
+    const corners = [
+      P(rect.gx, rect.gy),
+      P(rect.gx + rect.w, rect.gy),
+      P(rect.gx, rect.gy + rect.d),
+      P(rect.gx + rect.w, rect.gy + rect.d)
+    ];
+    const xs = corners.map((c) => c[0]);
+    const ys = corners.map((c) => c[1]);
+    const l = ox + Math.min(...xs) * k;
+    const r = ox + Math.max(...xs) * k;
+    const t = oy + Math.min(...ys) * k;
+    const b = oy + Math.max(...ys) * k;
+    return { l, t, r, b, cx: (l + r) / 2, labelY: t - 6 };
+  }, [k, ox, oy]);
 
   /** A pod shows its full card while someone in it is at work, or it is selected. */
   /** Someone in the pod is at work: its card stays open at its slot, with a stem. */
@@ -411,8 +457,22 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
     return (
       // The grid of cards does not run under the right column (only the ring
       // does), or its last column would sit beneath it (review, 2026-10-01).
+      // Lounge stays reachable: a corner control opens the briefings panel
+      // even when the ring floor (and cooler furniture) are not drawn.
       <div ref={hostRef} style={{ position: 'absolute', inset: 0 }}>
-        <CompactGrid plan={plan} families={families} snap={snap} selected={selected} onSelect={select} missions={missions} godId={godId} />
+        <CompactGrid plan={plan} families={families} snap={snap} selected={selected} onSelect={select} missions={missions} godId={godId} setupGaps={setupGaps} openSetup={openSetup} />
+        <button
+          type="button"
+          aria-label="Lounge"
+          onClick={() => useStore.getState().openLounge()}
+          style={{
+            position: 'absolute', right: 16, bottom: 78, zIndex: 5,
+            height: 28, padding: '0 12px', borderRadius: 999, cursor: 'pointer',
+            border: '1px solid var(--cth-line)', background: 'var(--cth-card)',
+            color: 'var(--cth-ink-2)', fontSize: 11, fontWeight: 600,
+            letterSpacing: '0.06em', textTransform: 'uppercase'
+          }}
+        >Lounge</button>
       </div>
     );
   }
@@ -458,6 +518,19 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
           {/* Objects, back to front. */}
           {[
             ...DECOR.map((d) => ({ depth: d.at[0] + d.at[1], node: <Decor key={`decor-${d.at[0]}-${d.at[1]}`} kind={d.kind} at={d.at} T={T} /> })),
+            { depth: LOUNGE_COOLER_AT[0] + LOUNGE_COOLER_AT[1] - 0.05, node: <LoungeFurniture key="lounge" at={LOUNGE_COOLER_AT} T={T} /> },
+            ...lounge.seated.map(({ id, seatIndex }) => {
+              const a = agents.find((x) => x.id === id);
+              const [sgx, sgy] = loungeSeatPts[seatIndex] ?? LOUNGE_COOLER_AT;
+              return {
+                depth: sgx + sgy + 0.02,
+                node: (
+                  <g key={`lounger-${id}`} style={dimStyle(dimmed([id]))}>
+                    <LoungeLounger gx={sgx} gy={sgy} prop={a?.character} T={T} />
+                  </g>
+                )
+              };
+            }),
             ...spots.map(({ items }) => {
               const gx0 = items[0].gx;
               const owner = items[0].channel.owner;
@@ -482,7 +555,11 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
                 <Pod
                   grid={pod.grid}
                   // A person who has gone home at closing time has a dark desk (2A).
-                  desks={pod.members.map((a) => ({ st: deskState(a), prop: a.character, away: away.has(a.id) || !!closing?.out.has(a.id) }))}
+                  desks={pod.members.map((a) => ({
+                    st: deskState(a),
+                    prop: loungeIds.has(a.id) ? undefined : a.character,
+                    away: away.has(a.id) || closingOut.has(a.id) || loungeIds.has(a.id)
+                  }))}
                   c={families[pod.dept]} famKey={pod.dept}
                   label={t(`studio.dept.${pod.dept}`)}
                   selected={pod.members.some((a) => a.id === selected)}
@@ -605,6 +682,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
                   style={{ position: 'relative', width: open.r - open.l }}
                   dept={pod.dept} members={pod.members} c={families[pod.dept]}
                   snap={snap} selected={selected} onSelect={select} missions={missions} godId={godId}
+                  setupGaps={setupGaps} openSetup={openSetup}
                 />
               </div>
             );
@@ -620,6 +698,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
                 style={{ position: 'absolute', left: open.l, top: open.bottomAt ?? open.t, width: open.r - open.l, transform: open.bottomAt !== undefined ? 'translateY(-100%)' : undefined, zIndex: selected && pod.members.some((a) => a.id === selected) ? 2 : undefined, ...dimStyle(dimmed(pod.members.map((a) => a.id))) }}
                 dept={pod.dept} members={pod.members} c={families[pod.dept]}
                 snap={snap} selected={selected} onSelect={select} missions={missions} godId={godId}
+                setupGaps={setupGaps} openSetup={openSetup}
               />
             );
           }
@@ -631,6 +710,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
               onSelect={select} onEnter={() => openPeek(key)} onLeave={closePeek}
               quote={speaking}
               quoteSpot={speaking ? quoteSpot(pod, chipX, chipY - 28) : 'up'}
+              setupGaps={setupGaps} openSetup={openSetup}
             />
           );
         })}
@@ -638,6 +718,26 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
         {/* Mia: his name plate on the glass is the way in (owner, 2026-09-30).
             Hover shows his full card under the plate; a click selects him, which
             keeps the card open. His numbers live on his walls. */}
+        <button
+          type="button"
+          aria-label="Lounge"
+          onClick={() => useStore.getState().openLounge()}
+          style={{
+            position: 'absolute', left: loungeBox.l, top: loungeBox.t,
+            width: loungeBox.r - loungeBox.l, height: loungeBox.b - loungeBox.t,
+            border: 'none', background: 'transparent', cursor: 'pointer', padding: 0
+          }}
+        />
+        <span
+          aria-hidden
+          style={{
+            position: 'absolute', left: loungeBox.cx, top: loungeBox.labelY,
+            transform: 'translate(-50%, -100%)', pointerEvents: 'none',
+            fontSize: 10, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
+            color: 'var(--cth-ink-3)', opacity: 0.5
+          }}
+        >Lounge</span>
+
         {god && (() => {
           const sel = selected === god.id;
           const plate = plateBox(god.name);
@@ -661,6 +761,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
                     style={{ width: '100%' }}
                     god={god} selected={sel} onSelect={() => select(god.id)}
                     delegated={delegated} toYou={toYou} kept={snap.kept} board={snap.board}
+                    gaps={setupGaps[god.id] ?? []} openSetup={() => openSetup(god.id)}
                   />
                 </div>
               )}
@@ -701,9 +802,10 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
 
 /* ── Label card (DESIGN.md 7.14) ──────────────────────────────────────────── */
 
-function PodCard({ style, dept, members, c, snap, selected, onSelect, missions, godId, onEnter, onLeave }: {
+function PodCard({ style, dept, members, c, snap, selected, onSelect, missions, godId, setupGaps, openSetup, onEnter, onLeave }: {
   style: CSSProperties; dept: DepartmentName; members: Agent[]; c: Family; snap: TaskSnapshot;
   selected: string | null; onSelect: (id: string) => void; missions: ReturnType<typeof useMissions>['missions']; godId: string;
+  setupGaps: Record<string, SetupGap[]>; openSetup: (id: string) => void;
   onEnter?: () => void; onLeave?: () => void;
 }) {
   const { t } = useTranslation();
@@ -734,7 +836,8 @@ function PodCard({ style, dept, members, c, snap, selected, onSelect, missions, 
         )}
       </div>
       {members.map((a, i) => (
-        <MemberRow key={a.id} a={a} c={c} divider={i > 0} onSelect={onSelect} missions={missions} godId={godId} />
+        <MemberRow key={a.id} a={a} c={c} divider={i > 0} onSelect={onSelect} missions={missions} godId={godId}
+          gaps={setupGaps[a.id] ?? []} openSetup={() => openSetup(a.id)} />
       ))}
     </div>
   );
@@ -747,8 +850,9 @@ function openFirstDoing(agentId: string) {
   }).catch(() => { /* nothing to open */ });
 }
 
-function MemberRow({ a, c, divider, onSelect, missions, godId }: {
+function MemberRow({ a, c, divider, onSelect, missions, godId, gaps, openSetup }: {
   a: Agent; c: Family; divider: boolean; onSelect: (id: string) => void; missions: ReturnType<typeof useMissions>['missions']; godId: string;
+  gaps: SetupGap[]; openSetup: () => void;
 }) {
   const { t } = useTranslation();
   const typing = useHasTerminalDraft(a.ptyId);
@@ -783,7 +887,10 @@ function MemberRow({ a, c, divider, onSelect, missions, godId }: {
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, position: 'relative', paddingInlineEnd: 2 }}>
         <PersonAvatar who={a} size={24} style={{ marginTop: 1 }} />
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-          <AgentName name={a.name} icon={a.icon} size={13} style={{ fontSize: 12.5, fontWeight: 600, lineHeight: '15px', letterSpacing: '-0.02em', color: a.status === 'idle' ? 'var(--cth-ink-3)' : 'var(--cth-ink)', paddingInlineEnd: 78 }} />
+          <span style={{ position: 'relative', display: 'inline-flex', maxWidth: '100%', paddingInlineEnd: gaps.length ? 14 : 0 }}>
+            <AgentName name={a.name} icon={a.icon} size={13} style={{ fontSize: 12.5, fontWeight: 600, lineHeight: '15px', letterSpacing: '-0.02em', color: a.status === 'idle' ? 'var(--cth-ink-3)' : 'var(--cth-ink)', paddingInlineEnd: 78 }} />
+            <SetupBadge gaps={gaps} onOpen={openSetup} />
+          </span>
           <i style={{ fontStyle: 'normal', fontSize: 10, lineHeight: '13px', color: 'var(--cth-ink-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{roleOf(a)}</i>
         </span>
         {silent
@@ -806,18 +913,22 @@ function MemberRow({ a, c, divider, onSelect, missions, godId }: {
  *  that person's panel. */
 type QuoteSpot = 'up' | 'up-end' | 'down';
 
-function PodChip({ style, dept, members, c, snap, onSelect, onEnter, onLeave, quote, quoteSpot }: {
+function PodChip({ style, dept, members, c, snap, onSelect, onEnter, onLeave, quote, quoteSpot, setupGaps = {}, openSetup }: {
   style: CSSProperties; dept: DepartmentName; members: Agent[]; c: Family; snap: TaskSnapshot;
   onSelect: (id: string) => void; onEnter: () => void; onLeave: () => void;
   /** An idle line someone in this pod is saying, or one thrown to them (DESIGN.md 8.8). */
   quote: Quote | null;
   quoteSpot: QuoteSpot;
+  setupGaps?: Record<string, SetupGap[]>;
+  openSetup?: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const forYou = members.reduce((n, a) => n + (snap.forYouBy[a.id] ?? 0), 0);
   const names = members.map((a) => a.name).join(', ');
   const speakerAt = quote ? members.findIndex((a) => a.id === quote.agentId) : -1;
   const speaker = speakerAt >= 0 ? members[speakerAt] : null;
+  const needsSetup = members.find((a) => (setupGaps[a.id]?.length ?? 0) > 0);
+  const chipGaps = needsSetup ? (setupGaps[needsSetup.id] ?? []) : [];
   return (
     <div style={style}>
       {/* The speech bubble belongs to the chip: its tail points at the speaker's avatar. */}
@@ -857,7 +968,12 @@ function PodChip({ style, dept, members, c, snap, onSelect, onEnter, onLeave, qu
             style={{ marginInlineStart: i ? -6 : 0, position: 'relative', zIndex: i === speakerAt ? 1 : undefined }} />
         ))}
       </span>
-      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--cth-ink-2)' }}>{names}</span>
+      <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', paddingInlineEnd: chipGaps.length ? 12 : 0 }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--cth-ink-2)' }}>{names}</span>
+        {needsSetup && openSetup && (
+          <SetupBadge gaps={chipGaps} onOpen={() => openSetup(needsSetup.id)} style={{ top: -8, insetInlineEnd: -4 }} />
+        )}
+      </span>
       {forYou > 0 && (
         <span style={forYouBadge}><i style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--cth-coral-base)', display: 'block' }} />{t('studio.forYou', { count: forYou })}</span>
       )}
@@ -899,9 +1015,10 @@ const forYouBadge: CSSProperties = {
 
 /* ── Mia's hub card (DESIGN.md 7.17) ──────────────────────────────────── */
 
-function HubCard({ style, god, selected, onSelect, delegated, toYou, kept, board }: {
+function HubCard({ style, god, selected, onSelect, delegated, toYou, kept, board, gaps, openSetup }: {
   style: CSSProperties; god: Agent; selected: boolean; onSelect: () => void;
   delegated: number; toYou: number; kept: number; board: Board;
+  gaps: SetupGap[]; openSetup: () => void;
 }) {
   const { t } = useTranslation();
   const onBreak = useOfficeBreak();
@@ -931,7 +1048,10 @@ function HubCard({ style, god, selected, onSelect, delegated, toYou, kept, board
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
           <PersonAvatar who={god} size={26} />
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <AgentName name={god.name} icon={god.icon} size={13} style={{ fontSize: 12.5, fontWeight: 600, lineHeight: '15px', color: 'var(--cth-ink)', paddingInlineEnd: 76 }} />
+            <span style={{ position: 'relative', display: 'inline-flex', maxWidth: '100%', paddingInlineEnd: gaps.length ? 14 : 0 }}>
+              <AgentName name={god.name} icon={god.icon} size={13} style={{ fontSize: 12.5, fontWeight: 600, lineHeight: '15px', color: 'var(--cth-ink)', paddingInlineEnd: 76 }} />
+              <SetupBadge gaps={gaps} onOpen={openSetup} />
+            </span>
             <i style={{ fontStyle: 'normal', fontSize: 10, color: 'var(--cth-ink-3)', whiteSpace: 'nowrap' }}>{t('studio.officeManager')}</i>
           </span>
           {godSilent
@@ -1052,9 +1172,10 @@ function ChannelTag({ style, posts, acc }: {
 
 /* ── Compact grid for large teams (DESIGN.md 8.9) ─────────────────────────── */
 
-function CompactGrid({ plan, families, snap, selected, onSelect, missions, godId }: {
+function CompactGrid({ plan, families, snap, selected, onSelect, missions, godId, setupGaps, openSetup }: {
   plan: ReturnType<typeof planStudio<Agent>>; families: Record<string, Family>; snap: TaskSnapshot;
   selected: string | null; onSelect: (id: string) => void; missions: ReturnType<typeof useMissions>['missions']; godId: string;
+  setupGaps: Record<string, SetupGap[]>; openSetup: (id: string) => void;
 }) {
   return (
     <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '24px 24px 110px', display: 'flex', flexDirection: 'column', gap: 22 }}>
@@ -1062,7 +1183,8 @@ function CompactGrid({ plan, families, snap, selected, onSelect, missions, godId
         <div key={g.dept} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(186px, 1fr))', gap: 18, paddingTop: 10 }}>
           {g.members.map((a) => (
             <PodCard key={a.id} style={{ position: 'relative', opacity: selected && a.id !== selected ? 0.45 : 1, transition: 'opacity var(--cth-dur-base) var(--cth-ease)' }} dept={g.dept} members={[a]} c={families[g.dept]}
-              snap={snap} selected={selected} onSelect={onSelect} missions={missions} godId={godId} />
+              snap={snap} selected={selected} onSelect={onSelect} missions={missions} godId={godId}
+              setupGaps={setupGaps} openSetup={openSetup} />
           ))}
         </div>
       ))}
@@ -1156,15 +1278,73 @@ function DayLight({ hour, dark }: { hour: number; dark: boolean }) {
  *  someone else and shown where it landed. Visible for `ms`. */
 type Quote = { agentId: string; text: string; key: number; from?: { name: string; acc: string }; ms: number };
 
+function useLoungePresence(
+  agents: Agent[],
+  away: ReadonlySet<string>,
+  closingOut: ReadonlySet<string>,
+  paused: boolean
+): ReturnType<typeof assignLoungeSeats> {
+  const idleSinceRef = useRef<Map<string, number>>(new Map());
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const now = Date.now();
+    const map = idleSinceRef.current;
+    const liveIds = new Set(agents.map((a) => a.id));
+    for (const id of [...map.keys()]) {
+      if (!liveIds.has(id)) map.delete(id);
+    }
+    for (const a of agents) {
+      if (a.isGod) continue;
+      if (a.status === 'idle') {
+        if (!map.has(a.id)) map.set(a.id, now);
+      } else {
+        map.delete(a.id);
+      }
+    }
+  }, [agents]);
+
+  useEffect(() => {
+    if (paused) return undefined;
+    const id = window.setInterval(() => setTick((n) => n + 1), 5000);
+    return () => window.clearInterval(id);
+  }, [paused]);
+
+  const result = useMemo(() => {
+    const now = Date.now();
+    const idleSince: Record<string, number> = {};
+    idleSinceRef.current.forEach((v, k) => { idleSince[k] = v; });
+    const idleIds = agents
+      .filter((a) => !a.isGod && a.status === 'idle' && !away.has(a.id) && !closingOut.has(a.id))
+      .map((a) => a.id);
+    return assignLoungeSeats({
+      idleIds,
+      seatCount: LOUNGE_SEAT_COUNT,
+      now,
+      idleSince,
+      dwellMs: LOUNGE_IDLE_DWELL_MS,
+      closingIds: closingOut instanceof Set ? closingOut : new Set(closingOut)
+    });
+  }, [agents, away, closingOut, tick]);
+
+  useEffect(() => {
+    const ids = result.seated.map((s) => s.id);
+    useStore.getState().setLoungeSeatedIds(ids);
+  }, [result]);
+
+  return result;
+}
+
 function useIdleQuote(
   pods: PodPlan<Agent>[], paused: boolean,
   throwNote: (fromId: string, toId: string) => boolean,
   accentOf: (id: string) => string,
-  gone: ReadonlySet<string>
+  gone: ReadonlySet<string>,
+  loungeSeatedIds: string[]
 ): Quote | null {
   const [quote, setQuote] = useState<Quote | null>(null);
-  const live = useRef({ pods, throwNote, accentOf, gone });
-  live.current = { pods, throwNote, accentOf, gone };
+  const live = useRef({ pods, throwNote, accentOf, gone, loungeSeated: new Set<string>() });
+  live.current = { pods, throwNote, accentOf, gone, loungeSeated: new Set(loungeSeatedIds) };
   // One deck of lines and one of exchanges, so nothing repeats until it must.
   const [lines] = useState(() => createIdleLines());
   const [banter] = useState(() => createBanter());
@@ -1189,8 +1369,14 @@ function useIdleQuote(
     const quietPeople = () => chatCandidates(live.current.pods, live.current.gone, ACTIVE, ACTION_CLOCKING_IN);
     const podOfId = (id: string) => live.current.pods.find((p) => p.members.some((m) => m.id === id));
     const pickOne = (people: Agent[]) => {
-      const others = people.length > 1 ? people.filter((x) => x.id !== lastSpeaker.current) : people;
-      const a = others[Math.floor(Math.random() * others.length)];
+      const loungeSet = live.current.loungeSeated;
+      const loungers = people.filter((x) => loungeSet.has(x.id));
+      const nonRepeat = people.length > 1 ? people.filter((x) => x.id !== lastSpeaker.current) : people;
+      const preferLounge = loungers.length > 0 && Math.random() < 0.4;
+      const pool = preferLounge
+        ? (loungers.length > 1 ? loungers.filter((x) => x.id !== lastSpeaker.current) : loungers)
+        : nonRepeat;
+      const a = pool[Math.floor(Math.random() * pool.length)];
       lastSpeaker.current = a.id;
       return a;
     };

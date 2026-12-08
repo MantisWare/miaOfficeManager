@@ -209,7 +209,7 @@ export type SidebarTab = 'profile' | 'capabilities' | 'terminal' | 'messages' | 
  *  don't see the "add agent" prompt before Mia has clocked in. */
 export type GodStatus = 'booting' | 'ready' | 'failed';
 /** What the right column shows: nothing, the Needs you board, or a person. */
-export type RightColumn = 'closed' | 'board' | 'person';
+export type RightColumn = 'closed' | 'board' | 'person' | 'lounge';
 
 interface State {
   agents: Agent[];
@@ -305,6 +305,9 @@ interface State {
   /** Closing time: who has gone home (confirmed or closed without). Empty when
    *  not closing. Nobody in it can be opened (docs/designs/closing-floor.md). */
   goneHome: string[];
+  /** Agent ids currently drawn in lounge seats (StudioStage, task 8). */
+  loungeSeatedIds: string[];
+  setLoungeSeatedIds: (ids: string[]) => void;
   /** Closing time's bar is up (App.tsx): the team upgrade card steps aside
    *  until it closes (docs/designs/team-upgrade-card.md). */
   officeClosing: boolean;
@@ -328,6 +331,8 @@ interface State {
    *  a "for you" chip). Asks the board to put focus in a reply field (D10),
    *  on `taskId`'s card when given (D11). */
   openNeedsYou: (opts?: { taskId?: string }) => void;
+  /** Open the lounge briefings overview from the floor (task 9). */
+  openLounge: () => void;
   /** Bumped by openNeedsYou; the board focuses on each new seq. */
   needsYouFocus: { seq: number; taskId?: string } | null;
 
@@ -1058,6 +1063,8 @@ export const useStore = create<State>((set, get) => ({
     return { selectedId: id, ccTabRequest: null, memoryFocusRequest: null, rightColumn: 'person', centerClaim: 'column', columnMinimized: false, ...officeView(s.floorView) };
   })); },
   goneHome: [],
+  loungeSeatedIds: [],
+  setLoungeSeatedIds: (ids) => set((s) => (s.loungeSeatedIds.length === ids.length && ids.every((id, i) => s.loungeSeatedIds[i] === id) ? {} : { loungeSeatedIds: ids })),
   officeClosing: false,
   setGoneHome: (ids) => set((s) => (ids.length === s.goneHome.length && ids.every((id) => s.goneHome.includes(id)) ? {} : { goneHome: ids })),
   rightColumn: 'closed',
@@ -1073,6 +1080,11 @@ export const useStore = create<State>((set, get) => ({
     centerClaim: 'column', columnMinimized: false,
     ...officeView(s.floorView),
     needsYouFocus: { seq: (s.needsYouFocus?.seq ?? 0) + 1, ...(opts?.taskId ? { taskId: opts.taskId } : {}) }
+  }))); },
+  openLounge: () => { attemptLeave({ selectedId: get().selectedId, rightColumn: 'lounge' }, () => set((s) => ({
+    rightColumn: 'lounge',
+    centerClaim: 'column', columnMinimized: false,
+    ...officeView(s.floorView)
   }))); },
   needsYouFocus: null,
 

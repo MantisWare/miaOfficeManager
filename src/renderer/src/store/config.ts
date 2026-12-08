@@ -1,6 +1,7 @@
 // Mirrors src/main/config.ts. Kept as a renderer-side type-only module
 // so we don't have to reach into the preload package to type-check.
 import type { ResearchConfig } from '@shared/research';
+import type { LoungeResearch } from '@shared/lounge';
 import type { DataClassId, DataClassSetting } from '@shared/dataClasses';
 import type { ClaudeConnectorsState } from '@shared/claudeConnectors';
 import type { IntegrationRecord } from '@shared/integrations';
@@ -85,6 +86,8 @@ export interface HarnessConfig {
   businessTeamStarted?: boolean;
   /** Research, the one team member on the internet (shared/research.ts). */
   research?: ResearchConfig;
+  /** How often idle agents run lounge research passes (shared/lounge.ts). */
+  loungeResearch?: LoungeResearch;
   /** The owner's data classes that differ from the seeded defaults
    *  (shared/dataClasses.ts): what the team may send to Research. */
   dataClasses?: Partial<Record<DataClassId, DataClassSetting>>;

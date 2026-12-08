@@ -30,6 +30,12 @@
 import { RESEARCH_ID, RESEARCH_NAME } from './research';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
+/** Lounge jobs append briefing blocks here; members and Research may write this file only. */
+export function loungeInboxFile(hiveRoot: string | null | undefined): string | null {
+  if (!hiveRoot) return null;
+  return join(resolve(hiveRoot), 'lounge', 'inbox.md');
+}
+
 export interface FolderLayout {
   /** Mia's folder: the business folder. Undefined on an office without one. */
   business?: string;

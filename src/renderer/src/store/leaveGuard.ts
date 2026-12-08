@@ -1,7 +1,7 @@
 /**
  * Leaving Edit agent with unsaved changes (wide panel WD4 and its eng review):
  * every store action that changes the panel (select, setRightColumn,
- * openNeedsYou, openAgentProfile, openAgentMemory, requestCommandCenterTab)
+ * openNeedsYou, openLounge, openAgentProfile, openAgentMemory, requestCommandCenterTab)
  * asks here first. While Edit has changes and the change would take its panel
  * away, nothing applies: the change waits, Edit asks "Discard changes?", and
  * every later change waits behind it in order, so a click that makes two calls
@@ -14,7 +14,7 @@
 
 export interface LeaveTarget {
   selectedId: string | null;
-  rightColumn: 'closed' | 'board' | 'person';
+  rightColumn: 'closed' | 'board' | 'person' | 'lounge';
 }
 
 export interface LeaveGuard {

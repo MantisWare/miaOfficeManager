@@ -17,13 +17,13 @@ export const PROGRAM_TITLE = 'MantisWare';
 
 /** Who made the app: lettered on the platform's other side, mirroring the
  *  program mark (owner, 2026-12-06); a proper name, never translated. */
-export const AUTHOR_MARK = 'By Vivek';
+export const AUTHOR_MARK = 'MantisWare';
 
 /** Where the author mark leads, opened in the browser. */
-export const AUTHOR_URL = 'https://vivekkumar.ai';
+export const AUTHOR_URL = 'https://mantisware.co.za';
 
 /** The author mark's full name, shown when the pointer rests on it. */
-export const AUTHOR_TITLE = 'Vivek Kumar';
+export const AUTHOR_TITLE = 'Waldo Marais';
 
 /** The data folder under Application Support. Pinned explicitly so a future
  *  rename of the app never moves it (Electron would otherwise derive the folder

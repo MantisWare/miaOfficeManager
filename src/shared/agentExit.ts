@@ -34,8 +34,14 @@ export function plainLines(tail: string | undefined): string[] {
   return tail
     // eslint-disable-next-line no-control-regex
     .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+    // CSI: allow private-parameter bytes (`>`, `<`, `=`) used by modern CLIs
+    // (device attrs, keyboard protocol). Without them, stripping `\x1b[` alone
+    // leaves residue like `>0q>4m<u` as the "reason" (seen live 2026-12-08).
     // eslint-disable-next-line no-control-regex
-    .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '')
+    .replace(/\x1b\[[0-9;?<=>]*[ -/]*[@-~]/g, '')
+    // Character-set / single-char ESC sequences (`\x1b(B`, `\x1b>`) .
+    // eslint-disable-next-line no-control-regex
+    .replace(/\x1b[()][A-Za-z0-9]/g, '')
     // eslint-disable-next-line no-control-regex
     .replace(/\x1b[@-_]/g, '')
     .split(/\r?\n|\r/)
@@ -47,11 +53,27 @@ export function plainLines(tail: string | undefined): string[] {
 const SAYS_WHY = /\b(error|unknown|not found|no such|failed|invalid|denied|cannot|can't|not logged in)\b/i;
 /** Lines the app itself writes into a terminal, never the engine's reason. */
 const OWN_LINE = /process exited/i;
+/** Leftover device-attr / mode codes after a partial strip — never a reason. */
+const ANSI_RESIDUE = /^[<>()0-9A-Za-z;?=]+$/;
+
+/** Claude Code paints the trust / bypass prompts with cursor moves, so the
+ *  plain text often has no spaces. Match the way hiddenClaude does. */
+function despaced(tail: string | undefined): string {
+  return plainLines(tail).slice(-LAST_LINES).join('\n').toLowerCase().replace(/\s+/g, '');
+}
 
 /** The line that says why it stopped: the last one that reads like an error,
  *  else the last line it printed; at most 200 characters. */
 export function exitLine(tail: string | undefined): string | null {
-  const lines = plainLines(tail).filter((l) => !OWN_LINE.test(l)).slice(-LAST_LINES);
+  const blob = despaced(tail);
+  // Prefer a clear sentence over cursor-painted prompt leftovers.
+  if (blob.includes('itrustthisfolder') || blob.includes('yesitrustthisfolder')) {
+    return 'Claude Code asked whether to trust this folder and exited (No).';
+  }
+  if (blob.includes('bypasspermissionsmode') && blob.includes('no,exit')) {
+    return 'Claude Code asked about bypass permissions and exited (No).';
+  }
+  const lines = plainLines(tail).filter((l) => !OWN_LINE.test(l) && !ANSI_RESIDUE.test(l)).slice(-LAST_LINES);
   const why = [...lines].reverse().find((l) => SAYS_WHY.test(l)) ?? lines[lines.length - 1];
   if (!why) return null;
   return why.length > 200 ? `${clipUnits(why, 199)}…` : why;
@@ -59,6 +81,9 @@ export function exitLine(tail: string | undefined): string | null {
 
 /** The closed cause a failure report may carry. */
 export function exitCause(tail: string | undefined): ExitCause {
+  const blob = despaced(tail);
+  if (blob.includes('itrustthisfolder') || blob.includes('yesitrustthisfolder')) return 'other';
+  if (blob.includes('bypasspermissionsmode') && blob.includes('no,exit')) return 'other';
   const text = plainLines(tail).slice(-LAST_LINES).join('\n').toLowerCase();
   if (/unknown option|unknown argument|unrecognized option|unexpected argument/.test(text)) return 'unknown-option';
   if (/not logged in|please run \/login|invalid api key|authentication_error|oauth token has expired/.test(text)) return 'signed-out';

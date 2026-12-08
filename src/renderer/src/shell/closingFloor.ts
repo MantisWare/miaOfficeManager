@@ -19,7 +19,7 @@ export function canOpen(id: string, gone: readonly string[]): boolean {
 /** The right column once the open person has gone home (4A): Needs you while
  *  anything waits on the owner, else closed. Null when nothing changes. */
 export function columnAfterGoneHome(
-  rightColumn: 'closed' | 'board' | 'person',
+  rightColumn: 'closed' | 'board' | 'person' | 'lounge',
   selectedId: string | null,
   gone: readonly string[],
   locked: boolean
