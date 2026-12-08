@@ -63,7 +63,10 @@ w.cth = new Proxy({
   // Needs you's suggestion cards: none, until a play or a shot sets some.
   listMailProposals: async () => w.__proposals ?? [],
   // Claude set up, unless a shot says otherwise (get-mia-ready.md).
-  engineSetupStatus: async () => w.__engine ?? { applies: true, installed: true, signedIn: true, needed: false }
+  engineSetupStatus: async () => w.__engine ?? { applies: true, installed: true, signedIn: true, needed: false },
+  // Avatar / floor engine dots: all green in the lab unless a shot overrides.
+  enginesDots: async () => w.__engineDots ?? { claude: true, codex: true, openrouter: true, gemini: true },
+  enginesReadiness: async () => w.__engineDots ?? { claude: true, codex: true, openrouter: true, gemini: true }
 }, {
   get: (t: Record<string, unknown>, k: string) => (k in t ? t[k]
     : /^on[A-Z]/.test(k) ? ((cb: unknown) => { ((w.__L ??= {})[k] ??= []).push(cb); return () => {}; })

@@ -91,10 +91,12 @@ const GLASS_SHINE = 'rgba(255,255,255,0.55)';
 
 /* ── A desk (station) ─────────────────────────────────────────────────────── */
 
-export function Station({ gx, gy, st, sc = 1, plant = false, prop, c, famKey, T, dark }: {
+export function Station({ gx, gy, st, sc = 1, plant = false, prop, engineOk, c, famKey, T, dark }: {
   gx: number; gy: number; st: DeskState; sc?: number; plant?: boolean; c: Family; famKey: string; T: SceneTokens; dark: boolean;
   /** Whose desk this is: their signature prop stands on it. */
   prop?: string;
+  /** Configured engine in working order for the desk prop's status dot. */
+  engineOk?: boolean | null;
 }) {
   const mz0 = 33;
   const mh = sc >= 1 ? 24 : 21;
@@ -162,7 +164,7 @@ export function Station({ gx, gy, st, sc = 1, plant = false, prop, c, famKey, T,
       <Box gx={gx - cw} gy={gy + 0.2} w={2 * cw} d={0.32} h={4} z0={16} top={T.seat[0]} left={T.seat[1]} right={T.seat[2]} T={T} />
       <Box gx={gx - cw} gy={gy + 0.46} w={2 * cw} d={0.07} h={20} z0={20} top={T.back[0]} left={T.back[1]} right={T.back[2]} T={T} />
       {plant && <Plant gx={gx - 0.47 * sc} gy={gy - 0.45} T={T} />}
-      {hasProp(prop) && <DeskProp at={P(gx - 0.34 * sc, gy - 0.1, 28)} size={15 * Math.min(sc, 1)}>{propArtFor(prop)}</DeskProp>}
+      {hasProp(prop) && <DeskProp at={P(gx - 0.34 * sc, gy - 0.1, 28)} size={15 * Math.min(sc, 1)} engineOk={engineOk}>{propArtFor(prop)}</DeskProp>}
       {(st === 'thinking') && <ThinkBubble at={P(gx + 0.1, gy - 0.4, 70)} T={T} />}
       {st === 'compacting' && <CompactGlyph at={P(gx + 0.25 * sc, gy - 0.2, 36)} T={T} />}
       {st === 'looping' && <LoopRing at={P(gx, gy + 0.36, 16)} T={T} />}
@@ -172,11 +174,20 @@ export function Station({ gx, gy, st, sc = 1, plant = false, prop, c, famKey, T,
 }
 
 /** A prop standing on a desk: drawn flat, its base on the desk top at `at`. */
-function DeskProp({ at: [x, y], size, children }: { at: Pt; size: number; children: ReactNode }) {
+function DeskProp({ at: [x, y], size, children, engineOk }: { at: Pt; size: number; children: ReactNode; engineOk?: boolean | null }) {
+  const r = Math.max(2.2, size * 0.14);
+  const cx = x + size * 0.32;
+  const cy = y - size * 0.18;
   return (
     <g>
       <ellipse cx={x} cy={y - 0.5} rx={size * 0.32} ry={size * 0.12} fill="#1A1A1A" opacity={0.12} />
       <svg x={x - size / 2} y={y - size} width={size} height={size} viewBox="0 0 24 24" overflow="visible">{children}</svg>
+      {(engineOk === true || engineOk === false) && (
+        <g>
+          <circle cx={cx} cy={cy} r={r + 0.9} fill="#FAFAF8" />
+          <circle cx={cx} cy={cy} r={r} fill={engineOk ? '#1FA872' : '#FF5A5F'} />
+        </g>
+      )}
     </g>
   );
 }
@@ -233,16 +244,22 @@ function LoungeSeatPad({ gx, gy, T }: { gx: number; gy: number; T: SceneTokens }
 export function LoungeFurniture({ at, T }: { at: Pt; T: SceneTokens }) {
   const [cx, cy] = at;
   const seats = loungeSeats(at);
-  const tableGx = cx - 0.38;
-  const tableGy = cy + 0.22;
+  // Coffee table in the middle of the seating arc (toward open floor).
+  const tableGx = cx + 0.4;
+  const tableGy = cy + 0.55;
+  // Long sofa faces the cooler from the open floor; side sofa on the +gx flank.
+  const sofaGx = cx + 0.2;
+  const sofaGy = cy + 1.2;
+  const sideGx = cx + 1.05;
+  const sideGy = cy + 0.25;
   return (
     <g>
-      <EllipseAt gx={tableGx} gy={tableGy} z={0} r={0.22} fill={T.papSh} opacity={T.papShOp} />
-      <Box gx={tableGx - 0.2} gy={tableGy - 0.12} w={0.4} d={0.28} h={7} z0={0} top={T.desk} left={T.seat[1]} right={T.seat[2]} T={T} />
-      <Box gx={cx - 1.02} gy={cy - 0.11} w={0.58} d={0.28} h={10} z0={0} top={T.seat[0]} left={T.seat[1]} right={T.seat[2]} T={T} />
-      <Box gx={cx - 1.02} gy={cy + 0.12} w={0.58} d={0.09} h={14} z0={10} top={T.back[0]} left={T.back[1]} right={T.back[2]} rim={false} T={T} />
-      <Box gx={cx - 0.14} gy={cy + 0.52} w={0.32} d={0.48} h={10} z0={0} top={T.seat[0]} left={T.seat[1]} right={T.seat[2]} T={T} />
-      <Box gx={cx - 0.14} gy={cy + 0.84} w={0.32} d={0.09} h={14} z0={10} top={T.back[0]} left={T.back[1]} right={T.back[2]} rim={false} T={T} />
+      <EllipseAt gx={tableGx} gy={tableGy} z={0} r={0.24} fill={T.papSh} opacity={T.papShOp} />
+      <Box gx={tableGx - 0.22} gy={tableGy - 0.14} w={0.44} d={0.3} h={7} z0={0} top={T.desk} left={T.seat[1]} right={T.seat[2]} T={T} />
+      <Box gx={sofaGx - 0.36} gy={sofaGy - 0.12} w={0.72} d={0.3} h={10} z0={0} top={T.seat[0]} left={T.seat[1]} right={T.seat[2]} T={T} />
+      <Box gx={sofaGx - 0.36} gy={sofaGy + 0.14} w={0.72} d={0.1} h={14} z0={10} top={T.back[0]} left={T.back[1]} right={T.back[2]} rim={false} T={T} />
+      <Box gx={sideGx - 0.14} gy={sideGy - 0.28} w={0.3} d={0.58} h={10} z0={0} top={T.seat[0]} left={T.seat[1]} right={T.seat[2]} T={T} />
+      <Box gx={sideGx + 0.1} gy={sideGy - 0.28} w={0.1} d={0.58} h={14} z0={10} top={T.back[0]} left={T.back[1]} right={T.back[2]} rim={false} T={T} />
       {seats.map(([sgx, sgy], i) => <LoungeSeatPad key={i} gx={sgx} gy={sgy} T={T} />)}
     </g>
   );
@@ -272,11 +289,13 @@ function ThinkBubble({ at: [x, y], T }: { at: Pt; T: SceneTokens }) {
 }
 
 /** Someone idle in the lounge: their signature prop on a floor seat pad. */
-export function LoungeLounger({ gx, gy, prop, T, thinking }: { gx: number; gy: number; prop?: string; T: SceneTokens; thinking?: boolean }) {
+export function LoungeLounger({ gx, gy, prop, engineOk, T, thinking }: {
+  gx: number; gy: number; prop?: string; engineOk?: boolean | null; T: SceneTokens; thinking?: boolean;
+}) {
   return (
     <g>
       <EllipseAt gx={gx} gy={gy} z={0} r={0.17} fill={T.papSh} opacity={T.papShOp * 0.85} />
-      {hasProp(prop) && <DeskProp at={P(gx, gy - 0.04, 8)} size={14}>{propArtFor(prop)}</DeskProp>}
+      {hasProp(prop) && <DeskProp at={P(gx, gy - 0.04, 8)} size={14} engineOk={engineOk}>{propArtFor(prop)}</DeskProp>}
       {thinking && <ThinkBubble at={P(gx + 0.08, gy - 0.34, 70)} T={T} />}
     </g>
   );
@@ -314,6 +333,8 @@ export interface PodDesk {
   prop?: string;
   /** This person has not clocked in yet: their desk light is off. */
   away?: boolean;
+  /** Configured engine in working order for the desk prop's status dot. */
+  engineOk?: boolean | null;
 }
 
 /** A light that has just come on flickers like a strip light (DESIGN.md 8.12).
@@ -372,7 +393,7 @@ export function Pod({ grid: [gx, gy], desks, c, famKey, selected, T, dark, arriv
         fill="none" stroke={T.inset} strokeOpacity={T.insetOp} strokeWidth={1} />
       {spots.map((sp, i) => {
         const d = desks[i];
-        const inner = <Station gx={gx + sp.dx} gy={gy + sp.dy} st={d.st} sc={sp.sc} plant={i === 0 && n <= 2} prop={d.prop} c={c} famKey={famKey} T={T} dark={dark} />;
+        const inner = <Station gx={gx + sp.dx} gy={gy + sp.dy} st={d.st} sc={sp.sc} plant={i === 0 && n <= 2} prop={d.prop} engineOk={d.engineOk} c={c} famKey={famKey} T={T} dark={dark} />;
         return <DeskLight key={i} away={!lightsOut && !!d.away} idle={d.st === 'idle' && !allIdle}>{inner}</DeskLight>;
       })}
       {plate && <DeptPlate at={P(gx, gy + plateGy, 6)} {...plate} c={c} dark={dark} />}
@@ -439,7 +460,7 @@ function Beacon({ at: [bx, by], T }: { at: Pt; T: SceneTokens }) {
 
 /* ── Mia's glass pod ──────────────────────────────────────────────────── */
 
-export function Hub({ T, dark, board, busy = false, ringing = false, lightsOut = false, stats, name = 'Mia', plateLit = false }: {
+export function Hub({ T, dark, board, busy = false, ringing = false, lightsOut = false, stats, name = 'Mia', plateLit = false, engineOk }: {
   T: SceneTokens; dark: boolean; board: { todo: number; doing: number; waiting: number; blocked: number; done: number };
   /** Mia is at work: his screens scroll, the marker writes on the board. */
   busy?: boolean;
@@ -451,6 +472,8 @@ export function Hub({ T, dark, board, busy = false, ringing = false, lightsOut =
   name?: string;
   /** His card is open (hovered or selected): the plate's rim lights up. */
   plateLit?: boolean;
+  /** Configured engine in working order for Mia's desk prop status dot. */
+  engineOk?: boolean | null;
   /** His numbers, shown on the sign on his right wall (DESIGN.md 8.4). */
   stats?: { delegated: number; toYou: number; kept: number; ctx: number | null };
 }) {
@@ -533,21 +556,15 @@ export function Hub({ T, dark, board, busy = false, ringing = false, lightsOut =
         );
       })}
       <polygon points={pts([P(-0.2, -0.16, ph + 22.3), P(0.2, -0.16, ph + 22.3), P(0.2, -0.04, ph + 22.3), P(-0.2, -0.04, ph + 22.3)])} fill={T.kb} stroke={T.kbBd} strokeWidth={0.8} />
-      <DeskProp at={P(-0.48, -0.06, ph + 22)} size={14}>{PROP_ART.mia}</DeskProp>
+      <DeskProp at={P(-0.48, -0.06, ph + 22)} size={14} engineOk={engineOk}>{PROP_ART.mia}</DeskProp>
       <Box gx={0.36} gy={-0.2} w={0.2} d={0.16} h={3} z0={ph + 22} top={T.tray[0]} left={T.tray[1]} right={T.tray[2]} rim={false} T={T} />
       <Box gx={0.38} gy={-0.18} w={0.16} d={0.12} h={2} z0={ph + 25} top={T.tray2[0]} left={T.tray2[1]} right={T.tray2[2]} rim={false} T={T} />
       <Box gx={-0.03} gy={0.28} w={0.06} d={0.06} h={12} z0={ph} top={T.metal[0]} left={T.metal[1]} right={T.metal[2]} rim={false} T={T} />
       <Box gx={-0.2} gy={0.18} w={0.4} d={0.34} h={4} z0={ph + 10} top={T.hseat[0]} left={T.hseat[1]} right={T.hseat[2]} T={T} />
       <Box gx={-0.2} gy={0.46} w={0.4} d={0.07} h={20} z0={ph + 14} top={T.hback[0]} left={T.hback[1]} right={T.hback[2]} T={T} />
-      <polygon points={pts([P(-a, a, z0), P(a, a, z0), P(a, a, z1), P(-a, a, z1)])} fill="url(#st-glassF)" />
-      <polygon points={pts([P(a, -a, z0), P(a, a, z0), P(a, a, z1), P(a, -a, z1)])} fill="url(#st-glassF)" />
-      {[[-0.7, -0.45], [-0.3, -0.2]].map(([g0, g1]) => (
-        <polygon key={g0} points={pts([P(g0, a, z0 + 6), P(g1, a, z0 + 6), P(g1 + 0.25, a, z1 - 6), P(g0 + 0.25, a, z1 - 6)])} fill="#FFFFFF" opacity={T.reflOp[0]} />
-      ))}
-      <polygon points={pts([P(a, 0.2, z0 + 6), P(a, 0.38, z0 + 6), P(a, 0.13, z1 - 6), P(a, -0.05, z1 - 6)])} fill="#FFFFFF" opacity={T.reflOp[1]} />
+      {/* Front and right glass stay open so the desk does not sit in a box;
+          the back and left walls keep the board, clock and stats sign. */}
       <NamePlate at={P(...plateAt(name))} name={name} busy={busy} lit={plateLit} T={T} dark={dark} />
-      <polyline points={pts([P(-a, a, z1), P(a, a, z1), P(a, -a, z1)])} fill="none" stroke={T.wall} strokeWidth={1.8} />
-      <line x1={P(a, a, z0)[0]} y1={P(a, a, z0)[1]} x2={P(a, a, z1)[0]} y2={P(a, a, z1)[1]} stroke={T.wall} strokeWidth={1.6} />
       <line x1={P(-0.25, a, z0)[0]} y1={P(-0.25, a, z0)[1]} x2={P(0.25, a, z0)[0]} y2={P(0.25, a, z0)[1]} stroke="#7C6CF2" strokeOpacity={0.5} strokeWidth={2} strokeLinecap="round" />
     </g>
   );

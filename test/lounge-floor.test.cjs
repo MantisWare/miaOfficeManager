@@ -32,9 +32,29 @@ test('lounge hit rect contains the cooler on the grid', () => {
 });
 
 test('cooler anchor is wired in floor art', () => {
-  assert.deepEqual(lounge.LOUNGE_COOLER_AT, [4.45, -4.45]);
+  assert.deepEqual(lounge.LOUNGE_COOLER_AT, [1.55, -4.35]);
   const decor = block(art, 'DECOR');
   assert.match(decor, /LOUNGE_COOLER_AT/);
   assert.match(art, /export function LoungeFurniture/);
   assert.match(art, /export \{ LOUNGE_COOLER_AT \}/);
+});
+
+test('lounge stays on the platform and clear of the finance pod', () => {
+  const L = loadTs('src/renderer/src/scene/studio/layout.ts');
+  const [cx, cy] = lounge.LOUNGE_COOLER_AT;
+  const points = [[cx, cy], ...lounge.loungeSeats(lounge.LOUNGE_COOLER_AT)];
+  for (const [gx, gy] of points) {
+    assert.ok(Math.abs(gx) <= 4.7 && Math.abs(gy) <= 4.7, `lounge point ${gx},${gy} spills off the floor`);
+  }
+  const finance = { id: 'fin', description: 'Finance' };
+  const plan = L.planStudio([finance]);
+  const pod = plan.pods.find((p) => p.dept === 'finance');
+  assert.ok(pod);
+  const hw = 0.8;
+  const hd = 0.8;
+  for (const [gx, gy] of points) {
+    const inside = Math.abs(gx - pod.grid[0]) < hw && Math.abs(gy - pod.grid[1]) < hd;
+    assert.ok(!inside, `lounge point ${gx},${gy} sits on finance`);
+  }
+  assert.ok(Math.hypot(cx - pod.grid[0], cy - pod.grid[1]) >= 1.35, 'cooler too close to finance');
 });

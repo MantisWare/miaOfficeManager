@@ -25,7 +25,7 @@ import './clock';
 import { officeConfig, roster, WA_PROPOSAL } from './mock';
 import '@/design/global.css';
 import '@/i18n';
-import { Component, type ReactNode } from 'react';
+import { Component, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useStore } from '@/store/store';
 import { StudioStage } from '@/scene/studio/StudioStage';
@@ -201,6 +201,16 @@ function Shell() {
   const floorView = useStore((s) => s.floorView);
   const needsYouOpen = useStore((s) => s.needsYouOpen);
   const agent = useStore((s) => s.agents.find((a) => a.id === s.selectedId));
+  // Agents grew (Claude sign-in, models, plan); scroll Autonomy into frame so
+  // the README's "You stay in charge" shot still shows the controls it names.
+  useEffect(() => {
+    if (shot !== 'settings-autonomy') return;
+    const wait = window.setTimeout(() => {
+      document.querySelector<HTMLElement>('[data-settings-group="autonomy"]')
+        ?.scrollIntoView({ block: 'start' });
+    }, 50);
+    return () => clearTimeout(wait);
+  }, []);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100vw', height: '100vh', overflow: 'hidden', background: 'var(--cth-bg)' }}>
       <TopBar onOpenSettings={() => {}} />

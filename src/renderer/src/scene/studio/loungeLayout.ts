@@ -1,19 +1,24 @@
 /**
  * Floor lounge zone around the water cooler (grid units, same space as iso.ts).
  * Hit rect and seats are consumed by StudioStage click/presence (tasks 8–9).
+ *
+ * Kept inward of the platform edge (±5) and clear of the finance pod on the
+ * right ring (~[4.25, -2.85]), so the lounge is not hard against a desk.
  */
 import { LOUNGE_SEAT_COUNT } from '@shared/lounge';
 import type { Pt } from './iso';
 
-/** Grid anchor for the lounge; matches the cooler in DECOR. */
-export const LOUNGE_COOLER_AT: Pt = [4.45, -4.45];
+/** Grid anchor for the lounge; matches the cooler in DECOR.
+ *  In from the right/back corner, clear of finance and just outside sales. */
+export const LOUNGE_COOLER_AT: Pt = [1.55, -4.35];
 
-/** Seat offsets from the cooler — cardinals, clear of the cooler footprint. */
+/** Seat offsets from the cooler — loose arc opening into the floor (higher gy /
+ *  higher gx), kept clear of the sales pod on the cooler’s left. */
 const SEAT_OFFSETS: readonly Pt[] = [
-  [-0.72, 0],
-  [0, 0.68],
-  [0.72, 0],
-  [0, -0.72]
+  [0.45, -0.25],
+  [1.05, 0.25],
+  [0.9, 1.0],
+  [0.25, 1.55]
 ];
 
 export function loungeSeats(coolerAt: Pt): Pt[] {
@@ -43,6 +48,10 @@ export function loungeHitRect(coolerAt: Pt): LoungeHitRect {
     minY = Math.min(minY, sy - 0.28);
     maxY = Math.max(maxY, sy + 0.28);
   }
+  // Include the sofa/table extents drawn in LoungeFurniture.
+  minX = Math.min(minX, cx - 0.55);
+  maxX = Math.max(maxX, cx + 1.35);
+  maxY = Math.max(maxY, cy + 1.55);
   const pad = 0.22;
   return {
     gx: minX - pad,

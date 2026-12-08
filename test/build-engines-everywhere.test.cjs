@@ -21,14 +21,16 @@ test('this build offers Claude, Codex and OpenRouter', () => {
   assert.deepEqual([...loadTs('src/shared/agentProvider.ts').BUILD_ENGINES], ['claude', 'codex', 'openrouter']);
 });
 
-test('the hire dialog lists this build\'s engines, plus an imported hire\'s', () => {
-  assert.match(read('src/renderer/src/components/AddAgentModal.tsx'),
-    /AGENT_PROVIDER_PRESETS\s*\.filter\(\(p\) => BUILD_ENGINES\.includes\(p\.id\) \|\| p\.id === provider\)/);
+test('the hire dialog lists configured engines, plus an imported hire\'s', () => {
+  const hire = read('src/renderer/src/components/AddAgentModal.tsx');
+  assert.match(hire, /selectableProviders\(readiness, \{ current: provider \}\)/);
+  assert.match(hire, /EngineNeedConfig/);
 });
 
-test("Mia's engine picker and the model picker list this build's engines, plus the current one", () => {
+test("Mia's engine picker and the model picker list configured engines, plus the current one", () => {
   const cc = read('src/renderer/src/components/CommandCenterPanel.tsx');
-  assert.match(cc, /modelProvidersForAgent\(a\.isGod\)\s*\.filter\(\(preset\) => BUILD_ENGINES\.includes\(preset\.id\) \|\| preset\.id === agentProvider\)/);
-  assert.match(cc, /canReceiveInbox\(p\.id\)\s*&& \(BUILD_ENGINES\.includes\(p\.id\) \|\| p\.id === agentProvider \|\| p\.id === engineProvider\)/);
+  assert.match(cc, /modelProvidersForAgent\(a\.isGod\)\s*\.filter\(\(preset\) => selectableProviders\(readiness, \{ current: agentProvider \}\)\.some\(\(p\) => p\.id === preset\.id\)\)/);
+  assert.match(cc, /selectableProviders\(readiness, \{ current: agentProvider \}\)\s*\.filter\(\(p\) => canReceiveInbox\(p\.id\) \|\| p\.id === engineProvider\)/);
+  assert.match(cc, /EngineNeedConfig/);
   assert.doesNotMatch(cc, /AGENT_PROVIDER_PRESETS\.filter\(\(p\) => canReceiveInbox\(p\.id\)\)\.map/, 'no unfiltered engine list left');
 });

@@ -32,6 +32,7 @@ import { browserStorage, markWelcomed, welcomeArmed } from '@/scene/office/peteW
 import { getNeedsYouFeed, newestAskFor, shownQuestions, useNeedsYou, useNeedsYouCount } from '@/shell/useNeedsYou';
 import { chatCandidates, stillIn } from '@/shell/closingFloor';
 import { useAgentSetupGaps } from '@/hooks/useAgentSetupGaps';
+import { engineOkFromMap, useEngineDot, useEngineDotsMap } from '@/hooks/useEngineDots';
 import type { SetupGap } from '@shared/agentSetupGaps';
 
 /** Nobody has gone home (not closing time). */
@@ -189,6 +190,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
   const toYou = useNeedsYouCount();
   const { missions } = useMissions();
   const setupGaps = useAgentSetupGaps(agents);
+  const engineDots = useEngineDotsMap();
 
   const plan = useMemo(() => planStudio(agents), [agents]);
   const families = useMemo(() => {
@@ -526,7 +528,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
                 depth: sgx + sgy + 0.02,
                 node: (
                   <g key={`lounger-${id}`} style={dimStyle(dimmed([id]))}>
-                    <LoungeLounger gx={sgx} gy={sgy} prop={a?.character} T={T} />
+                    <LoungeLounger gx={sgx} gy={sgy} prop={a?.character} engineOk={engineOkFromMap(engineDots, a?.provider)} T={T} />
                   </g>
                 )
               };
@@ -558,7 +560,8 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
                   desks={pod.members.map((a) => ({
                     st: deskState(a),
                     prop: loungeIds.has(a.id) ? undefined : a.character,
-                    away: away.has(a.id) || closingOut.has(a.id) || loungeIds.has(a.id)
+                    away: away.has(a.id) || closingOut.has(a.id) || loungeIds.has(a.id),
+                    engineOk: loungeIds.has(a.id) ? null : engineOkFromMap(engineDots, a.provider)
                   }))}
                   c={families[pod.dept]} famKey={pod.dept}
                   label={t(`studio.dept.${pod.dept}`)}
@@ -571,6 +574,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
               )
             })),
             { depth: 0, node: <g key="hub" style={dimStyle(dimmed(god ? [god.id] : []))}><Hub T={T} dark={dark} board={snap.board} busy={godBusy} name={god?.name} plateLit={!!god && (selected === god.id || peek === 'hub')} ringing={life.clockRinging} lightsOut={!!closing?.all || hubAway}
+              engineOk={engineOkFromMap(engineDots, god?.provider)}
               stats={{ delegated, toYou, kept: snap.kept, ctx: god && god.contextTokens !== undefined && god.contextLimit ? Math.round((god.contextTokens / god.contextLimit) * 100) : null }} /></g> }
           ].sort((a, b) => a.depth - b.depth).map((o) => o.node)}
           {life.svg}
@@ -857,6 +861,7 @@ function MemberRow({ a, c, divider, onSelect, missions, godId, gaps, openSetup }
   const { t } = useTranslation();
   const typing = useHasTerminalDraft(a.ptyId);
   const onBreak = useOfficeBreak();
+  const engineOk = useEngineDot(a.provider);
   const status: StatusKind = typing ? 'typing' : breakStatus(a, onBreak);
   // Its engine isn't reporting: the tag replaces the status (issue #326, SD14).
   const silent = useSilentEpisode(a.id);
@@ -885,7 +890,7 @@ function MemberRow({ a, c, divider, onSelect, missions, godId, gaps, openSetup }
       }}
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, position: 'relative', paddingInlineEnd: 2 }}>
-        <PersonAvatar who={a} size={24} style={{ marginTop: 1 }} />
+        <PersonAvatar who={a} size={24} style={{ marginTop: 1 }} engineOk={engineOk} />
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
           <span style={{ position: 'relative', display: 'inline-flex', maxWidth: '100%', paddingInlineEnd: gaps.length ? 14 : 0 }}>
             <AgentName name={a.name} icon={a.icon} size={13} style={{ fontSize: 12.5, fontWeight: 600, lineHeight: '15px', letterSpacing: '-0.02em', color: a.status === 'idle' ? 'var(--cth-ink-3)' : 'var(--cth-ink)', paddingInlineEnd: 78 }} />
@@ -929,6 +934,7 @@ function PodChip({ style, dept, members, c, snap, onSelect, onEnter, onLeave, qu
   const speaker = speakerAt >= 0 ? members[speakerAt] : null;
   const needsSetup = members.find((a) => (setupGaps[a.id]?.length ?? 0) > 0);
   const chipGaps = needsSetup ? (setupGaps[needsSetup.id] ?? []) : [];
+  const engineDots = useEngineDotsMap();
   return (
     <div style={style}>
       {/* The speech bubble belongs to the chip: its tail points at the speaker's avatar. */}
@@ -965,6 +971,7 @@ function PodChip({ style, dept, members, c, snap, onSelect, onEnter, onLeave, qu
         {members.map((a, i) => (
           <PersonAvatar key={a.id} who={a} size={20} className={i === speakerAt ? 'cth-st-speak' : undefined}
             ring={i === speakerAt ? c.acc : undefined} separator={i !== speakerAt}
+            engineOk={engineOkFromMap(engineDots, a.provider)}
             style={{ marginInlineStart: i ? -6 : 0, position: 'relative', zIndex: i === speakerAt ? 1 : undefined }} />
         ))}
       </span>
@@ -1023,6 +1030,7 @@ function HubCard({ style, god, selected, onSelect, delegated, toYou, kept, board
   const { t } = useTranslation();
   const onBreak = useOfficeBreak();
   const godSilent = useSilentEpisode(god.id);
+  const engineOk = useEngineDot(god.provider);
   const ctx = god.contextTokens !== undefined && god.contextLimit ? Math.round((god.contextTokens / god.contextLimit) * 100) : null;
   const stat = (n: number, label: string, coral = false) => (
     <div style={{ padding: '6px 0 7px', textAlign: 'center' }}>
@@ -1046,7 +1054,7 @@ function HubCard({ style, god, selected, onSelect, delegated, toYou, kept, board
         position: 'relative', display: 'block', width: '100%', padding: '9px 11px 8px', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--cth-font-ui)'
       }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-          <PersonAvatar who={god} size={26} />
+          <PersonAvatar who={god} size={26} engineOk={engineOk} />
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <span style={{ position: 'relative', display: 'inline-flex', maxWidth: '100%', paddingInlineEnd: gaps.length ? 14 : 0 }}>
               <AgentName name={god.name} icon={god.icon} size={13} style={{ fontSize: 12.5, fontWeight: 600, lineHeight: '15px', color: 'var(--cth-ink)', paddingInlineEnd: 76 }} />

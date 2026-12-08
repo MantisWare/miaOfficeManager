@@ -101,6 +101,16 @@ test('line icons, never emoji; Team at work lists everyone on the team busiest f
   for (const i of ['shield', 'search', 'pause', 'lock', 'book']) assert.match(view, new RegExp(`icon="${i}"`), i);
 });
 
+test('Team at work shows the assigned model, and Spend by model sits under it', () => {
+  // Value: protects=multi-provider Pulse: roster model on each row and period spend by model; fails_when=the assigned line or Spend by model section go missing; why_new=owner 2026-12-08; seam=none; no_claim=live dollars
+  assert.match(view, /function assignedModelLine\(/);
+  assert.match(view, /modelLine && <span style=\{\{ display: 'block', fontSize: 11, color: 'var\(--cth-ink-3\)'/);
+  assert.match(view, /<Section title=\{t\('pulse\.models\.title'\)\} tip=\{t\('pulse\.models\.tip'\)\}>/);
+  assert.match(view, /view\.modelSpend/);
+  assert.equal(en.pulse.models.title, 'Spend by model');
+  assert.equal(en.pulse.work.rowAriaModel.includes('{{model}}'), true);
+});
+
 test('Kept safe counts what was stopped apart from what could not be checked, and held work is the only amber tile', () => {
   // Value: protects=Kept safe honesty; fails_when=held messages read as protection, or held turns calm while messages wait; why_new=owner proposal 3; seam=none; no_claim=none beyond protects
   const held = view.slice(view.indexOf('<StatTile icon="pause"'), view.indexOf('<StatTile icon="lock"'));

@@ -331,7 +331,7 @@ test('the right column has no ground of its own; its cards sit on the office (ow
   const app = read('src/renderer/src/App.tsx');
   // Closed, the office takes the window (docs/designs/needs-you-empty-state.md D1).
   assert.match(app, /<StudioStage config=\{config\} bleed=\{columnShown \? columnW \+ 10 : 0\} \/>/);
-  const col = app.slice(app.indexOf("The right column has no ground of its own"), app.indexOf("{columnMode === 'board' || !agent ? ("));
+  const col = app.slice(app.indexOf("The right column has no ground of its own"), app.indexOf("columnMode === 'lounge'"));
   assert.doesNotMatch(col, /background:|backdropFilter|boxShadow/);
   const stage = read('src/renderer/src/scene/studio/StudioStage.tsx');
   assert.match(stage, /const fitW = Math\.max\(200, box\.w - bleed\);/);

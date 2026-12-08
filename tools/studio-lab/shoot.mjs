@@ -40,7 +40,7 @@ const SHOTS = [
   ['whatsapp', '?shot=whatsapp']
 ];
 
-const only = process.argv.slice(2);
+const only = process.argv.slice(2).filter((arg) => arg !== '--');
 const shots = only.length ? SHOTS.filter(([name]) => only.includes(name)) : SHOTS;
 if (only.length && shots.length !== only.length) {
   console.error(`unknown shot; known: ${SHOTS.map(([n]) => n).join(', ')}`);

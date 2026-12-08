@@ -10,6 +10,10 @@ import type { KeptSafe } from './pulseSafety';
 import type { Learning } from './teamLearning';
 import type { FoundationsPulse } from './foundations';
 import type { ScheduleWhen } from './scheduleTimes';
+import type { ModelSpendRow } from './modelSpend';
+
+/** One model’s spend in the period, with a catalog label when known. */
+export type ModelSpendView = ModelSpendRow & { label: string };
 
 export interface AppliedChange { id: number; adviceId: string; agentId: string; kind: string; before: unknown; after: unknown; at: number; undoneAt: number | null }
 
@@ -84,5 +88,9 @@ export interface PulseView {
   compareFrom: string | null;
   /** The one time case study invitation shows (docs/designs/case-study.md, D7). */
   caseStudyInvite?: boolean;
+  /** Spend in this period by model id (cost samples). Missing from an older main. */
+  modelSpend?: ModelSpendView[];
+  /** Spend by model in the span before, when Compare is on; else omitted. */
+  modelSpendBefore?: ModelSpendView[];
 }
 

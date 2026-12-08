@@ -23,9 +23,10 @@ test('provider and model are dropdowns, not button grids', () => {
   assert.doesNotMatch(engine, /<button\b/, 'no buttons left in the engine section');
 });
 
-test('the provider list is this build\'s engines, plus the one the agent runs on', () => {
-  assert.match(engine, /\.filter\(\(p\) => \(BUILD_ENGINES\.includes\(p\.id\) && \(!isResearch \|\| isClaudeProvider\(p\.id\)\)\) \|\| p\.id === provider\)/);
+test('the provider list is the configured engines, plus the one the agent runs on', () => {
+  assert.match(engine, /selectableProviders\(readiness, \{ current: provider, researchClaudeOnly: isResearch \}\)/);
   assert.match(engine, /onChange=\{\(e\) => pickProvider\(e\.target\.value as AgentProvider\)\}/);
+  assert.match(src, /EngineNeedConfig/);
 });
 
 test('the model list always includes the current model', () => {

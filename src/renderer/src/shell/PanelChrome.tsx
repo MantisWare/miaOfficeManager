@@ -8,6 +8,7 @@ import { PersonAvatar } from '@/scene/office/props';
 import { Icon } from '@/components/Icon';
 import { AgentName } from '@/components/AgentIcon';
 import { NotReportingTag, useSilentEpisode } from '@/components/SilentEngine';
+import { useEngineDot } from '@/hooks/useEngineDots';
 import { closeTarget, columnLocked, focusNeedsYouPill } from './rightColumn';
 import { getNeedsYouFeed } from './useNeedsYou';
 import { MinimizeColumnButton } from './NeedsYouRail';
@@ -26,11 +27,12 @@ export function PanelHeader({ agent, role, onEdit, extra, withNote = true }: {
   const raw = agent.action?.trim() ? actionText(agent.action.trim(), t) : '';
   // Not reporting: the app can't vouch for its status, so the tag replaces it (SD14).
   const silent = useSilentEpisode(agent.id);
+  const engineOk = useEngineDot(agent.provider);
   const caption = raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : '';
   return (
     <div style={{ flexShrink: 0, padding: '14px 14px 10px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
-        <PersonAvatar who={agent} size={44} />
+        <PersonAvatar who={agent} size={44} engineOk={engineOk} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
             <AgentName name={agent.name} icon={agent.icon} size={15} style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--cth-ink)' }} />

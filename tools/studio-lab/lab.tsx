@@ -25,6 +25,7 @@ import { useStore } from '@/store/store';
 import { StudioStage } from '@/scene/studio/StudioStage';
 import { NeedsYouButton } from '@/shell/TopBar';
 import { ClosingTimeBar, type ClosingTimeState } from '@/components/ClosingTimeBar';
+import { EngineDotsProvider } from '@/hooks/useEngineDots';
 
 const params = new URLSearchParams(location.search);
 if (location.hash.includes('dark')) document.documentElement.dataset.cthTheme = 'dark';
@@ -241,4 +242,4 @@ class Boundary extends Component<{ children: ReactNode }, { error: unknown }> {
   }
 }
 
-createRoot(document.getElementById('root')!).render(<Boundary><Lab /></Boundary>);
+createRoot(document.getElementById('root')!).render(<Boundary><EngineDotsProvider><Lab /></EngineDotsProvider></Boundary>);

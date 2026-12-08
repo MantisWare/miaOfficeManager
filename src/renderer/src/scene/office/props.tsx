@@ -109,7 +109,7 @@ export function DeptIcon({ dept, size = 11, strokeWidth = 2.2, color = 'currentC
  * on ink. Someone with no known character keeps the initial of their name.
  * `ring` draws an outer ring (the speaker in a chip, a selection).
  */
-export function PersonAvatar({ who, size, ring, separator, style, className }: {
+export function PersonAvatar({ who, size, ring, separator, style, className, engineOk }: {
   who: Seatable & { name?: string; isGod?: boolean };
   size: number;
   ring?: string;
@@ -117,6 +117,8 @@ export function PersonAvatar({ who, size, ring, separator, style, className }: {
   separator?: boolean;
   style?: CSSProperties;
   className?: string;
+  /** Configured engine in working order: green; not: red; omit while unknown. */
+  engineOk?: boolean | null;
 }) {
   const dark = useAppTheme() === 'dark';
   const god = !!who.isGod;
@@ -125,15 +127,26 @@ export function PersonAvatar({ who, size, ring, separator, style, className }: {
   // A prop sits on the light pastel in both themes, so its colors read the
   // same; Mia's white mug sits on ink, which stays dark in both.
   const edge = fam ? `inset 0 0 0 1px ${prop ? fam.litM : fam.m}` : dark ? 'inset 0 0 0 1px var(--cth-line-2)' : 'none';
+  const dot = Math.max(6, Math.round(size * 0.22));
+  const showDot = engineOk === true || engineOk === false;
   return (
-    <span aria-hidden="true" className={className} style={{
-      width: size, height: size, borderRadius: '50%', flexShrink: 0, display: 'inline-grid', placeItems: 'center',
-      background: fam ? (prop ? fam.lit : fam.l) : INK_FIXED, color: fam ? fam.acc : PAPER_FIXED,
-      boxShadow: ring ? `0 0 0 1.5px var(--cth-card), 0 0 0 3px ${ring}${fam ? `, ${edge}` : ''}` : separator ? `0 0 0 1.5px var(--cth-card)${edge === 'none' ? '' : `, ${edge}`}` : edge,
-      fontFamily: 'var(--cth-font-ui)', fontSize: Math.round(size * 0.42), fontWeight: 700, lineHeight: 1, overflow: 'hidden',
-      ...style
-    }}>
-      {prop ? <PropGlyph character={prop} size={Math.round(size * 0.72)} /> : (who.name ?? who.id).slice(0, 1).toUpperCase()}
+    <span aria-hidden="true" className={className} style={{ position: 'relative', width: size, height: size, flexShrink: 0, display: 'inline-flex', ...style }}>
+      <span style={{
+        width: size, height: size, borderRadius: '50%', display: 'inline-grid', placeItems: 'center',
+        background: fam ? (prop ? fam.lit : fam.l) : INK_FIXED, color: fam ? fam.acc : PAPER_FIXED,
+        boxShadow: ring ? `0 0 0 1.5px var(--cth-card), 0 0 0 3px ${ring}${fam ? `, ${edge}` : ''}` : separator ? `0 0 0 1.5px var(--cth-card)${edge === 'none' ? '' : `, ${edge}`}` : edge,
+        fontFamily: 'var(--cth-font-ui)', fontSize: Math.round(size * 0.42), fontWeight: 700, lineHeight: 1, overflow: 'hidden'
+      }}>
+        {prop ? <PropGlyph character={prop} size={Math.round(size * 0.72)} /> : (who.name ?? who.id).slice(0, 1).toUpperCase()}
+      </span>
+      {showDot ? (
+        <span style={{
+          position: 'absolute', right: -1, bottom: -1, width: dot, height: dot, borderRadius: '50%',
+          background: engineOk ? 'var(--cth-green)' : 'var(--cth-coral)',
+          boxShadow: '0 0 0 1.5px var(--cth-card)',
+          zIndex: 1
+        }} />
+      ) : null}
     </span>
   );
 }
