@@ -355,7 +355,13 @@ test('Settings stops promising workers and points at the Access tab, in every la
     const { integrations, capabilities } = JSON.parse(fs.readFileSync(path.join(ROOT, `src/renderer/src/i18n/locales/${loc}.json`), 'utf8'));
     for (const gone of ['availableToAll', 'notAvailableYet', 'v1Note']) assert.equal(integrations[gone], undefined, `${loc} ${gone}`);
     for (const key of ['readyForAgents', 'notReady', 'accessNote']) assert.ok(integrations[key], `${loc} ${key}`);
-    for (const key of ['integrations', 'integrationsBlurb', 'integrationNone', 'integrationCanChange', 'integrationLevelsInfo', 'integrationsClaudeOnly']) assert.ok(capabilities[key], `${loc} ${key}`);
+    for (const key of ['integrations', 'integrationsBlurb', 'integrationNone', 'integrationCanChange', 'integrationLevelsInfo', 'integrationMcpInfo', 'integrationsClaudeOnly']) assert.ok(capabilities[key], `${loc} ${key}`);
+    assert.match(integrations.title, /Integrations & MCP/, `${loc} settings title names MCP`);
+    assert.match(integrations.galleryDesc, /MCP server/, `${loc} add gallery names MCP server`);
+    assert.match(integrations.accessNote, /Settings, Connections, Integrations & MCP/, `${loc} access note names where to add MCP`);
+    assert.match(capabilities.integrations, /Integrations & MCP/, `${loc} Access section names MCP`);
+    assert.match(capabilities.integrationsAdd, /Settings, Connections, Integrations & MCP/, `${loc} Access points at Settings`);
+    assert.match(capabilities.integrationMcpInfo, /MCP server/, `${loc} MCP row tip`);
     assert.doesNotMatch(`${integrations.readyForAgents} ${integrations.accessNote} ${capabilities.integrationLevelsInfo}`, /[–—]/, 'no dashes');
   }
 });

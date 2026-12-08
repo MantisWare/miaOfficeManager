@@ -26,6 +26,7 @@ import { fileClosedPatch, fileShownPatch, type CenterClaim } from '../shell/wide
 import { closeTab, openTab, retitleTab, type FileTab, type FixedView } from './fileTabs';
 import { afterLeave, attemptLeave } from './leaveGuard';
 import type { StoppedMember } from '@shared/agentExit';
+import type { DesktopMode } from '@shared/agentDesktop';
 
 export type ToolKind =
   | 'Read' | 'Edit' | 'Write' | 'Bash' | 'WebFetch' | 'WebSearch'
@@ -333,6 +334,11 @@ interface State {
   openNeedsYou: (opts?: { taskId?: string }) => void;
   /** Open the lounge briefings overview from the floor (task 9). */
   openLounge: () => void;
+  /** Center modal for the selected agent's desktop. Not persisted. */
+  desktopModal: { agentId: string; mode: DesktopMode } | null;
+  openDesktopModal: (agentId: string) => void;
+  closeDesktopModal: () => void;
+  setDesktopMode: (mode: DesktopMode) => void;
   /** Bumped by openNeedsYou; the board focuses on each new seq. */
   needsYouFocus: { seq: number; taskId?: string } | null;
 
@@ -1086,6 +1092,10 @@ export const useStore = create<State>((set, get) => ({
     centerClaim: 'column', columnMinimized: false,
     ...officeView(s.floorView)
   }))); },
+  desktopModal: null,
+  openDesktopModal: (agentId) => set({ desktopModal: { agentId, mode: 'watch' } }),
+  closeDesktopModal: () => set({ desktopModal: null }),
+  setDesktopMode: (mode) => set((s) => s.desktopModal ? { desktopModal: { ...s.desktopModal, mode } } : {}),
   needsYouFocus: null,
 
   updateAgent: (id, patch) =>
