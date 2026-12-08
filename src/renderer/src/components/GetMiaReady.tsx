@@ -52,6 +52,7 @@ export function GetMiaReady({ provider, onReadyChange, fix, manage }: {
   const [keyDraft, setKeyDraft] = useState('');
   const [keyBusy, setKeyBusy] = useState(false);
   const [keyError, setKeyError] = useState<string | undefined>();
+  const [routerBlocking, setRouterBlocking] = useState(false);
 
   const read = useCallback(async (): Promise<EngineSetupStatus | undefined> => {
     const mine = ++reads.current;
@@ -110,12 +111,14 @@ export function GetMiaReady({ provider, onReadyChange, fix, manage }: {
   // ask. Settings alone (manage, no fix) never installs on its own.
   useEffect(() => {
     void read().then((s) => {
+      // OpenRouter is a key, not Claude's installer.
+      if (provider === 'openrouter' || s?.openRouter) return;
       if (s && s.applies && !s.installed && !autoInstalled.current && (!manage || fix)) {
         autoInstalled.current = true;
         void install();
       }
     });
-  }, [read, install, manage, fix]);
+  }, [read, install, manage, fix, provider]);
 
   // A setup terminal ended: read again. An install that ended without Claude
   // found failed; a sign in that ended still signed out did not finish.
@@ -156,7 +159,10 @@ export function GetMiaReady({ provider, onReadyChange, fix, manage }: {
   // fresh sign in finished.
   const signInPending = !signedInAgain && ((fix === 'signin' && status?.method !== 'apiKey') || switching);
   const fixPending = (fix === 'key' && keyForm) || signInPending;
-  const ready = engineSetupPhaseOpensOffice(phase) && !fixPending;
+  const openRouterStep = provider === 'openrouter' || status?.openRouter === true;
+  const ready = openRouterStep
+    ? status?.signedIn === true && !routerBlocking
+    : engineSetupPhaseOpensOffice(phase) && !fixPending;
   useEffect(() => { onReadyChange?.(ready); }, [ready, onReadyChange]);
   // A finished step has nothing to show behind Show details.
   useEffect(() => { if (ready) setDetails(false); }, [ready]);
@@ -302,6 +308,19 @@ export function GetMiaReady({ provider, onReadyChange, fix, manage }: {
     }
   })();
 
+  if (openRouterStep) {
+    return (
+      <div role="group" aria-label={t('engineSetup.openRouter')} aria-busy={!status}
+        style={{ display: 'flex', flexDirection: 'column', borderRadius: 'var(--cth-r-lg)', boxShadow: 'inset 0 0 0 1px var(--cth-line)' }}>
+        <OpenRouterKeyForm
+          saved={status?.openRouter ? status.signedIn === true : undefined}
+          onSaved={() => { void read(); }}
+          onBlocking={setRouterBlocking}
+        />
+      </div>
+    );
+  }
+
   return (
     <div role="group" aria-label={t('engineSetup.title', { godName })} aria-busy={phase === 'checking' || phase === 'installing'}
       style={{ display: 'flex', flexDirection: 'column', borderRadius: 'var(--cth-r-lg)', boxShadow: 'inset 0 0 0 1px var(--cth-line)' }}>
@@ -349,6 +368,72 @@ function Row({ icon, glyph, tone, label, status, info, bad, dim, children }: {
 const visuallyHidden: React.CSSProperties = {
   position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0
 };
+
+/** The office OpenRouter key. Write only: a saved key is never shown again. */
+export function OpenRouterKeyForm({ saved, onSaved, onBlocking }: {
+  saved?: boolean;
+  onSaved?: () => void;
+  onBlocking?: (blocking: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const [known, setKnown] = useState(saved === true);
+  const [changing, setChanging] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  useEffect(() => { if (saved !== undefined) setKnown(saved); }, [saved]);
+  useEffect(() => {
+    if (saved !== undefined) return;
+    void window.cth.engineSetupStatus('openrouter').then((s) => setKnown(s.signedIn === true)).catch(() => undefined);
+  }, [saved]);
+  const showForm = !known || changing;
+  useEffect(() => { onBlocking?.(showForm && known); }, [showForm, known, onBlocking]);
+  const save = async () => {
+    if (!draft.trim() || busy) return;
+    setBusy(true);
+    setError(undefined);
+    const res = await window.cth.engineSetupSaveOpenRouterKey(draft).catch(() => ({ ok: false as const, error: 'store' as const }));
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error === 'store' && 'reason' in res && res.reason ? res.reason : t(`engineSetup.keyError.${res.error ?? 'store'}`));
+      return;
+    }
+    setDraft('');
+    setChanging(false);
+    setKnown(true);
+    onSaved?.();
+  };
+  if (!showForm) {
+    return (
+      <Row icon="check" tone="ok" label={t('engineSetup.openRouter')} status={t('engineSetup.openRouterSaved')}>
+        <div style={actions}>
+          <PixelButton variant="secondary" size="sm" onClick={() => setChanging(true)}>{t('engineSetup.changeKey')}</PixelButton>
+        </div>
+      </Row>
+    );
+  }
+  return (
+    <Row icon="arrow-right" tone="idle" label={t('engineSetup.openRouter')} info={<InfoTip text={t('engineSetup.openRouterInfo')} label={t('engineSetup.openRouter')} />}>
+      <form onSubmit={(e) => { e.preventDefault(); void save(); }} style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <label htmlFor="cth-openrouter-key" style={visuallyHidden}>{t('engineSetup.openRouter')}</label>
+        <input id="cth-openrouter-key" className="cth-input" type="password" autoComplete="off" spellCheck={false} dir="ltr"
+          value={draft} onChange={(e) => { setDraft(e.target.value); setError(undefined); }}
+          placeholder={t('engineSetup.openRouterPlaceholder')} aria-invalid={!!error}
+          style={keyInput} />
+        <span style={{ fontSize: 12, lineHeight: '18px', color: 'var(--cth-ink-3)' }}>{t('engineSetup.openRouterNeeded')}</span>
+        {error && <div role="alert" style={{ fontSize: 12, lineHeight: '18px', color: 'var(--cth-coral-text)', overflowWrap: 'anywhere' }}>{error}</div>}
+        <div style={{ ...actions, marginTop: 4 }}>
+          <PixelButton variant="primary" size="sm" disabled={busy || !draft.trim()} onClick={() => void save()}>
+            {busy ? t('engineSetup.keyChecking') : t('engineSetup.keySave')}
+          </PixelButton>
+          {changing && (
+            <PixelButton variant="ghost" size="sm" disabled={busy} onClick={() => { setChanging(false); setDraft(''); setError(undefined); }}>{t('common.cancel')}</PixelButton>
+          )}
+        </div>
+      </form>
+    </Row>
+  );
+}
 
 export function Spinner() {
   return <span className="cth-engine-spin" />;

@@ -13,7 +13,8 @@ import { Icon, type IconName } from './Icon';
 import { InfoTip } from './InfoTip';
 import { SpritePortrait } from './SpritePortrait';
 import { ProviderLogo } from './ProviderLogo';
-import { modelsForProvider, onboardingEngineChoices, teamDefaultsFromMia, type AgentProvider, type HarnessConfig } from '@/store/config';
+import { onboardingEngineChoices, teamDefaultsFromMia, type AgentProvider, type HarnessConfig } from '@/store/config';
+import { ModelChoice } from './ModelChoice';
 import { isClaudeProvider, providerPreset } from '@shared/agentProvider';
 import { GetMiaReady, GetMiaReadyInfo } from './GetMiaReady';
 import {
@@ -24,9 +25,10 @@ import type { ToolStatus } from '@shared/toolCatalog';
 import type { OfficePack } from '@shared/officePack';
 import type { AgentDefinitionV2 } from '@shared/agentDefinition';
 import {
-  OFFICE_KEY, folderNames, initialPicks, connectionsNeeded, teamPlan,
+  OFFICE_KEY, folderNames, initialPicks, connectionsNeeded, teamMemberName, teamPlan,
   type FolderSuggestions
 } from '@shared/teamPlan';
+import { cleanResearchName, NEW_OFFICE_RESEARCH_NAME, RESEARCH_NAME } from '@shared/research';
 import { missingBusinessFields, type BusinessField } from '@shared/businessProfile';
 import { useResolvedGodName } from '@/hooks/useResolvedGodName';
 import { toggleAppTheme, useAppTheme } from '@/design/theme';
@@ -83,7 +85,8 @@ const CLAUDE_PLANS_URL = 'https://claude.com/pricing';
 const PROVIDER_BLURB_KEYS: Partial<Record<AgentProvider, string>> = {
   gemini: 'onboarding.providerBlurb.gemini',
   claude: 'onboarding.providerBlurb.claude',
-  codex: 'onboarding.providerBlurb.codex'
+  codex: 'onboarding.providerBlurb.codex',
+  openrouter: 'onboarding.providerBlurb.openrouter'
 };
 
 export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardProps) {
@@ -298,7 +301,9 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
   // Get Mia ready (docs/designs/get-mia-ready.md): with Claude, setup
   // ends on a Ready step that installs it and signs the owner in, where they
   // can see it. Open the office waits for it; Set up later does not.
-  const withReady = isClaudeProvider(godProvider);
+  const withReady = isClaudeProvider(godProvider) || godProvider === 'openrouter';
+  const skipEngineReady = !!add && claudeLogin === 'own' && isClaudeProvider(godProvider);
+  const [modelOk, setModelOk] = useState(true);
   const lastStep: Step = withReady ? 'ready' : 'permissions';
   const [engineReady, setEngineReady] = useState(false);
 
@@ -513,7 +518,13 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
         businessTeam: finishPlan.team,
         // Research starts with the team when picked; a new office never gets
         // the update card (design review D10).
-        research: { on: researchPicked, notice: false },
+        research: {
+          on: researchPicked,
+          notice: false,
+          // A first organization names Research. Adding a business leaves the
+          // name the open office already uses.
+          ...(add ? {} : { name: cleanResearchName(config.research?.name) ?? NEW_OFFICE_RESEARCH_NAME })
+        },
         // Nor the Claude connectors update card: a new office never had its
         // agents reach every connector, so nothing was turned off (owner,
         // 2026-10-30: a first time owner got "Claude connectors are now off").
@@ -570,20 +581,29 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
   // glow follow this one flag (docs/designs/onboarding-centered.md).
   // Not on Team itself: picking the team needs the room for who each member
   // is and does, not their seats (owner, 2026-11-19). The studio fills in after.
-  // Each step opens at its top: the window scrolls as one, and kept the place
-  // the last step was left at (owner, 2026-11-19: Team opened midway down).
+  // Each step opens at its top. The card column is the scroller. The window
+  // frame does not scroll: a sticky bar in that frame made Chromium drop the
+  // form, and a hover painted it for one frame (owner, 2026-11-19: Team
+  // opened midway down).
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [step]);
   const hasStudio = (step === 'home' || step === 'orchestrator' || step === 'permissions' || step === 'ready') && teamAgents.length > 0;
-  // Team is a wide card, the members side by side, so the list doesn't run long.
-  const cardTrack = step === 'team' ? 'minmax(0, 1400px)' : 'minmax(0, 560px)';
+  // Alone, the card grows with the window up to a max, so a large screen
+  // spends the width on the form instead of empty margins, and the step gets
+  // shorter. Team is wider still (members side by side). With the studio the
+  // card stays 560 so the office keeps the rest of the row.
+  const cardMax = step === 'team' ? 1200 : 960;
+  const cardTrack = hasStudio ? 'minmax(0, 560px)' : `minmax(0, min(${cardMax}px, 100%))`;
   return (
-    <div ref={scroller} style={{
-      position: 'fixed', inset: 0, zIndex: 200, overflowY: 'auto',
-      background: 'var(--cth-bg)',
+    <div className={`cth-onb-glow${hasStudio ? ' is-studio' : ''}`} style={{
+      position: 'fixed', inset: 0, zIndex: 200, overflow: 'hidden',
+      // Color only. The shorthand would clear the glow, which is this
+      // element's background image. A separate layer with a negative
+      // z-index sits inside the scrollport and, in this Chromium, drops
+      // the form until a hover repaints it.
+      backgroundColor: 'var(--cth-bg)',
       display: 'flex', flexDirection: 'column'
     }}>
-      <div className={`cth-onb-glow${hasStudio ? ' is-studio' : ''}`} aria-hidden />
       <div className="cth-titlebar-drag" style={{ flexShrink: 0, height: 72, display: 'flex', alignItems: 'center' }}>
         {/* Same 1440 column as the card below, so the steps sit over the card
             instead of at the left edge of a wide window. */}
@@ -618,24 +638,23 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
         )}
         </div>
       </div>
-      {/* The body fills the window and grows with the step. A short card is
-          centered; `safe` falls back to the start if centering would overflow.
-          A tall step then starts at the top and this scroller moves. Auto
-          margins on the grid item did the opposite: the overflow stayed
-          centered, the top was clipped out of the scroll range, and only the
-          sticky footer remained on screen. Team stays at the start. */}
+      {/* The body grows with the step and stays top-aligned. Centering the
+          grid item loops in Chromium: the alignment depends on overflow, and
+          the overflow depends on the alignment, so the card jumps every frame.
+          The window flashes, and a hovered control leaves the pointer and
+          comes back. A tall step scrolls in this scroller. */}
       {/* Three tracks: equal side tracks center the card; with the studio the
           start track closes and the end track holds it. The fr values animate. */}
       <div className="cth-onb-body" style={{
-        flex: '1 0 auto', display: 'grid', alignContent: step === 'team' ? 'start' : 'safe center', columnGap: 0, padding: '8px 28px 28px', width: '100%', maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box',
+        flex: '1 1 auto', minHeight: 0, display: 'grid', alignContent: 'start', columnGap: 0, padding: '8px 28px 28px', width: '100%', maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box',
         gridTemplateColumns: hasStudio ? `minmax(0, 0fr) ${cardTrack} minmax(0, 1fr)` : `minmax(0, 1fr) ${cardTrack} minmax(0, 1fr)`
       }}>
-        <div style={{ gridColumn: 2, gridRow: 1, minWidth: 0, alignSelf: step === 'team' ? 'start' : 'safe center' }}>
+        <div ref={scroller} style={{ gridColumn: 2, gridRow: 1, minWidth: 0, minHeight: 0, alignSelf: 'stretch', overflowY: 'auto' }}>
           <div role="region" aria-label={stepTitle} style={{
             background: 'var(--cth-card)', borderRadius: 'var(--cth-r-2xl)',
-            // clip, not hidden: hidden would make the card a scroll box and
-            // stop the footer sticking to the window.
-            boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-lg)', overflow: 'clip'
+            // Visible, not clip or hidden. Clip drops the text layer on hover
+            // in this Chromium, and hidden would make the card the scroll box.
+            boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-lg)', overflow: 'visible'
           }}>
           <div style={{ padding: '22px 22px 4px' }}>
             <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--cth-ink)', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -745,7 +764,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                 {/* Tiles come from the pack registry, so a community pack appears
                     here without a code change. Titles/taglines are pack data and
                     are NOT translated (DESIGN.md 7.11). */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 8 }}>
                   {packs?.map((p) => (
                     <PackTile
                       key={p.businessType}
@@ -931,6 +950,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                             // Reset the model to the new provider's recommended pick so the
                             // dropdown below always shows a valid model for the chosen engine.
                             setGodModel(p.recommendedOrchestratorModel);
+                            setModelOk(true);
                           }}
                           style={{ width: 16, height: 16, flexShrink: 0 }}
                         />
@@ -1038,23 +1058,14 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div style={{ fontSize: 14, lineHeight: '20px', color: 'var(--cth-ink-500)' }}>{t('onboarding.orchestrator.model')}</div>
-                  <select
-                    value={godModel ?? ''}
-                    onChange={(e) => setGodModel(e.target.value || undefined)}
-                    className="cth-input"
+                  <ModelChoice
+                    provider={godProvider}
+                    model={godModel}
+                    ariaLabel={t('onboarding.orchestrator.model')}
+                    onValidity={setModelOk}
+                    onModel={(next) => setGodModel(next)}
                     style={inputStyle}
-                  >
-                    {/* A <select> whose value matches no option shows its FIRST
-                        row while the state keeps the other model, so the screen
-                        and the saved choice disagree. Always list the selection. */}
-                    {(() => {
-                      const options = modelsForProvider(godProvider);
-                      const listed = options.some((m) => (m.id ?? '') === (godModel ?? ''));
-                      return (listed ? options : [{ id: godModel, label: godModel ?? '' }, ...options]).map((m) => (
-                        <option key={m.id ?? m.label} value={m.id ?? ''}>{m.label}</option>
-                      ));
-                    })()}
-                  </select>
+                  />
                   <div style={{ fontSize: 14, lineHeight: '20px', color: 'var(--cth-ink-500)' }}>
                     {t('onboarding.orchestrator.modelNote')}
                   </div>
@@ -1063,7 +1074,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                 {/* The plan the office needs to run all day. Said here, before
                     finish, so a smaller plan's usage limit isn't a surprise on
                     the first busy afternoon. */}
-                <div style={{
+                {isClaudeProvider(godProvider) && <div style={{
                   borderRadius: 'var(--cth-r-md)',
                   display: 'flex', flexDirection: 'column', gap: 8, padding: 10,
                   background: 'var(--cth-peach-light)', boxShadow: 'inset 0 0 0 2px var(--cth-peach)',
@@ -1081,7 +1092,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                       {t('onboarding.orchestrator.seePlans')}
                     </PixelButton>
                   </div>
-                </div>
+                </div>}
               </>
             )}
 
@@ -1127,7 +1138,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                     <TeamCard
                       key={a.id}
                       character={a.character}
-                      name={`${a.character ? a.character[0].toUpperCase() + a.character.slice(1) : a.id} · ${a.role}`}
+                      name={`${teamMemberName(a)} · ${a.role}`}
                       summary={a.summary}
                       chips={agentChips(a)}
                       picked={!!teamPicked[a.id]}
@@ -1136,7 +1147,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                   ))}
                   <TeamCard
                     character="pete"
-                    name={`${researchName} · ${t('research.title')}`}
+                    name={`${(!add && researchName === RESEARCH_NAME ? NEW_OFFICE_RESEARCH_NAME : researchName)} · ${t('research.title')}`}
                     summary={t('research.teamSummary')}
                     chips={[{ tone: 'muted', label: t('research.teamTag') }]}
                     picked={researchPicked}
@@ -1159,7 +1170,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
               />
             )}
             {/* Its own account is signed in when it opens, in its own Claude folder. */}
-            {step === 'ready' && !(add && claudeLogin === 'own') && <GetMiaReady provider={godProvider} onReadyChange={setEngineReady} />}
+            {step === 'ready' && !skipEngineReady && <GetMiaReady provider={godProvider} onReadyChange={setEngineReady} />}
 
             {step === 'permissions' && (
               <>
@@ -1289,13 +1300,15 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
               }}>{error}</div>
             )}
 
-            {/* Footer / nav. It sticks to the window's bottom edge, so Back and
-                Next stay in reach on a long step (the Team list runs past a
-                900 px window). */}
+            {/* Footer / nav. Not sticky: a sticky bar inside this scrollport
+                makes Chromium drop the rest of the form, and a hover paints
+                it for one frame and drops it again. The window still scrolls,
+                so Next stays reachable on a long step. */}
             <div style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              position: 'sticky', bottom: 0, zIndex: 2, margin: '4px -22px -22px', padding: '12px 22px 16px',
-              background: 'var(--cth-card)', borderTop: '1px solid var(--cth-line)'
+              margin: '4px -22px -22px', padding: '12px 22px 16px',
+              background: 'var(--cth-card)', borderTop: '1px solid var(--cth-line)',
+              borderRadius: '0 0 var(--cth-r-2xl) var(--cth-r-2xl)'
             }}>
               {step === 'resume' ? <span /> : <Dots step={step} steps={steps} />}
               <div style={{ display: 'flex', gap: 8 }}>
@@ -1366,6 +1379,10 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                         setError(t('onboarding.errEngineNotInstalled', { label: providerPreset(godProvider).label }));
                         return;
                       }
+                      if (step === 'orchestrator' && !modelOk) {
+                        setError(t('models.otherInvalid'));
+                        return;
+                      }
                       setError(undefined);
                       setStep(nextStep(step));
                     }}
@@ -1379,13 +1396,13 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                     {busy ? t('common.saving') : t('common.finish')}
                   </PixelButton>
                 )}
-                {step === 'ready' && !engineReady && !(add && claudeLogin === 'own') && (
+                {step === 'ready' && !engineReady && !skipEngineReady && (
                   <PixelButton variant="ghost" size="md" onClick={finish} disabled={busy}>
                     {t('engineSetup.setUpLater')}
                   </PixelButton>
                 )}
                 {step === 'ready' && (
-                  <PixelButton variant="primary" size="md" onClick={finish} disabled={busy || (!engineReady && !(add && claudeLogin === 'own'))}>
+                  <PixelButton variant="primary" size="md" onClick={finish} disabled={busy || (!engineReady && !skipEngineReady)}>
                     {busy ? t('common.saving') : t('engineSetup.openOffice')}
                   </PixelButton>
                 )}
@@ -1395,7 +1412,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
           </div>
         </div>
         {hasStudio && (
-          <div className="cth-onboarding-studio cth-onb-studio-in" style={{ gridColumn: 3, gridRow: 1, minWidth: 0, marginInlineStart: 32, minHeight: 480, height: 'calc(100vh - 110px)', position: 'sticky', top: 0, alignSelf: 'start' }}>
+          <div className="cth-onboarding-studio cth-onb-studio-in" style={{ gridColumn: 3, gridRow: 1, minWidth: 0, minHeight: 0, marginInlineStart: 32, alignSelf: 'stretch', overflow: 'hidden' }}>
             <OnboardingStudio picked={studioPicked.map(toSeat)} unpicked={studioUnpicked.map(toSeat)} businessName={businessName} />
           </div>
         )}

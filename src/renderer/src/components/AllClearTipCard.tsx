@@ -49,7 +49,7 @@ export function AnswersSent({ answers, godName }: { answers: ReadonlyArray<{ id:
   return (
     <div style={{ padding: '0 2px', fontSize: 12, lineHeight: '18px', color: 'var(--cth-ink-3)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-        <span aria-hidden style={{ width: 14, height: 14, borderRadius: '50%', background: 'var(--cth-green-soft)', color: 'var(--cth-green-text)', display: 'grid', placeItems: 'center', fontSize: 9, fontWeight: 700 }}>✓</span>
+        <span aria-hidden style={{ width: 14, height: 14, borderRadius: '50%', background: 'var(--cth-green-soft)', color: 'var(--cth-green-text)', display: 'grid', placeItems: 'center', fontSize: 10, fontWeight: 700 }}>✓</span>
         <span>{answers.length === 1 ? t('askMe.answerSent', { godName }) : t('askMe.answersSent', { count: answers.length, godName })}</span>
         <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} style={linkButton}>{t(open ? 'askMe.hideAnswers' : 'askMe.showAnswers')}</button>
       </div>

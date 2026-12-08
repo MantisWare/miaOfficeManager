@@ -32,11 +32,13 @@ import {
   modelProvidersForAgent,
   modelsForProvider,
   providerPreset,
+  teamDefaultsFromMia,
   tokenizeCommand,
   AGENT_PROVIDER_PRESETS,
   type AgentProvider
 } from '@/store/config';
 import { BUILD_ENGINES, canReceiveInbox } from '@shared/agentProvider';
+import { ModelChoice } from './ModelChoice';
 import { isComposingKey } from '@shared/imeGuard';
 import { fmtTokens } from '@shared/tokenFormat';
 import { SilentPanelLine } from './SilentEngine';
@@ -817,15 +819,26 @@ function FloorTab({ seed, embedded = false }: { seed: { text: string; seq: numbe
                     </option>
                   ))}
                 </Select>
-                <Select
-                  value={engineModel ?? ''}
-                  disabled={restarting === a.id}
-                  onChange={(v) => setEngineModel(v || undefined)}
-                >
-                  {modelsForProvider(engineProvider).map((m) => (
-                    <option key={m.label} value={m.id ?? ''}>{m.label}</option>
-                  ))}
-                </Select>
+                {engineProvider === 'openrouter' ? (
+                  <div style={{ minWidth: 220, flex: '1 1 220px' }}>
+                    <ModelChoice
+                      provider="openrouter"
+                      model={engineModel}
+                      ariaLabel={t('commandCenter.engine')}
+                      onModel={(v) => setEngineModel(v)}
+                    />
+                  </div>
+                ) : (
+                  <Select
+                    value={engineModel ?? ''}
+                    disabled={restarting === a.id}
+                    onChange={(v) => setEngineModel(v || undefined)}
+                  >
+                    {modelsForProvider(engineProvider).map((m) => (
+                      <option key={m.label} value={m.id ?? ''}>{m.label}</option>
+                    ))}
+                  </Select>
+                )}
                 <PixelButton
                   variant="secondary"
                   size="sm"
@@ -835,7 +848,12 @@ function FloorTab({ seed, embedded = false }: { seed: { text: string; seq: numbe
                     if (engineProvider !== currentProvider) {
                       if (!window.confirm(t('commandCenter.confirmRestartEngine', { name: a.name }))) return;
                     }
-                    await window.cth.updateConfig({ godProvider: engineProvider, godModel: engineModel });
+                    const cfg = await window.cth.getConfig();
+                    await window.cth.updateConfig({
+                      godProvider: engineProvider,
+                      godModel: engineModel,
+                      ...teamDefaultsFromMia(cfg, engineProvider, engineModel)
+                    });
                     await restartWithModel(a, engineModel, { provider: engineProvider, resume: false });
                   }}
                 >

@@ -734,7 +734,7 @@ const handoffMark: CSSProperties = {
 };
 const infoMark: CSSProperties = {
   flexShrink: 0, width: 14, height: 14, marginTop: 2, borderRadius: '50%', border: '1.3px solid var(--cth-ink-3)', boxSizing: 'border-box',
-  color: 'var(--cth-ink-3)', fontSize: 9, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
+  color: 'var(--cth-ink-3)', fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
 };
 const suggestedTag: CSSProperties = {
   display: 'inline-flex', alignItems: 'center', flexShrink: 0, height: 18, padding: '0 7px', borderRadius: 'var(--cth-r-pill)',

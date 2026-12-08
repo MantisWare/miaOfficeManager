@@ -13,11 +13,13 @@ import {
   type HarnessConfig,
   AGENT_PROVIDER_PRESETS,
   buildSpawnCommand,
+  engineDefaultModel,
   modelsForProvider,
   inferAgentProvider,
   providerPreset,
   isClaudeProvider
 } from '@/store/config';
+import { ModelChoice } from './ModelChoice';
 import { BUILD_ENGINES } from '@shared/agentProvider';
 import { splitAgentRole, joinAgentRole } from '@shared/agentRole';
 import { roleLabel, plainFallback } from '@shared/workStyleText';
@@ -85,6 +87,7 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
   const [name, setName] = useState(agent.name);
   const [icon, setIcon] = useState(agent.icon ?? '');
   const isResearch = agent.id === RESEARCH_ID;
+  const [modelOk, setModelOk] = useState(true);
   const [provider, setProvider] = useState<AgentProvider>(
     inferAgentProvider(agent.command, agent.provider)
   );
@@ -151,12 +154,12 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
 
   const pickProvider = (id: AgentProvider) => {
     setProvider(id);
+    setModelOk(true);
     if (!config) {
       setModel(undefined);
       return;
     }
-    const nextModel = isClaudeProvider(id) ? config.defaultModel : config.providerDefaultModels?.[id];
-    setModel(nextModel);
+    setModel(engineDefaultModel(config, id));
   };
 
   const preset = providerPreset(provider);
@@ -287,7 +290,7 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
   // Save is for what is typed here: the name, the role title and the engine.
   // The job saves through Apply.
   const save = async () => {
-    if (saving) return;
+    if (saving || !modelOk) return;
     const trimmedName = name.trim() || agent.name;
     // A new name goes through the office registry first, the rename Mia
     // and the team read names from. If it's refused (say, the name is taken),
@@ -564,22 +567,14 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
 
         {preset.supportsModel && (
           <Row label={t('editAgent.model')}>
-            <select
-              value={model ?? ''}
-              onChange={(e) => setModel(e.target.value || undefined)}
-              className="cth-input"
+            <ModelChoice
+              provider={provider}
+              model={model}
+              ariaLabel={t('editAgent.model')}
+              onValidity={setModelOk}
+              onModel={(next) => setModel(next)}
               style={inputStyle}
-            >
-              {/* Always list the current model: a <select> whose value
-                  matches no option shows its first row while the saved
-                  model stays the other one. */}
-              {(() => {
-                const known = modelsForProvider(provider);
-                return model && !known.some((m) => m.id === model)
-                  ? [...known, { id: model, label: t('editAgent.modelCurrent', { model }) }]
-                  : known;
-              })().map((m) => <option key={m.id ?? m.label} value={m.id ?? ''}>{m.label}</option>)}
-            </select>
+            />
           </Row>
         )}
 

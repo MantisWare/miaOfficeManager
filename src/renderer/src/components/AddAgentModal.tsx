@@ -20,9 +20,8 @@ import {
   AGENT_PROVIDER_PRESETS,
   buildSpawnCommand,
   tokenizeCommand,
-  modelsForProvider,
-  inferAgentProvider,
-  isClaudeProvider
+  officeEngine,
+  engineDefaultModel
 } from '@/store/config';
 import { BUILD_ENGINES } from '@shared/agentProvider';
 import { splitAgentRole } from '@shared/agentRole';
@@ -31,6 +30,7 @@ import { teamAccent } from '@shared/teamPlan';
 import { mailboxHolder } from '@shared/mailboxes';
 import { connectorOn, isQuickBooksKey, offeredConnectors } from '@shared/claudeConnectors';
 import { Select } from './triggers/ui';
+import { ModelChoice } from './ModelChoice';
 import {
   NEW_JOB_KEY,
   cloneCharacter,
@@ -165,19 +165,15 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   const business = useMemo(() => ({ name: config.businessName, city: config.businessCity }), [config.businessName, config.businessCity]);
 
   // ── Engine: the Settings engine; Best or Fast model on Review (D3) ──
-  const initialProvider = inferAgentProvider(config.defaultCommand);
-  const [provider, setProvider] = useState<AgentProvider>(pendingHire?.provider ?? initialProvider);
+  const initialProvider = officeEngine(config);
+  const [provider, setProvider] = useState<AgentProvider>(pendingHire?.provider && BUILD_ENGINES.includes(pendingHire.provider) ? pendingHire.provider : initialProvider);
   // The model starts on the default for agents set in Settings, and the owner
   // can pick any other from the same list (owner, 2026-09-27: Best or Fast told
   // them nothing).
-  const defaultModel = isClaudeProvider(provider) ? config.defaultModel : config.providerDefaultModels?.[provider];
+  const defaultModel = engineDefaultModel(config, provider);
   const [customModel, setCustomModel] = useState<string | undefined>(pendingHire?.model);
   const model = customModel ?? defaultModel;
-  const modelOptions = (() => {
-    const known = modelsForProvider(provider).filter((m) => !!m.id) as Array<{ id: string; label: string }>;
-    const extra = [defaultModel, customModel].filter((id): id is string => !!id && !known.some((m) => m.id === id));
-    return [...known, ...extra.map((id) => ({ id, label: id }))];
-  })();
+  const [modelOk, setModelOk] = useState(true);
   const hireCommand = (m: HireManifest): string => {
     const prov: AgentProvider = m.provider ?? initialProvider;
     const base = buildSpawnCommand(config, m.model, prov);
@@ -607,6 +603,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
     // Mia's folder is private to him (src/shared/folderAccess.ts).
     if (miaFolder && samePath(miaFolder, cwd)) { setError(tr('addAgent.errFolderShared', { godName })); return; }
     if (!command.trim()) { setError(tr('addAgent.errCommand')); return; }
+    if (!modelOk) { setError(tr('models.otherInvalid')); return; }
     setBusy(true);
     // The agent's instructions, as the rewrite or the picked job left them.
     const goal = instructions.trim();
@@ -1138,21 +1135,33 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                     )}
                   </Row>
                 </div>
-                <div style={{ flex: '0 0 auto' }}>
-                  <Row label={tr('addAgent.model')} info={tr('addAgent.wizard.modelPurpose', { name: name.trim() })}>
+                <div style={{ flex: '0 0 auto', minWidth: 220 }}>
+                  <Row label={tr('addAgent.engine')}>
                     <Select
-                      label={tr('addAgent.model')}
-                      value={model ?? ''}
-                      onChange={(v) => { setCommandEdit(undefined); setCustomModel(v && v !== defaultModel ? v : undefined); }}
+                      label={tr('addAgent.engine')}
+                      value={provider}
+                      onChange={(v) => {
+                        setProvider(v as AgentProvider);
+                        setCustomModel(undefined);
+                        setCommandEdit(undefined);
+                        setModelOk(true);
+                      }}
                       style={{ fontSize: 14, lineHeight: '20px' }}
                     >
-                      {!defaultModel && <option value="">{tr('addAgent.wizard.modelDefault', { model: tr('addAgent.wizard.cliDefault') })}</option>}
-                      {modelOptions.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.id === defaultModel ? tr('addAgent.wizard.modelDefault', { model: m.label }) : m.label}
-                        </option>
-                      ))}
+                      {AGENT_PROVIDER_PRESETS
+                        .filter((p) => BUILD_ENGINES.includes(p.id) || p.id === provider)
+                        .map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                     </Select>
+                  </Row>
+                  <Row label={tr('addAgent.model')} info={tr('addAgent.wizard.modelPurpose', { name: name.trim() })}>
+                    <ModelChoice
+                      provider={provider}
+                      model={model}
+                      ariaLabel={tr('addAgent.model')}
+                      onValidity={setModelOk}
+                      onModel={(v) => { setCommandEdit(undefined); setCustomModel(v && v !== defaultModel ? v : undefined); }}
+                      style={{ fontSize: 14, lineHeight: '20px' }}
+                    />
                   </Row>
                 </div>
               </div>

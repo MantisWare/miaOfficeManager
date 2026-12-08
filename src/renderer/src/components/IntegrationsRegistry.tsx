@@ -66,13 +66,13 @@ function callOf(d: Draft): SavedCall | undefined {
 
 // UI-only brand glyphs (Jim's templates carry no glyph). Falls back to label initials.
 const GLYPH: Record<string, { mono: string; bg: string }> = {
-  github: { mono: 'Gh', bg: '#1A1320' },
-  'custom-rest': { mono: '{}', bg: '#2E9E5B' },
-  mcp: { mono: 'M', bg: '#4338CA' }
+  github: { mono: 'Gh', bg: '#1A1A1A' },
+  'custom-rest': { mono: '{}', bg: '#1B7A32' },
+  mcp: { mono: 'M', bg: '#2965EC' }
 };
 function glyphFor(kind: string, label: string): { mono: string; bg: string } {
   if (/^composio\b/i.test(label)) return { mono: 'Co', bg: '#1A1A1A' };
-  return GLYPH[kind] ?? { mono: (label.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || '··'), bg: '#6B5878' };
+  return GLYPH[kind] ?? { mono: (label.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || '··'), bg: '#62656B' };
 }
 
 /** The three views (gallery, form, list) are one group on the shared soft
@@ -85,7 +85,7 @@ const linkBtn: CSSProperties = { background: 'none', border: 'none', cursor: 'po
 function Glyph({ mono, bg, lg }: { mono: string; bg: string; lg?: boolean }) {
   const size = lg ? 48 : 40;
   return (
-    <div style={{ borderRadius: 'var(--cth-r-md)', width: size, height: size, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: bg, color: '#fff', boxShadow: 'inset 0 0 0 1.5px var(--cth-indigo)', fontFamily: 'var(--cth-font-display)', fontSize: lg ? 13 : 11 }}>{mono}</div>
+    <div style={{ borderRadius: 'var(--cth-r-md)', width: size, height: size, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: bg, color: '#FAFAF8', boxShadow: 'inset 0 0 0 1.5px rgba(250, 250, 248, .35)', fontFamily: 'var(--cth-font-display)', fontSize: lg ? 13 : 11 }}>{mono}</div>
   );
 }
 
@@ -250,7 +250,7 @@ export function IntegrationsRegistry() {
               <button key={t.idSuggestion} type="button" onClick={() => setPicked(t.idSuggestion)} style={{
                 borderRadius: 'var(--cth-r-md)',
                 display: 'flex', alignItems: 'center', gap: 10, padding: 10, textAlign: 'left', cursor: 'pointer', border: 'none',
-                background: on ? 'var(--cth-lemon-light, #FFEC99)' : 'var(--cth-paper-100)',
+                background: on ? 'var(--cth-lemon-light, #FBF3E4)' : 'var(--cth-paper-100)',
                 boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${on ? 'var(--cth-ink-900)' : 'var(--cth-ink-300)'}`
               }}>
                 <Glyph mono={g.mono} bg={g.bg} />
