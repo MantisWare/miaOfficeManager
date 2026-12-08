@@ -3074,22 +3074,31 @@ function businessFolderLayout(businessFolder: string): FolderLayout {
 }
 
 /** The persisted main-window geometry (kv key `window.bounds`). */
-interface WindowBounds { x?: number; y?: number; width: number; height: number }
+interface WindowBounds {
+  x?: number;
+  y?: number;
+  width: number;
+  height: number;
+  /** True when the owner left the window maximized. Restored after setup. */
+  maximized?: boolean;
+}
 
 const DEFAULT_WIN = { width: 1440, height: 900 };
 const MIN_WIN = { width: 1280, height: 800 };
 
-/** The size a launch opens at. A large display used to get a maximized window,
- *  which left the setup wizard's steps at the left edge and its card in the
- *  middle. Width stays at the office size. During setup the height is the
- *  display's own, so a tall screen fits the step without a scroll. The green
- *  button still maximizes; this only caps the first rect. */
+/** The size a launch opens at. During setup, width stays at the office size and
+ *  height fills the display so the wizard fits (a large display used to open
+ *  maximized and left the steps beside a centered card). After setup, the
+ *  owner's last size and position come back, including maximized. */
 function launchBounds(geom: WindowBounds | null): WindowBounds {
-  const width = Math.min(geom?.width ?? DEFAULT_WIN.width, DEFAULT_WIN.width);
   let setup = false;
   try { setup = readConfig().onboardingComplete !== true; } catch { setup = false; }
-  const officeHeight = Math.min(geom?.height ?? DEFAULT_WIN.height, DEFAULT_WIN.height);
-  const height = setup ? Number.POSITIVE_INFINITY : officeHeight;
+  const rawW = geom?.width ?? DEFAULT_WIN.width;
+  const rawH = geom?.height ?? DEFAULT_WIN.height;
+  // Setup only: cap width. After setup, keep whatever size the owner left.
+  const width = setup ? Math.min(rawW, DEFAULT_WIN.width) : rawW;
+  const height = setup ? Number.POSITIVE_INFINITY : rawH;
+  const maximized = !setup && geom?.maximized === true;
   const x = geom?.x;
   const y = geom?.y;
   if (typeof x === 'number' && typeof y === 'number') {
@@ -3099,10 +3108,14 @@ function launchBounds(geom: WindowBounds | null): WindowBounds {
     // A taller setup window still has to sit inside the display.
     const xFit = Math.min(Math.max(x, wa.x), wa.x + Math.max(0, wa.width - w));
     const yFit = Math.min(Math.max(y, wa.y), wa.y + Math.max(0, wa.height - h));
-    return { x: xFit, y: yFit, width: w, height: h };
+    return { x: xFit, y: yFit, width: w, height: h, maximized };
   }
   const wa = screen.getPrimaryDisplay().workArea;
-  return { width: Math.min(width, wa.width), height: Math.min(height, wa.height) };
+  return {
+    width: Math.min(width, wa.width),
+    height: Math.min(height, wa.height),
+    maximized
+  };
 }
 
 /** Validate + clamp restored bounds: enforce the minimum size, and drop a
@@ -3114,14 +3127,18 @@ function clampBounds(b: unknown): WindowBounds | null {
   if (typeof r.width !== 'number' || typeof r.height !== 'number') return null;
   const width = Math.max(MIN_WIN.width, Math.round(r.width));
   const height = Math.max(MIN_WIN.height, Math.round(r.height));
-  if (typeof r.x !== 'number' || typeof r.y !== 'number') return { width, height };
+  const maximized = r.maximized === true;
+  if (typeof r.x !== 'number' || typeof r.y !== 'number') {
+    return maximized ? { width, height, maximized } : { width, height };
+  }
   const x = Math.round(r.x), y = Math.round(r.y);
   // Keep the position only if the window rect overlaps some display's work area.
   const onScreen = screen.getAllDisplays().some((d) => {
     const wa = d.workArea;
     return x < wa.x + wa.width && x + width > wa.x && y < wa.y + wa.height && y + height > wa.y;
   });
-  return onScreen ? { x, y, width, height } : { width, height };
+  const base = onScreen ? { x, y, width, height } : { width, height };
+  return maximized ? { ...base, maximized } : base;
 }
 
 /** Minimal trailing-edge debounce for the move/resize flood. */
@@ -3298,28 +3315,38 @@ function createWindow(): BrowserWindow {
   });
   ses.setPermissionCheckHandler((_wc, permission) => permission !== 'media');
 
-  // The window keeps its smaller size (kv `window.bounds`) for when it is not
-  // filling the screen. Skip while maximized, minimized or full screen so a
-  // restore never saves the screen's own rect.
+  // Remember size, position and whether it was maximized. While maximized or
+  // full screen, store the normal (restored) rect via getNormalBounds so a
+  // later un-maximize still has the owner's size.
   {
-    const unsized = (): boolean => win.isDestroyed() || win.isMinimized() || win.isMaximized() || win.isFullScreen();
     const saveBounds = debounce(() => {
-      if (unsized()) return;
-      try { persist.setKv('window.bounds', win.getBounds()); } catch { /* DB best-effort */ }
+      if (win.isDestroyed() || win.isMinimized() || win.isFullScreen()) return;
+      try {
+        const maximized = win.isMaximized();
+        const rect = maximized ? win.getNormalBounds() : win.getBounds();
+        persist.setKv('window.bounds', { ...rect, maximized });
+      } catch { /* DB best-effort */ }
     }, 400);
     win.on('resized', saveBounds);
     win.on('moved', saveBounds);
+    win.on('maximize', saveBounds);
+    win.on('unmaximize', saveBounds);
     win.on('close', () => {
-      if (unsized()) return;
-      try { persist.setKv('window.bounds', win.getBounds()); } catch { /* DB best-effort */ }
+      if (win.isDestroyed() || win.isMinimized() || win.isFullScreen()) return;
+      try {
+        const maximized = win.isMaximized();
+        const rect = maximized ? win.getNormalBounds() : win.getBounds();
+        persist.setKv('window.bounds', { ...rect, maximized });
+      } catch { /* DB best-effort */ }
     });
   }
 
-  // Open at launchBounds, not maximized. Width stays the office size. During
-  // setup the height is the display's, so the step fits when the screen is
-  // tall enough. The window has no maxWidth, so the green button still fills
-  // the screen.
+  // Open at launchBounds. After setup that is the owner's last size and spot;
+  // during setup it stays the office width with a tall window. Maximized comes
+  // back only when they left it that way. No maxWidth/maxHeight, so the green
+  // button still fills the screen.
   win.once('ready-to-show', () => {
+    if (opening.maximized) win.maximize();
     win.show();
   });
 
