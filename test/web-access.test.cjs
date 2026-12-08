@@ -27,6 +27,8 @@ test('web pages and search are Research\'s alone', () => {
     assert.deepEqual(W.webAccess(false, false, tool), { ok: false, reason: R.REFUSAL_WEB_TOOL_OFF });
   }
   assert.deepEqual(W.webAccess(false, true, 'Read'), { ok: true });
+  assert.deepEqual(W.webAccess(false, true, 'WebFetch', true), { ok: true });
+  assert.deepEqual(W.webAccess(false, false, 'WebSearch', true), { ok: true });
   assert.doesNotMatch(R.REFUSAL_WEB_TOOL + R.REFUSAL_WEB_TOOL_OFF, /[–—]/);
 });
 
@@ -34,7 +36,7 @@ test('every team member of every office gets an empty strict network list', () =
   // Value: protects=curl and scripts reach no host from a member's shell on a Mac, in every office; fails_when=the list is absent, not strict, or tied to a business folder again; why_new=new feature, ship review D3, owner ship 2 D16; seam=none
   assert.deepEqual(W.sandboxNetwork(), { allowedDomains: [], strictAllowlist: true }, 'Mia included (owner, D9.1)');
   const main = read('src/main/index.ts');
-  assert.match(main, /network: sandboxNetwork\(\)\n/);
+  assert.match(main, /hasDesktop \? \{\} : \{ network: sandboxNetwork\(\) \}/);
   assert.doesNotMatch(main, /isBusinessOffice/, 'no office keeps the internet by its folder (ship 2 D16)');
   assert.match(main, /return \{ \.\.\.walled, sandboxOnly: true \};/, 'and his commands stay in the sandbox, where the list holds');
   assert.match(main, /function turnResearchOff\(\): number \{[\s\S]{0,400}const ptyId = ptyForAgent\(RESEARCH_ID\);\s*if \(ptyId\) \{ try \{ ptyManager\.kill\(ptyId\); \}/, 'turning Research off ends its session in main');
@@ -46,7 +48,7 @@ test('the hook gate covers Mia and decides Research by the app, not a file', () 
   // Value: protects=Mia is gated too and no agent-written flag opens the web; fails_when=the gate skips Mia or reads isResearch from the registry; why_new=owner answer 2026-10-13, ship review D2.7; seam=none
   const hooks = read('src/main/hooks.ts');
   assert.match(hooks, /if \(event === 'PreToolUse' && agentId && WEB_TOOLS\.has\(p\.tool_name \?\? ''\)\) \{/);
-  assert.match(hooks, /webAccess\(agentId === RESEARCH_ID && on, on, p\.tool_name \?\? ''\)/);
+  assert.match(hooks, /webAccess\(agentId === RESEARCH_ID && on, on, p\.tool_name \?\? '', desk\)/);
   assert.doesNotMatch(hooks, /\.isResearch\b/, 'no registry flag is trusted');
   assert.match(hooks, /d = \{ ok: false, reason: WEB_SETTINGS_UNREADABLE \}/, 'fails closed');
   assert.match(read('src/main/index.ts'), /if \(isResearch && !researchWalled\) \{/, 'Research never starts without its walls (D2.8)');
@@ -113,7 +115,7 @@ test('Research runs only on Claude, where its walls work', () => {
   assert.match(main, /if \(isResearch && !claudeProvider\) \{[\s\S]{0,300}turnResearchOff\(\);\s*return \{ ok: false, error: `\$\{hive\.researchName\(\)\} runs only on Claude\. Turn them on again in Settings, Research & privacy\.` \};/);
   const modal = read('src/renderer/src/components/EditAgentModal.tsx');
   assert.match(modal, /const isResearch = agent\.id === RESEARCH_ID;/);
-  assert.match(modal, /BUILD_ENGINES\.includes\(p\.id\) && \(!isResearch \|\| isClaudeProvider\(p\.id\)\)/);
+  assert.match(modal, /selectableProviders\(readiness, \{ current: provider, researchClaudeOnly: isResearch \}\)/);
   assert.match(modal, /\{researchLocked \? \(/, 'a locked engine shows as plain text');
   assert.match(modal, /isResearch && isClaudeProvider\(inferAgentProvider\(agent\.command, agent\.provider\)\)/, 'locked on the saved engine');
   for (const loc of ['en']) assert.ok(JSON.parse(read(`src/renderer/src/i18n/locales/${loc}.json`)).editAgent.researchEngine, loc);

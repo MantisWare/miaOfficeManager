@@ -233,6 +233,17 @@ test('teach still saves the skill when company knowledge fails', async () => {
   }
 });
 
+test('desktop defaults follow the job, and an explicit switch wins', () => {
+  const { agentDesktopOn } = loadTs('src/shared/desktopAccess.ts');
+  assert.equal(agentDesktopOn(undefined, { id: 'kelly' }), true);
+  assert.equal(agentDesktopOn(undefined, { id: 'oscar' }), false);
+  assert.equal(agentDesktopOn(undefined, { id: 'god' }), false);
+  assert.equal(agentDesktopOn(undefined, { id: 'hire-1', character: 'kelly' }), true);
+  assert.equal(agentDesktopOn(undefined, { id: 'hire-2', sourceCard: 'saas-consulting/nick' }), true);
+  assert.equal(agentDesktopOn(false, { id: 'kelly' }), false);
+  assert.equal(agentDesktopOn(true, { id: 'oscar' }), true);
+});
+
 test('spawn prompt tells the agent about its desktop when configured', async () => {
   const { HiveManager } = loadTs('src/main/hive.ts');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'desk-prompt-'));
@@ -246,6 +257,11 @@ test('spawn prompt tells the agent about its desktop when configured', async () 
     const prompt = promptOf(withDesk);
     assert.match(prompt, /YOUR COMPUTER/);
     assert.match(prompt, /\/App\/computer\.cjs/);
+    assert.match(prompt, /not their browser/);
+    assert.match(prompt, /Read that image file/);
+    assert.match(prompt, /These commands are your desktop only/);
+    assert.match(prompt, /look-at-the-screen task/);
+    assert.match(prompt, /A private desktop is separate from this rule/);
     assert.match(prompt, /SHARED SKILLS/);
     assert.match(prompt, /\/App\/skills\.cjs/);
     const plain = await hive.ensureAgent(
@@ -276,6 +292,25 @@ test('profile preview and center modal are wired', () => {
   assert.match(app, /DesktopModal/);
   assert.match(security, /no published/);
   assert.match(security, /Micro Sandbox command channel/);
+});
+
+test('desktop startup logs only while the dev server is running', () => {
+  const { desktopDevLog } = loadTs('src/main/computer/devLog.ts');
+  const lines = [];
+  const orig = console.log;
+  const previous = process.env.ELECTRON_RENDERER_URL;
+  console.log = (line) => { lines.push(line); };
+  try {
+    delete process.env.ELECTRON_RENDERER_URL;
+    desktopDevLog('hidden');
+    process.env.ELECTRON_RENDERER_URL = 'http://localhost:5173';
+    desktopDevLog('visible');
+  } finally {
+    console.log = orig;
+    if (previous === undefined) delete process.env.ELECTRON_RENDERER_URL;
+    else process.env.ELECTRON_RENDERER_URL = previous;
+  }
+  assert.deepEqual(lines, ['[desktop] visible']);
 });
 
 test('desktops boot through Micro Sandbox', () => {
