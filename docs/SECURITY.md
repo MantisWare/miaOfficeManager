@@ -17,6 +17,11 @@ reads/writes files under directories you register. What it listens on:
   reach connected apps. Each call needs the agent's own capability token.
 - **The telemetry receiver**: an HTTP server bound to `127.0.0.1` for usage data from
   the agents.
+- **Agent desktops** (optional Docker): each desktop is a container with no published
+  host port. The app drives the screen with `docker exec`. Agents ask for desktop work
+  by writing a file in their own hive folder. This does not open a new network listener.
+  The container is the permission boundary for that work. It does not mount the Docker
+  socket and it is not privileged. If Docker is not running, the office still runs.
 
 Nothing else on the local network can reach these listeners.
 

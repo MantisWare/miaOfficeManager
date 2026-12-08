@@ -85,6 +85,12 @@ extraResources:
     to: lounge.cjs
   - from: src/main/lounge-core.cjs
     to: lounge-core.cjs
+  - from: resources/computer.cjs
+    to: computer.cjs
+  - from: resources/skills.cjs
+    to: skills.cjs
+  - from: src/main/skills-core.cjs
+    to: skills-core.cjs
   # Bundled default skills (read-only/no-secret). copyBundledSkills() reads these
   # from skillsResourceDir() = <process.resourcesPath>/skills in the packaged app
   # and refreshes each agent's .claude/skills/ per spawn (dev resolves to
