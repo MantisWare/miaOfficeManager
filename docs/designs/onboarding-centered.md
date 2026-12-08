@@ -34,18 +34,20 @@ not showing, and sits in its column when it is.
 - **Centered:** Business, Details and Resume always. Any other step also centers while no
   team exists yet (for example, packs still loading).
 - **Body grid.** The body becomes a three-track grid: start track, card track, end track.
-  - The card is 560 px, in track 2.
+  - Alone, the card grows with the window up to 960 px (Team 1200). Beside the studio it stays 560 px, in track 2, so the office keeps the row.
   - The studio sits in track 3, with a 32 px gap on its inline start side.
   - Use `column-gap: 0` so a closed start track leaves no gap.
   - Without the studio: `minmax(0,1fr) 560px minmax(0,1fr)`, so the side tracks are
     equal and the card is centered.
   - With the studio: `minmax(0,0fr) 560px minmax(0,1fr)`. The start track closes and the
     card sits at the start edge, as today.
-- **Vertical position.** Center a card that fits (`align-content` and `align-self: safe center`;
-  Team stays `start`). The body grows with the step (`flex: 1 0 auto`), so a card taller than
-  the window starts at the top and the window scrolls. Do not put `margin: auto` on the grid
-  item: an overflowing grid item stays centered, the top is clipped out of the scroll range,
-  and only the sticky footer is left on screen.
+- **Vertical position.** The card stays at the start. The window frame does not scroll
+  (`overflow: hidden`). The card column does (`overflow-y: auto`), so a tall step moves
+  inside the column and each step opens at its top. Do not center the grid item, and do not
+  put a sticky bar in the scrollport. Both make Chromium 128 drop the form: centering loops
+  because alignment and overflow depend on each other, and a sticky bar leaves the form
+  blank until a hover paints one frame. Do not set `overflow: clip` on the card. A clip plus
+  a hover repaint drops the text layer.
 - **Card and indicator line up.** The card's center is the window's center, the same axis
   as the step indicator.
 
@@ -60,8 +62,9 @@ not showing, and sits in its column when it is.
   fade, and the card jumps.
 
 **Glow (D3).**
-- The radial glow moves out of the page background into its own decorative layer
-  (`aria-hidden`, `pointer-events: none`).
+- The radial glow is the scroll container's background image, not its own layer.
+  A fixed child with a negative z-index sits inside the scrollport and, in Chromium 128,
+  drops the form until a hover repaints it.
 - **Position:** horizontal center at 50% while the card is alone, 72% with the studio
   (28% in right to left), vertical at 55% as today.
 - **Animation:** it moves with the same 320 ms ease through a registered custom property
@@ -102,8 +105,8 @@ motion checked by eye after implementation (T3, T4).
 
 ## What already exists
 
-- Vertical centering that scrolls when the card is taller than the window (`safe center` on
-  the onboarding body; Team stays at the start).
+- The card is top-aligned. The window frame does not scroll. The card column does, and
+  the card's overflow stays `visible`. Nothing in the wizard is `position: sticky`.
 - Motion tokens `--cth-dur-slow` (320 ms) and `--cth-ease` (`design/tokens.css`), and the
   reduced-motion pattern in `design/global.css`.
 - The studio condition at line 1283. Pull it into one `hasStudio` constant that both the

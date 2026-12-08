@@ -142,34 +142,33 @@ This sits after the P3 phase on the calendar only because it is its own program.
 
 ## Phase 8. A second engine
 
-**Gate:** starts when you decide to offer a second engine. Codex is first. Gemini's sandbox (Phase 5) does not wait on this decision.
+**Gate:** Codex (GPT) and OpenRouter are offered. Gemini is not. Gemini's sandbox (Phase 5) does not wait on this decision.
 
-The web-tool gate is P1 and was not left in business mode: other engines cannot be picked yet (`BUILD_ENGINES`), so the gate belongs here, before an engine is added.
+`BUILD_ENGINES` is Claude, Codex, and OpenRouter. Gemini stays in the code and out of that list.
 
-A live end-to-end run is required before an engine joins `BUILD_ENGINES`. Gemini has never been run for real. Codex needs an OpenAI account with credits.
+A live end-to-end run is not done. It still needs a real ChatGPT login and an OpenRouter key. This work does not launch the app.
 
 Already done: the team starts on Mia's engine, Codex cost and token data, Gemini CLI include-directories, and hidden-model runners for Claude and Codex.
 
-- [ ] **Gate web tools for members on other engines** (P1, M). Map each bridged engine's web tool names into the hook. Where the shell cannot be walled, limit the member (no web) and say why on the Access tab.
-- [ ] **Wall members' notes from every engine's shell** (P2, M). Codex, Gemini, and the other engines. Claude on Mac and Linux already has this. The Windows half is Phase 4.
+- [x] **Offer Codex (GPT) beside Claude.** Hire, edit, settings, and onboarding list it. Proof: `BUILD_ENGINES` includes `codex` (`test/build-engines-everywhere.test.cjs`, `test/provider-config.test.cjs`, `test/edit-agent-engine.test.cjs`).
+- [x] **Offer OpenRouter on the Codex CLI with one office API key.** An OpenRouter spawn sets `OPENROUTER_API_KEY` from the secret store. The key is not written into `config.toml`, and ChatGPT `auth.json` is not linked. Proof: `test/codex-office.test.cjs`, `test/hidden-model.test.cjs`.
+- [x] **Each agent picks its own model on Claude, Codex, and OpenRouter.** Hire and edit save `provider` and `model`. `buildSpawnCommand` puts that model on `--model`. A slash in a slug stays one argument. Proof: `test/provider-config.test.cjs`, `test/codex-office.test.cjs`.
+- [x] **OpenRouter model list is searchable; default is GLM 5.3 Flash (`z-ai/glm-5.3-flashx`).** The owner picks from OpenRouter's catalog (fetched and cached) or the baked floor. No typed model slug. Proof: `test/openrouter-models.test.cjs`, `test/codex-office.test.cjs`.
+- [x] **Gate web tools for Codex and OpenRouter.** `web_search` is in `WEB_TOOLS`, and the PreToolUse gate refuses it except for Research. The Codex sandbox sets `network_access = false`. Proof: `test/web-access.test.cjs`, `test/codex-office.test.cjs`. Not done for Gemini, and the Access tab does not yet say why a shell cannot be walled.
+- [ ] **Wall members' notes from every engine's shell** (P2, M). Codex, Gemini, and the other engines. Claude on Mac and Linux already has this. The Windows half is Phase 4. Shell text that does not expose a path is not parsed.
 - [ ] **Gemini usage, pricing, and the lifetime cost ledger.** Read the session `.jsonl` at `transcript_path`, with the mapping in TODOS.md (issue #113). Add Gemini Pro and Flash prices. The lifetime ledger still records only live samples.
 - [ ] **A hidden-model runner for Gemini.** `runHiddenModel` answers unavailable for Gemini today.
-- [ ] **Mail and integrations on Codex.** Write `[mcp_servers.md-mail]` into the agent's private `CODEX_HOME/config.toml`, remove it at teardown, and make the mail gate match Codex tool names. Attach `md-integrations` the same way.
+- [x] **Mail and integrations on Codex and OpenRouter.** The same servers go in the per-agent `config.toml`. HTTP servers use `bearer_token_env_var`, not an inline bearer. `mcp_tool_call` is mapped onto `mcp__server__tool` for the mail and connector gates. The tables are cleared when that member stops, and on a start that attaches none. Proof: `test/codex-office.test.cjs`.
 - [ ] **Antigravity writable directories.**
 - [ ] **Antigravity standing goal and roster.** No SessionStart or UserPromptSubmit, so the goal and, for Mia, the roster never arrive.
 - [ ] **Mia's first prompt per engine.** `INITIAL_GOD_PROMPT` is still written for one engine.
 - [ ] **Permission-prompt detection.** Only matters with auto mode off.
-- [ ] **One access policy on every engine** (issue #48). Before `BUILD_ENGINES`:
-  - [ ] Build the one policy into each engine's own settings.
-  - [ ] Record which rules that engine can enforce.
-  - [ ] Where it cannot, limit the agent (mail Draft only, connectors off) and say why on the Access tab.
-  - [ ] Typed `isolation` on each preset. An engine with none never hosts a member who holds a private folder.
-  - [ ] Put the private mail token folder in every engine's denied set.
-  - [ ] A test per engine: another member's folder, a write outside its own, and a denied connector are each blocked or the agent is limited.
-- [ ] **Hook secret on the new engine's bridge** (issue #61). Every frame sends `HIVE_HOOK_SEAL`. Forged frames fail `test/hook-auth.test.cjs`. Depends on the Phase 1 handoff of the secret.
-- [ ] **A fake-CLI run test per engine** (issue #83). No paid calls. Start, finish, report completion, sign-in failure, plan or quota limit, cancel, and cleanup.
-- [ ] **A memory reset clears that engine's own history** (P3, S per engine). Before that engine joins `BUILD_ENGINES`. Conversation history only. Leave the sign-in and settings.
-- [ ] **Live end-to-end run**, then add the engine to `BUILD_ENGINES`.
+- [x] **One access policy for Codex and OpenRouter** (issue #48). Folder reads use the same check as Claude. Network is off. The private mail-token folder is denied. `test/codex-office.test.cjs` blocks another member's folder, a write outside, and a connector the member was not given.
+- [ ] **The rest of one access policy** (issue #48). Still open, and not done for Gemini: build the one policy into each engine's own settings, record which rules that engine can enforce, limit the agent on the Access tab where it cannot, and typed `isolation` on each preset.
+- [x] **Hook secret on Codex and OpenRouter** (issue #61). Both use the Codex hook bridge. The environment holds the seal file path (`HIVE_HOOK_FILE`), not the secret. A missing path or a forged file is not heard. Proof: `test/hook-auth.test.cjs` and `test/engine-conformance.test.cjs` pass for both.
+- [x] **A fake-CLI run for Codex and OpenRouter** (issue #83). No paid calls. Start, a tool call, the end of the turn, a pause, and a forged frame. Proof: `test/engine-conformance.test.cjs`, `test/engine-failures.test.cjs`. Sign-in failure and a plan or quota limit stay open: those engines have no failed-turn hook, which that test pins.
+- [x] **A memory reset clears Codex history for GPT and OpenRouter.** One wipe covers both: sessions, archived sessions (including symlink targets under `~/.codex/*/munder-difflin`), and `state_5.sqlite` with its wal and shm files. Leaves `auth.json`, `config.toml`, and the OpenRouter key. Proof: `test/codex-office.test.cjs`.
+- [ ] **Live end-to-end run.** Needs a real ChatGPT login and an OpenRouter key. Not done.
 - [ ] **Compare runs for members on other engines** (P3, M). After that engine's session files can be read. `pulseBackfill.ts` has the same limit.
 - [ ] **A backup engine through a plan limit** (P3, M). After the access policy and the hook seal, in full. Optional, default none, behind a `buildFeatures.ts` flag until it has run live. Failover has to cover Mia.
 
@@ -218,7 +217,7 @@ Empty headings in TODOS.md, nothing to schedule: Update notices, Secret store, O
 | WhatsApp screenshot guide | Owners have shown where Bird still loses them |
 | Windows shell walls | A Windows shell sandbox |
 | Windows signing | You pick a service and pass the identity check |
-| Second engine in `BUILD_ENGINES` | Web-tool gate, access policy, hook seal, fake-CLI test, live run, and that engine's memory-history wipe |
+| Second engine in `BUILD_ENGINES` | Codex and OpenRouter are offered. The live end-to-end run is not done. Gemini, compare-runs, and a backup engine still wait |
 | Hook seal on a new engine | Phase 1 secret handoff |
 | Backup engine | Second engine, in full |
 | Compare runs on other engines | That engine's session files |
