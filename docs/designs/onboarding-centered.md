@@ -41,8 +41,11 @@ not showing, and sits in its column when it is.
     equal and the card is centered.
   - With the studio: `minmax(0,0fr) 560px minmax(0,1fr)`. The start track closes and the
     card sits at the start edge, as today.
-- **Vertical position.** Keep the existing `margin: auto 0` (Team keeps `0`). It centers
-  while the card fits and scrolls normally once it doesn't.
+- **Vertical position.** Center a card that fits (`align-content` and `align-self: safe center`;
+  Team stays `start`). The body grows with the step (`flex: 1 0 auto`), so a card taller than
+  the window starts at the top and the window scrolls. Do not put `margin: auto` on the grid
+  item: an overflowing grid item stays centered, the top is clipped out of the scroll range,
+  and only the sticky footer is left on screen.
 - **Card and indicator line up.** The card's center is the window's center, the same axis
   as the step indicator.
 
@@ -99,8 +102,8 @@ motion checked by eye after implementation (T3, T4).
 
 ## What already exists
 
-- The `margin: auto` centering that keeps tall steps scrollable (`OnboardingWizard.tsx`
-  line 531 comment).
+- Vertical centering that scrolls when the card is taller than the window (`safe center` on
+  the onboarding body; Team stays at the start).
 - Motion tokens `--cth-dur-slow` (320 ms) and `--cth-ease` (`design/tokens.css`), and the
   reduced-motion pattern in `design/global.css`.
 - The studio condition at line 1283. Pull it into one `hasStudio` constant that both the

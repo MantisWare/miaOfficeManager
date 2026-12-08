@@ -29,6 +29,8 @@ import {
 } from '@shared/teamPlan';
 import { missingBusinessFields, type BusinessField } from '@shared/businessProfile';
 import { useResolvedGodName } from '@/hooks/useResolvedGodName';
+import { toggleAppTheme, useAppTheme } from '@/design/theme';
+import { notifyThemeChangeAll } from '@/components/terminalPool';
 import { teamPlanFromRecord, type OfficeRecord } from '@shared/officeRecord';
 import { fieldLabel, groupName, requiredMark } from './fieldText';
 import { BackupRestore } from './BackupRestore';
@@ -137,6 +139,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
   // scolding before they've typed anything. After that the message is live,
   // shrinking as each field is filled in.
   const [triedBusiness, setTriedBusiness] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
   const profileGaps = missingProfileFields(cleanCompanyProfile(profile), businessType === OTHER_BUSINESS);
   const businessGaps = [
     ...missingBusinessFields({ name: businessName, location: businessCity || '-', type: businessType }),
@@ -589,6 +592,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
           display: 'flex', alignItems: 'center', gap: 20, position: 'relative',
           paddingInlineStart: 88, paddingInlineEnd: 28
         }}>
+        <WizardThemeSwitch />
         <img className="cth-lockup-light" src={lockupLight} alt="MiaOfficeManager" style={{ height: 24, width: 'auto' }} />
         <img className="cth-lockup-dark" src={lockupDark} alt="MiaOfficeManager" style={{ height: 24, width: 'auto' }} />
         {stepIndex >= 0 && (
@@ -614,16 +618,19 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
         )}
         </div>
       </div>
-      {/* `margin: auto` centers while the card fits and falls back to a normal
-          scroll once it doesn't (a centered flex item that overflows is clipped
-          at the top and cannot be scrolled to). */}
+      {/* The body fills the window and grows with the step. A short card is
+          centered; `safe` falls back to the start if centering would overflow.
+          A tall step then starts at the top and this scroller moves. Auto
+          margins on the grid item did the opposite: the overflow stayed
+          centered, the top was clipped out of the scroll range, and only the
+          sticky footer remained on screen. Team stays at the start. */}
       {/* Three tracks: equal side tracks center the card; with the studio the
           start track closes and the end track holds it. The fr values animate. */}
       <div className="cth-onb-body" style={{
-        flex: 1, display: 'grid', columnGap: 0, padding: '8px 28px 28px', width: '100%', maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box',
+        flex: '1 0 auto', display: 'grid', alignContent: step === 'team' ? 'start' : 'safe center', columnGap: 0, padding: '8px 28px 28px', width: '100%', maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box',
         gridTemplateColumns: hasStudio ? `minmax(0, 0fr) ${cardTrack} minmax(0, 1fr)` : `minmax(0, 1fr) ${cardTrack} minmax(0, 1fr)`
       }}>
-        <div style={{ gridColumn: 2, gridRow: 1, minWidth: 0, margin: step === 'team' ? '0' : 'auto 0' }}>
+        <div style={{ gridColumn: 2, gridRow: 1, minWidth: 0, alignSelf: step === 'team' ? 'start' : 'safe center' }}>
           <div role="region" aria-label={stepTitle} style={{
             background: 'var(--cth-card)', borderRadius: 'var(--cth-r-2xl)',
             // clip, not hidden: hidden would make the card a scroll box and
@@ -638,14 +645,6 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
           </div>
           <div style={{ padding: '14px 22px 22px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-            {/* A new computer: bring the office over from a backup instead of
-                setting it up (docs/designs/backup-restore.md). */}
-            {!add && !preview && step === 'business' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span style={{ fontSize: 14, color: 'var(--cth-ink-2)' }}>{t('backup.moving')}</span>
-                <BackupRestore restoreOnly hasOffice={false} />
-              </div>
-            )}
             {!add && damagedCopy && (step === 'business' || step === 'resume') && (
               <div role="status" data-damaged-config style={{
                 borderRadius: 'var(--cth-r-md)', padding: '8px 10px',
@@ -795,6 +794,27 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                     fontSize: 14, color: 'var(--cth-ink-900)'
                   }}>
                     {businessGaps.map((g) => gapMessage[g]).join(' ')}
+                  </div>
+                )}
+
+                {/* After the setup questions: a new computer can bring an office
+                    over, but that is not the first thing on the screen. */}
+                {!add && !preview && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
+                    <PixelButton
+                      variant="ghost"
+                      size="sm"
+                      ariaExpanded={restoreOpen}
+                      ariaControls="onboarding-restore"
+                      onClick={() => setRestoreOpen((open) => !open)}
+                    >
+                      {t('backup.restoreFromBackup')}
+                    </PixelButton>
+                    {restoreOpen && (
+                      <div id="onboarding-restore" style={{ alignSelf: 'stretch' }}>
+                        <BackupRestore restoreOnly hasOffice={false} />
+                      </div>
+                    )}
                   </div>
                 )}
               </>
@@ -1389,6 +1409,43 @@ const ORDERED_STEPS = ['business', 'details', 'team', 'orchestrator', 'permissio
 
 /** The labelled steps (six with Claude, whose Ready step sets it up; five
  *  otherwise): done ones checked, the current one in ink. */
+/** Same light/dark control as the office title bar, at the left of setup. */
+function WizardThemeSwitch() {
+  const { t } = useTranslation();
+  const theme = useAppTheme();
+  const label = theme === 'dark' ? t('shell.themeLight') : t('shell.themeDark');
+  const toggle = () => {
+    const next = toggleAppTheme();
+    notifyThemeChangeAll(next);
+    void window.cth.updateConfig({ terminalTheme: next });
+  };
+  return (
+    <button
+      type="button"
+      className="cth-titlebar-nodrag cth-settings-btn cth-tip"
+      onClick={toggle}
+      data-tip={label}
+      aria-label={label}
+      style={{
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+        width: 32, height: 32, padding: 0, border: 'none', borderRadius: 'var(--cth-r-md)',
+        background: 'transparent', color: 'var(--cth-ink-2)', cursor: 'pointer'
+      }}
+    >
+      {theme === 'dark' ? (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      ) : (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
 function StepIndicator({ steps, current }: { steps: readonly Step[]; current: number }) {
   const { t } = useTranslation();
   return (

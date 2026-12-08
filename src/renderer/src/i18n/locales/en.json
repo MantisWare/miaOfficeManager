@@ -2880,7 +2880,7 @@
     "restore": "Restore from a backup",
     "tip": "One file with every business on this computer: the team, memory, tasks, history, knowledge, settings and the team's folders. Saved passwords and keys are locked with a backup password. Keep the file somewhere safe, like a drive or cloud storage.",
     "restoreTip": "Brings every business from a backup made on another computer, as it was. You sign in to Claude again afterwards.",
-    "moving": "Moving from another computer?",
+    "restoreFromBackup": "Restore from backup",
     "passwordLine": "Choose a backup password. It locks the saved passwords and keys in the backup, and you need it to restore.",
     "password": "Backup password",
     "passwordAgain": "The same password again",

@@ -22,6 +22,15 @@ const root = path.resolve(__dirname, '..');
 const wizard = fs.readFileSync(path.join(root, 'src/renderer/src/components/OnboardingWizard.tsx'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'src/renderer/src/design/global.css'), 'utf8');
 
+test('setup can switch light and dark from the left of the title bar', () => {
+  const header = wizard.slice(wizard.indexOf('cth-titlebar-drag'), wizard.indexOf('cth-onb-body'));
+  assert.ok(header.indexOf('<WizardThemeSwitch />') < header.indexOf('cth-lockup-light'), 'the switch sits before the lockup');
+  assert.match(wizard, /notifyThemeChangeAll\(next\)/);
+  assert.match(wizard, /updateConfig\(\{ terminalTheme: next \}\)/);
+  assert.match(wizard, /t\('shell\.themeDark'\)/);
+  assert.match(wizard, /t\('shell\.themeLight'\)/);
+});
+
 test('the studio shows only after the Team step, and only with a team', () => {
   const m = wizard.match(/const hasStudio = \(([^)]+)\) && teamAgents\.length > 0;/);
   assert.ok(m, 'hasStudio is defined from the step list and the team');
@@ -43,6 +52,15 @@ test('without the studio the side tracks are equal, so the card is centered', ()
   assert.match(sStart, /0fr/, 'the start track closes when the studio shows');
   assert.equal(sCard, aCard, 'the card track keeps its width, so only the side tracks animate');
   assert.match(wizard, /columnGap: 0/, 'no gap is left behind by a closed start track');
+});
+
+test('a tall step starts at the top and the window scrolls', () => {
+  // Auto margins on the grid item center an overflow. The top is then clipped
+  // out of the scroll range, and the sticky footer is all that stays on screen.
+  assert.match(wizard, /flex: '1 0 auto'/);
+  assert.match(wizard, /alignContent: step === 'team' \? 'start' : 'safe center'/);
+  assert.match(wizard, /alignSelf: step === 'team' \? 'start' : 'safe center'/);
+  assert.doesNotMatch(wizard, /margin: step === 'team'/);
 });
 
 test('the studio and the glow read the same flag', () => {
