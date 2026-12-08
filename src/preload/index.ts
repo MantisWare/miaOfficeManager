@@ -991,6 +991,9 @@ const api = {
    *  Anthropic, then kept write only in the secret store. Never read back. */
   engineSetupUseApiKey: (key: string): Promise<{ ok: boolean; error?: 'invalid' | 'rejected' | 'refused' | 'workspace' | 'busy' | 'unreachable' | 'store'; reason?: string }> =>
     ipcRenderer.invoke('engineSetup:useApiKey', key),
+  /** Save the office OpenRouter key. Write only; it is never read back. */
+  engineSetupSaveOpenRouterKey: (key: string): Promise<{ ok: boolean; error?: 'invalid' | 'store'; reason?: string }> =>
+    ipcRenderer.invoke('engineSetup:saveOpenRouterKey', key),
   /** A setup terminal ended, or an agent could not start for want of Claude. */
   onEngineSetupChanged: (cb: (e: { id: string; exitCode: number | null }) => void): (() => void) => {
     const listener = (_e: IpcRendererEvent, info: { id: string; exitCode: number | null }): void => cb(info);
@@ -1006,6 +1009,10 @@ const api = {
   modelCatalog: (force?: boolean): Promise<{
     catalog: ModelCatalog | null; fetchedAt: number; stale: boolean;
   }> => ipcRenderer.invoke('models:catalog', force),
+  /** OpenRouter's searchable model list (public; office key is optional). */
+  openRouterModels: (force?: boolean): Promise<{
+    models: Array<{ id: string; label: string }>; fetchedAt: number; stale: boolean;
+  }> => ipcRenderer.invoke('models:openRouter', force),
 
   // ─── Enterprise Knowledge Graph (multimodal context for agents) ───────────
   kgStatus: (): Promise<KnowledgeStatus> => ipcRenderer.invoke('kg:status'),

@@ -132,6 +132,15 @@ export function App() {
     return () => { cancelled = true; };
   }, []);
 
+  // The splash lives outside #root (index.html), so this paint does not wipe
+  // it. Take it down only when a real screen is up: setup, a missing folder,
+  // or the floor. Until then the window would be the empty page below.
+  useEffect(() => {
+    const waiting = !config || (config.onboardingComplete && homeState === 'checking');
+    if (waiting) return;
+    document.getElementById('cth-splash')?.remove();
+  }, [config, homeState]);
+
   // Config subscription — the copy loaded above would otherwise go stale the
   // moment anything saves a setting.
   useEffect(() => window.cth.onConfigChanged(setConfig), []);

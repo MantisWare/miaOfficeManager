@@ -13,7 +13,7 @@ import {
 import { promises as fsPromises } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import { join, resolve, sep, basename, dirname, isAbsolute } from 'node:path';
-import { homedir, tmpdir, constants as osConstants } from 'node:os';
+import { homedir, release, tmpdir, constants as osConstants } from 'node:os';
 import { PtyManager, type ProcessLaunch, type SpawnOptions } from './pty';
 import { resolveCommand as resolveCliCommand, userShellPath, userShellDoNotTrack } from './shellEnv';
 import { buildPtyEnv } from './ptyEnv';
@@ -105,7 +105,7 @@ import { AUTO_COMPACT_WINDOW_TOKENS } from '../shared/triggers';
 import { TelemetryCollector } from './telemetry';
 import { CostLedgerTotals } from './costLifetime';
 import { RUN_COMPARE_MODEL, RUN_COMPARE_TIMEOUT_MS, RunCompare } from './runCompare';
-import { runHiddenModel } from './hiddenModel';
+import { runHiddenModel, setHiddenOpenRouterKey } from './hiddenModel';
 import { CASE_DRAFT_TIMEOUT_MS, CaseStudyService, caseInput, savePaths } from './caseStudy';
 import { readSiteLogo } from './siteLogo';
 import type { CaseFont } from '../shared/caseStudy';
@@ -145,7 +145,8 @@ import { agentIntegrations, fillSavedCall, mcpProbeRequest, hasIntegrationTools,
 import { RosterStore } from './roster';
 import { PASTE_KEEP_MS, savePaste, sweepOldPastes } from './pastes';
 import { CASE_STUDY_DIR, CHECK_FOLDERS, JOB_CHECK_DIR, RUN_COMPARE_DIR, STANDING_CHECK_DIR, TRUST_CHECK_DIR, businessDataFolder, eraseOfficeData } from './factoryReset';
-import { autoMemoryFolders, eraseMemoryTargets, foldersFromRoster, gitTopOf, idsFromCostRows, idsFromRecord, memberIdsIn, memoryResetTargets, transcriptsFromRecord } from './memoryReset';
+import { autoMemoryFolders, codexLocalHistory, eraseMemoryTargets, exposedCodexHistory, foldersFromRoster, gitTopOf, idsFromCostRows, idsFromRecord, memberIdsIn, memoryResetTargets, transcriptsFromRecord } from './memoryReset';
+import { OPENROUTER_SECRET, codexMcpFrom, openRouterProcessEnv } from '../shared/codexOffice';
 import { groupMembers, hardKillTree, isAlive, KILL_GRACE_MS, snapshotRemains } from './procKill';
 import { ControlRegistry } from './control';
 import { WorkerWakeWatchdog, type WorkerWakeFacts } from './workerWake';
@@ -176,6 +177,7 @@ import { detectNodeVersion, nodeIsUsable, resolveNodeInstaller } from './nodeIns
 import { toolCatalog, type ToolStatus } from '../shared/toolCatalog';
 import { loadHero } from './hero';
 import { loadModelCatalog } from './modelCatalog';
+import { loadOpenRouterModels, setOpenRouterModelsKey } from './openRouterModels';
 import { exitLine, type StoppedMember } from '../shared/agentExit';
 import { claudeCliFlags, claudeCliVersion, lastClaudeCliVersion } from './claudeCliVersion';
 import { AUTO_FAILURE_REPORTS } from '../shared/buildFeatures';
@@ -1685,6 +1687,13 @@ function mdIntegrationsScriptPath(): string {
 
 /** Delete this agent's md-mail MCP file from the private dir and the legacy
  *  hive path (#63). Best-effort; missing files are fine. */
+/** Drop the generated MCP tables. They hold this start's broker token. */
+function clearCodexMcp(agentId: string | undefined): void {
+  if (!agentId) return;
+  const home = hive.codexHome(agentId);
+  if (home) hive.writeCodexMcp(home, []);
+}
+
 function removeMdMailMcp(agentId: string | undefined): void {
   if (!agentId || !/^[\w.-]+$/.test(agentId)) return;
   const home = readConfig().harnessHome ? expandTilde(readConfig().harnessHome!) : null;
@@ -1830,6 +1839,7 @@ const pausedPty = new Map<string, string>();
 function pausePty(id: string): void {
   const agentId = ptyToAgent.get(id);
   try { removeMdMailMcp(agentId ?? id); } catch { /* best-effort */ }
+  try { clearCodexMcp(agentId); } catch { /* best-effort */ }
   try { integrationBroker.revoke(id); } catch { /* best-effort */ }
   if (!agentId) return;
   ptyToAgent.delete(id);
@@ -1855,6 +1865,7 @@ function teardownPty(id: string, opts: { keepWorktree?: boolean } = {}): void {
   //    harmless for a non-worker PTY; ensures a dead worker's token can never
   //    reach an integration.
   try { removeMdMailMcp(agentId ?? id); } catch { /* best-effort */ }
+  try { clearCodexMcp(agentId); } catch { /* best-effort */ }
   try { integrationBroker.revoke(id); } catch { /* best-effort */ }
   // 1) Archive the agent — retained + flagged; only live-PTY agents are active.
   if (ptyCli.delete(id)) void refreshCliUpdate();
@@ -3064,15 +3075,25 @@ const MIN_WIN = { width: 1280, height: 800 };
 
 /** The size a launch opens at. A large display used to get a maximized window,
  *  which left the setup wizard's steps at the left edge and its card in the
- *  middle. The green button still maximizes; this only caps the first rect. */
+ *  middle. Width stays at the office size. During setup the height is the
+ *  display's own, so a tall screen fits the step without a scroll. The green
+ *  button still maximizes; this only caps the first rect. */
 function launchBounds(geom: WindowBounds | null): WindowBounds {
   const width = Math.min(geom?.width ?? DEFAULT_WIN.width, DEFAULT_WIN.width);
-  const height = Math.min(geom?.height ?? DEFAULT_WIN.height, DEFAULT_WIN.height);
+  let setup = false;
+  try { setup = readConfig().onboardingComplete !== true; } catch { setup = false; }
+  const officeHeight = Math.min(geom?.height ?? DEFAULT_WIN.height, DEFAULT_WIN.height);
+  const height = setup ? Number.POSITIVE_INFINITY : officeHeight;
   const x = geom?.x;
   const y = geom?.y;
   if (typeof x === 'number' && typeof y === 'number') {
     const wa = screen.getDisplayMatching({ x, y, width: 1, height: 1 }).workArea;
-    return { x, y, width: Math.min(width, wa.width), height: Math.min(height, wa.height) };
+    const w = Math.min(width, wa.width);
+    const h = Math.min(height, wa.height);
+    // A taller setup window still has to sit inside the display.
+    const xFit = Math.min(Math.max(x, wa.x), wa.x + Math.max(0, wa.width - w));
+    const yFit = Math.min(Math.max(y, wa.y), wa.y + Math.max(0, wa.height - h));
+    return { x: xFit, y: yFit, width: w, height: h };
   }
   const wa = screen.getPrimaryDisplay().workArea;
   return { width: Math.min(width, wa.width), height: Math.min(height, wa.height) };
@@ -3153,6 +3174,15 @@ if (process.defaultApp) {
   app.setAsDefaultProtocolClient(APP_URL_SCHEME);
 }
 
+// Chromium 128's compositor drops child layers on macOS 26 and later
+// (Darwin 25+). The window keeps the page color, and a hover paints a
+// control for one frame. Software compositing keeps the GPU rasterizer.
+// Must be set before the app is ready.
+const darwinMajor = Number(release().split('.')[0]);
+if (process.platform === 'darwin' && darwinMajor >= 25) {
+  app.commandLine.appendSwitch('disable-gpu-compositing');
+}
+
 // Deep links on Windows/Linux arrive as the argv of a SECOND process — take the
 // single-instance lock and forward them to the running instance. (macOS gets
 // the 'open-url' event instead.) The lock also rules out two harnesses fighting
@@ -3224,7 +3254,7 @@ function createWindow(): BrowserWindow {
     minWidth: MIN_WIN.width,
     minHeight: MIN_WIN.height,
     title: APP_NAME,
-    backgroundColor: '#FFF8E7',
+    backgroundColor: '#FAFAF8',
     titleBarStyle: 'hiddenInset',
     show: false,
     webPreferences: {
@@ -3279,9 +3309,10 @@ function createWindow(): BrowserWindow {
     });
   }
 
-  // Open at launchBounds, not maximized. A large display stretched the setup
-  // wizard: the steps sat at the left edge and the card in the middle. The
-  // window has no maxWidth, so the green button still fills the screen.
+  // Open at launchBounds, not maximized. Width stays the office size. During
+  // setup the height is the display's, so the step fits when the screen is
+  // tall enough. The window has no maxWidth, so the green button still fills
+  // the screen.
   win.once('ready-to-show', () => {
     win.show();
   });
@@ -4155,6 +4186,14 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
   // Start/enable the daemon under this agent's isolated CODEX_HOME and connect
   // the TUI to it so the thread is visible in ChatGPT mobile. Best-effort: an
   // unavailable/older Codex install still gets a normal local terminal.
+  if (provider === 'openrouter') {
+    const key = integrations.getSecret(OPENROUTER_SECRET);
+    if (!key) {
+      return { ok: false, error: 'OpenRouter needs an API key. Add it in Settings, Agents, then start this team member again.' };
+    }
+    opts.env = { ...(opts.env ?? {}), ...openRouterProcessEnv(key) };
+  }
+  // Codex Remote is ChatGPT login only. OpenRouter does not start it.
   if (provider === 'codex' && opts.hive?.id) {
     await enableCodexRemoteForSpawn(opts, opts.hive.id);
   }
@@ -4166,7 +4205,8 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
   // same token. Revoked in teardownPty with the rest of this PTY's grants.
   // `--mcp-config` takes several values, so it must stay the last argument.
   // md-mail never while SHOW_MAILBOXES is off, even with email saved earlier.
-  if (claudeProvider && opts.hive?.id && opts.hive.role !== 'worker' && integrationBroker.running()) {
+  const codexCli = provider === 'codex' || provider === 'openrouter';
+  if ((claudeProvider || codexCli) && opts.hive?.id && opts.hive.role !== 'worker' && integrationBroker.running()) {
     const agentId = opts.hive.id;
     const cfg = readConfig();
     const home = cfg.harnessHome ? expandTilde(cfg.harnessHome) : null;
@@ -4188,8 +4228,6 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
         // Fresh token every spawn (#63 rotate on respawn); old path under agents/
         // is removed so siblings cannot read a leftover broker token.
         const token = integrationBroker.grant(opts.id, [], agentId);
-        const file = mdMailMcpPath(home, agentId);
-        mkdirSync(dirname(file), { recursive: true });
         const env = { MD_BROKER_URL: integrationBroker.url(), MD_BROKER_TOKEN: token };
         const mcpServers = {
           ...(wantsMail ? { 'md-mail': { command: hive.nodeCommand(), args: [mdMailScriptPath()], env } } : {}),
@@ -4198,10 +4236,24 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
           ...(wantsWhatsApp ? { [WHATSAPP_MCP_SERVER]: { command: hive.nodeCommand(), args: [mdWhatsAppScriptPath()], env } } : {}),
           ...Object.fromEntries(mcpIds.map((id) => [mcpServerName(id), { type: 'http', url: `${integrationBroker.url()}/mcp/${id}`, headers: { Authorization: `Bearer ${token}` } }]))
         };
-        writeFileSync(file, JSON.stringify({ mcpServers }, null, 2), { mode: 0o600 });
-        try { unlinkSync(legacyMdMailMcpPath(root, agentId)); } catch { /* none left */ }
-        opts.args = [...(opts.args ?? []), '--mcp-config', file];
+        if (claudeProvider) {
+          const file = mdMailMcpPath(home, agentId);
+          mkdirSync(dirname(file), { recursive: true });
+          writeFileSync(file, JSON.stringify({ mcpServers }, null, 2), { mode: 0o600 });
+          try { unlinkSync(legacyMdMailMcpPath(root, agentId)); } catch { /* none left */ }
+          opts.args = [...(opts.args ?? []), '--mcp-config', file];
+        }
+        if (codexCli) {
+          const codexHome = opts.env?.CODEX_HOME;
+          if (typeof codexHome === 'string' && codexHome) {
+            hive.writeCodexMcp(codexHome, codexMcpFrom(mcpServers));
+            if (mcpIds.length > 0) opts.env = { ...(opts.env ?? {}), MD_BROKER_TOKEN: token };
+          }
+        }
       } catch (e) { console.error('[mail] md-mail config:', e); }
+    } else if (codexCli) {
+      const codexHome = opts.env?.CODEX_HOME;
+      if (typeof codexHome === 'string' && codexHome) hive.writeCodexMcp(codexHome, []);
     }
   }
   const res = ptyManager.spawn(opts, owner);
@@ -5908,6 +5960,9 @@ ipcMain.handle('hero:payload', async (_evt, force: unknown) =>
 const MODEL_CATALOG_CACHE = () => join(app.getPath('userData'), 'model-catalog.json');
 ipcMain.handle('models:catalog', async (_evt, force: unknown) =>
   loadModelCatalog(MODEL_CATALOG_CACHE(), { force: force === true }));
+const OPENROUTER_MODELS_CACHE = () => join(app.getPath('userData'), 'openrouter-models.json');
+ipcMain.handle('models:openRouter', async (_evt, force: unknown) =>
+  loadOpenRouterModels(OPENROUTER_MODELS_CACHE(), { force: force === true }));
 
 /** The business types onboarding offers, each with its core agents merged in.
  *  A pack that fails to load is reported rather than thrown: onboarding's first
@@ -6142,6 +6197,8 @@ const noticeEngineSetup = makeNoticeCoalescer((id) => {
 // with the key approved first so Claude never stops on its question; once per
 // key, not on every check (~/.claude.json can run to megabytes).
 let hiddenApprovedKey = '';
+setHiddenOpenRouterKey(() => integrations.getSecret(OPENROUTER_SECRET));
+setOpenRouterModelsKey(() => integrations.getSecret(OPENROUTER_SECRET));
 setHiddenClaudeAuthEnv(() => {
   const env = claudeAuthEnv();
   const key = env.ANTHROPIC_API_KEY;
@@ -6164,6 +6221,11 @@ const claudeAuth = makeClaudeAuthReader((path, done) => {
 ipcMain.handle('engineSetup:status', async (_e, provider?: unknown): Promise<EngineSetupStatus> => {
   const cfg = readConfig();
   const p = typeof provider === 'string' && provider ? provider : (cfg.godProvider ?? 'claude');
+  // OpenRouter is one office key. A missing key must not start Claude's installer.
+  if (p === 'openrouter') {
+    const has = integrations.hasSecret(OPENROUTER_SECRET);
+    return { applies: true, installed: true, signedIn: has, method: 'apiKey', needed: !has, openRouter: true };
+  }
   const isClaude = isClaudeProvider(inferAgentProvider('claude', p));
   const teamNeedsClaude = [...claudeBlocked.values()].some((b) => !b.god);
   const status = await readEngineSetupStatus({
@@ -6225,6 +6287,16 @@ ipcMain.handle('engineSetup:useApiKey', async (_e, raw: unknown): Promise<{ ok: 
   try { liveWebContents()?.send('engineSetup:changed', { id: 'api-key', exitCode: null }); } catch { /* window gone */ }
   accountSignInFromKey = false;
   claudeAuthChanged();
+  return { ok: true };
+});
+
+/** Save the office OpenRouter key. Write only: it is never sent back. */
+ipcMain.handle('engineSetup:saveOpenRouterKey', (_e, raw: unknown): { ok: boolean; error?: 'invalid' | 'store'; reason?: string } => {
+  const key = typeof raw === 'string' ? raw.trim() : '';
+  if (!apiKeyShapeOk(key)) return { ok: false, error: 'invalid' };
+  if (!integrations.canStoreSecrets()) return { ok: false, error: 'store', reason: integrations.secretStoreUnavailableReason() };
+  const saved = integrations.setSecret(OPENROUTER_SECRET, key);
+  if (!saved.ok) return { ok: false, error: 'store', reason: saved.error };
   return { ok: true };
 });
 
@@ -6606,8 +6678,10 @@ ipcMain.handle('app:resetMemory', async () => {
   });
   // Marked before the erase, so a reset cut short (the app killed, power lost)
   // still shows in the log.
-  hive.appendLog({ kind: 'memory-reset-start', members: memberIds, targets: targets.length });
-  const result = eraseMemoryTargets(targets, [hiveRoot, claudeProjectsRoot()]);
+  const codexHistory = exposedCodexHistory(hiveRoot, join(homedir(), '.codex'));
+  const resetTargets = [...targets, ...codexLocalHistory(hiveRoot, memberIds), ...codexHistory.targets];
+  hive.appendLog({ kind: 'memory-reset-start', members: memberIds, targets: resetTargets.length });
+  const result = eraseMemoryTargets(resetTargets, [hiveRoot, claudeProjectsRoot(), ...codexHistory.roots]);
   if (result.failed.length) console.error('[memory reset] could not remove:', result.failed);
   if (result.refused.length) console.error('[memory reset] refused (outside its folders):', result.refused);
   hive.forgetSessions({
@@ -7747,6 +7821,7 @@ app.whenReady().then(() => {
   // is already fresh on disk by the time a modal is opened, and a failure is
   // silent by construction (the baked catalog is the floor).
   void loadModelCatalog(MODEL_CATALOG_CACHE()).catch(() => { /* never fatal */ });
+  void loadOpenRouterModels(OPENROUTER_MODELS_CACHE()).catch(() => { /* never fatal */ });
 
   // A cold-start deep link (Windows/Linux) rides in on OUR argv.
   const startupHireLink = process.argv.find((a) => a.startsWith(`${APP_URL_SCHEME}://`));

@@ -12,6 +12,7 @@ import { parseNpmCmdShim, type ProcessLaunch } from './pty';
 import { resolveCommand, userShellPath } from './shellEnv';
 import { tokenizeCommand } from '../shared/commandLine';
 import type { AgentProvider } from '../shared/agentProvider';
+import { OPENROUTER_ENV, openRouterConfigArgs } from '../shared/codexOffice';
 
 export interface HiddenModelEngine {
   /** Missing on old configs means Claude, regardless of the command's name. */
@@ -22,18 +23,25 @@ export interface HiddenModelEngine {
 
 export type HiddenModelOptions = HiddenClaudeOptions & HiddenModelEngine;
 
+let openRouterKey: () => string | undefined = () => undefined;
+
+/** The office OpenRouter key, read in main. Never logged. */
+export function setHiddenOpenRouterKey(read: () => string | undefined): void {
+  openRouterKey = read;
+}
+
 export async function runHiddenModel(prompt: string, opts: HiddenModelOptions): Promise<HiddenClaudeResult> {
   if (opts.signal?.aborted) return { ok: false, error: 'cancelled' };
   const { engine = 'claude', engineModel, ...claudeOpts } = opts;
   if (engine === 'claude') return runHiddenClaude(prompt, claudeOpts);
   // Only Claude is shown pictures (its session attaches a pasted path).
-  if (engine !== 'codex' || !opts.noTools || opts.images?.length) return { ok: false, error: 'engine unavailable' };
+  if ((engine !== 'codex' && engine !== 'openrouter') || !opts.noTools || opts.images?.length) return { ok: false, error: 'engine unavailable' };
   return runHiddenCodex(prompt, opts);
 }
 
 /** Use stdin for the prompt: outside text never reaches a shell or the OS
  * command line, and long memory notes do not hit Windows' argv limit. */
-export function codexCheckArgs(cwd: string, answer: string, model?: string): string[] {
+export function codexCheckArgs(cwd: string, answer: string, model?: string, extra: string[] = []): string[] {
   return [
     'exec', '--ephemeral', '--ignore-user-config', '--strict-config', '--skip-git-repo-check',
     '-s', 'read-only', '-C', cwd,
@@ -43,6 +51,7 @@ export function codexCheckArgs(cwd: string, answer: string, model?: string): str
     '--disable', 'skill_mcp_dependency_install', '--disable', 'view_image',
     '-c', 'agents.enabled=false',
     '-c', 'web_search="disabled"',
+    ...extra,
     ...(model?.trim() ? ['--model', model.trim()] : []),
     '-o', answer, '-'
   ];
@@ -77,6 +86,7 @@ function runHiddenCodex(prompt: string, opts: HiddenModelOptions): Promise<Hidde
     let cwd: string;
     let answer: string;
     let launch: ProcessLaunch | null;
+    let key: string | undefined;
     const cleanup = () => { if (root) { try { rmSync(root, { recursive: true, force: true }); } catch { /* best-effort */ } } };
     try {
       // The workspace is empty. The output is outside it and unique per call;
@@ -87,8 +97,12 @@ function runHiddenCodex(prompt: string, opts: HiddenModelOptions): Promise<Hidde
       mkdirSync(cwd);
     } catch { cleanup(); resolve({ ok: false, error: 'could not prepare background check' }); return; }
     try {
+      const openRouter = opts.engine === 'openrouter';
+      key = openRouter ? openRouterKey() : undefined;
+      if (openRouter && !key) { cleanup(); resolve({ ok: false, error: 'engine unavailable' }); return; }
       const binary = tokenizeCommand(opts.command || 'codex')[0];
-      launch = binary ? codexCheckLaunch(binary, codexCheckArgs(cwd, answer, opts.engineModel)) : null;
+      const extra = openRouter ? openRouterConfigArgs() : [];
+      launch = binary ? codexCheckLaunch(binary, codexCheckArgs(cwd, answer, opts.engineModel, extra)) : null;
     } catch { cleanup(); resolve({ ok: false, error: 'engine unavailable' }); return; }
     if (!launch) { cleanup(); resolve({ ok: false, error: 'engine unavailable' }); return; }
     if (opts.signal?.aborted) { cleanup(); resolve({ ok: false, error: 'cancelled' }); return; }
@@ -96,7 +110,7 @@ function runHiddenCodex(prompt: string, opts: HiddenModelOptions): Promise<Hidde
     let child: ReturnType<typeof spawn>;
     try {
       child = spawn(launch.file, launch.args, {
-        cwd, env: { ...process.env, PATH: userShellPath(), ...opts.env },
+        cwd, env: { ...process.env, PATH: userShellPath(), ...opts.env, ...(key ? { [OPENROUTER_ENV]: key } : {}) },
         shell: false, windowsHide: true, detached: process.platform !== 'win32',
         stdio: ['pipe', 'ignore', 'ignore']
       });

@@ -19,9 +19,10 @@
  *
  * No electron import, so tests drive it with temporary folders.
  */
-import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { basename, dirname, join, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { CODEX_LOCAL_HISTORY } from '../shared/codexOffice';
 
 /** The private record of each member's session ids, one JSON line each,
  *  written by hive.recordSession from authenticated hook frames and from the
@@ -200,6 +201,51 @@ export function memoryResetTargets(p: MemoryResetInput): string[] {
   }
   out.add(join(p.hiveRoot, 'backups'));
   return [...out];
+}
+
+/** Codex session files that live inside the hive (the sqlite state, and the
+ *  session dirs when they were never moved out). `auth.json` is not here. */
+export function codexLocalHistory(hiveRoot: string, memberIds: string[]): string[] {
+  const out: string[] = [];
+  for (const id of memberIds) {
+    if (!MEMBER_ID.test(id) || id === 'human') continue;
+    const home = join(hiveRoot, 'agents', id, '.codex');
+    for (const name of CODEX_LOCAL_HISTORY) out.push(join(home, name));
+  }
+  return out;
+}
+
+/** Session directories Codex moved under `~/.codex/.../munder-difflin`.
+ *  Only a link that still points inside that scan root is returned, so a
+ *  swapped link is not followed. */
+export function exposedCodexHistory(hiveRoot: string, userCodexHome: string): { targets: string[]; roots: string[] } {
+  const targets: string[] = [];
+  const roots = new Set<string>();
+  let names: string[] = [];
+  try {
+    names = readdirSync(join(hiveRoot, 'agents'), { withFileTypes: true })
+      .filter((d) => d.isDirectory() && d.name !== 'human' && MEMBER_ID.test(d.name))
+      .map((d) => d.name);
+  } catch { return { targets, roots: [] }; }
+  for (const id of names) {
+    for (const kind of ['sessions', 'archived_sessions'] as const) {
+      const source = join(hiveRoot, 'agents', id, '.codex', kind);
+      let link = false;
+      try { link = lstatSync(source).isSymbolicLink(); } catch { continue; }
+      if (!link) continue;
+      let target = '';
+      let scan = '';
+      try {
+        target = realpathSync(source);
+        scan = realpathSync(join(userCodexHome, kind, 'munder-difflin'));
+      } catch { continue; }
+      const rel = relative(scan, target);
+      if (!rel || rel.startsWith('..') || isAbsolute(rel)) continue;
+      roots.add(scan);
+      targets.push(target);
+    }
+  }
+  return { targets, roots: [...roots] };
 }
 
 /** The folders a reset names to the owner: where Claude Code's own notes go

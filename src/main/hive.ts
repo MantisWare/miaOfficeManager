@@ -20,6 +20,7 @@ import { MAX_KEPT_OPEN, type ResearchKept } from '../shared/researchKept';
  * Everything here runs in the Electron main process.
  */
 import { placeLinkRule } from '../shared/settingsPlaces';
+import { withCodexMcp, withNetworkOff, withOpenRouterProvider, type CodexMcpServer } from '../shared/codexOffice';
 import { SHOW_WHATSAPP } from '../shared/buildFeatures';
 import { claudeSettingsDir } from './claudeHome';
 import { WEB_SETTINGS_UNREADABLE, WEB_TOOLS, type SandboxNetwork } from '../shared/webAccess';
@@ -66,6 +67,7 @@ import type { CostLedgerRow } from './costLedger';
 import { COMMAND_GROUPS } from '../shared/claudeCommands';
 import {
   isClaudeProvider,
+  isCodexCli,
   isHiveAwareProvider,
   providerPreset,
   bridgeOf,
@@ -1281,7 +1283,7 @@ export class HiveManager {
     const userCodexHome = join(homedir(), '.codex');
     for (const [id, agent] of Object.entries(this.registry().agents)) {
       const codexHome = join(root, 'agents', id, '.codex');
-      if (agent.provider === 'codex' && existsSync(codexHome)) {
+      if (isCodexCli(agent.provider) && existsSync(codexHome)) {
         this.exposeCodexDataDirs(codexHome, userCodexHome, id);
       }
     }
@@ -1561,7 +1563,7 @@ export class HiveManager {
         try {
           if (desc.kind === 'hooks') {
             if (desc.shim === 'codex') {
-              env.CODEX_HOME = this.installCodexHooks(dir, meta.id, prompt);
+              env.CODEX_HOME = this.installCodexHooks(dir, meta.id, prompt, meta.provider);
               if (opts.skillsDir) this.copyBundledSkills(opts.skillsDir, join(env.CODEX_HOME, 'skills'), false);
               // Codex refuses to run hooks from a config dir without persisted
               // "hook trust" (normally an interactive gate). Our hooks.json is
@@ -1987,7 +1989,7 @@ export class HiveManager {
   codexHome(agentId: string): string | null {
     if (!this.root()) return null;
     const agent = this.registry().agents[agentId];
-    if (agent?.provider !== 'codex') return null;
+    if (!isCodexCli(agent?.provider)) return null;
     return join(this.agentDir(agentId), '.codex');
   }
 
@@ -5658,6 +5660,18 @@ export class HiveManager {
     return this._injectedPrompts.get(agentId);
   }
 
+  /** Replace the generated MCP tables in an existing CODEX_HOME. The broker
+   *  token is granted at spawn, after the hooks file is written. */
+  writeCodexMcp(codexHome: string, servers: CodexMcpServer[]): void {
+    try {
+      const configPath = join(codexHome, 'config.toml');
+      const config = existsSync(configPath) ? readFileSync(configPath, 'utf8') : '';
+      this.atomicWriteText(configPath, withCodexMcp(config, servers));
+    } catch (e) {
+      console.error('[hive] writeCodexMcp failed:', e);
+    }
+  }
+
   /** Write developer instructions into an existing CODEX_HOME's config.toml,
    *  ensuring resumed sessions pick up updated work style / role text (#298). */
   writeCodexInstructions(codexHome: string, instructions: string): void {
@@ -5691,18 +5705,22 @@ export class HiveManager {
    *  ~/.codex/auth.json is linked in and their config.toml is copied + extended
    *  (login + model/provider/trust settings still apply).
    *  Returns the CODEX_HOME path for the caller to put in the worker's env. */
-  private installCodexHooks(dir: string, agentId: string, instructions?: string): string {
+  private installCodexHooks(dir: string, agentId: string, instructions?: string, provider?: AgentProvider): string {
     const home = join(dir, '.codex');
+    const openRouter = provider === 'openrouter';
     try {
       mkdirSync(home, { recursive: true });
       const userHome = join(homedir(), '.codex');
-      // Symlink the user's login so the isolated home authenticates as them.
-      // (config.toml is NOT symlinked — we write our own below, seeded from theirs,
-      // because it must carry our [hooks] tables.) Fall back to copy where symlinks
-      // need privilege (Windows). Idempotent — skip if already linked.
+      // GPT links the user's ChatGPT login. OpenRouter must not: a leftover
+      // link from a previous GPT start on this member is removed.
       const authSrc = join(userHome, 'auth.json');
       const authDest = join(home, 'auth.json');
-      if (existsSync(authSrc) && !existsSync(authDest)) {
+      if (openRouter) {
+        try {
+          const st = lstatSync(authDest);
+          if (st.isSymbolicLink() || st.isFile()) unlinkSync(authDest);
+        } catch { /* none */ }
+      } else if (existsSync(authSrc) && !existsSync(authDest)) {
         try { symlinkSync(authSrc, authDest); }
         catch { try { copyFileSync(authSrc, authDest); } catch { /* best-effort */ } }
       }
@@ -5745,8 +5763,10 @@ export class HiveManager {
       // `codex app-server` → initialize → `hooks/list` reports the normalized
       // timeoutSec per event.
       const shim = this.shimPath();
+      // OpenRouter starts from an empty file so the user's ChatGPT
+      // model_provider is not copied in. GPT keeps that file.
       const userConfigPath = join(userHome, 'config.toml');
-      let config = existsSync(userConfigPath) ? readFileSync(userConfigPath, 'utf8') : '';
+      let config = !openRouter && existsSync(userConfigPath) ? readFileSync(userConfigPath, 'utf8') : '';
       if (instructions) {
         config = config.replace(/^\s*developer_instructions\s*=.*(\r?\n)?/gm, '');
         config = `developer_instructions = ${JSON.stringify(instructions)}\n\n` + config;
@@ -5763,6 +5783,8 @@ export class HiveManager {
           config += `\n[[hooks.${ev}]]\n[[hooks.${ev}.hooks]]\ntype = "command"\ncommand = ${JSON.stringify(command)}\ntimeout = 30\n`;
         }
       }
+      config = withNetworkOff(config);
+      if (openRouter) config = withOpenRouterProvider(config);
       this.atomicWriteText(join(home, 'config.toml'), config);
 
       // Keep each worker's CODEX_HOME isolated while putting its rollout data

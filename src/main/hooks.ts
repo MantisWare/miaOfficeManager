@@ -108,11 +108,19 @@ import { MAIL_TOOL_OPS, mailAccess } from '../shared/mailboxes';
 import { WHATSAPP_TOOL_OPS, whatsappAccess } from '../shared/whatsapp';
 import { WEB_SETTINGS_UNREADABLE, WEB_TOOLS, webAccess } from '../shared/webAccess';
 import { isQuickBooksConnectorTool, isQuickBooksResourceCall, quickbooksAccess, quickbooksCapability } from '../shared/quickbooks';
+import { codexFolderCalls, codexMcpArgs, codexMcpName } from '../shared/codexOffice';
 import { handoffContext } from '../shared/safeClear';
 import { ownerQuestionsContext, ownerRequestsContext, stuckCardsContext } from '../shared/ownerRequests';
 import { lastAssistantLine, lastAssistantText, type SaidLine } from './transcriptText';
 import { stopReasonFor, type OfficeStopReason } from '../shared/officeBreak';
 import { RESTARTED_NOTE } from '../shared/upkeep';
+
+/** Codex's MCP call, rewritten to the `mcp__server__tool` name the gates match. */
+function officeToolView(p: HookPayload): HookPayload {
+  const alias = codexMcpName(p.tool_name, p.tool_input);
+  if (!alias) return p;
+  return { ...p, tool_name: alias, tool_input: codexMcpArgs(p.tool_input) as HookPayload['tool_input'] };
+}
 
 /** An MCP tool, or Claude Code's tools for MCP resources. */
 function isMcpCall(tool: string | undefined): boolean {
@@ -521,7 +529,8 @@ export class HookServer {
     return n === RESEARCH_NAME ? res : { ...o, hookSpecificOutput: { ...o!.hookSpecificOutput, permissionDecisionReason: researchText(r, n) } };
   }
 
-  private handle(p: HookPayload): unknown {
+  private handle(raw: HookPayload): unknown {
+    const p = officeToolView(raw);
     const agentId = p.agent_id ?? undefined;
     const rawEvent = p.hook_event_name ?? 'Unknown';
     const event = rawEvent === 'BeforeAgent' ? 'UserPromptSubmit' : rawEvent;
@@ -941,6 +950,39 @@ export class HookServer {
           permissionDecisionReason: ASK_TOOL_REFUSAL
         }
       };
+    }
+
+    // Codex names files outside Claude's Read/Edit tools. A patch with no
+    // path cannot be judged, so it does not run. Shell text is not parsed.
+    if (event === 'PreToolUse' && agentId) {
+      const calls = codexFolderCalls(p.tool_name ?? '', p.tool_input, { reads: FOLDER_READ_TOOLS, writes: FOLDER_WRITE_TOOLS });
+      if (calls === 'unchecked') {
+        this.emitRefused(agentId, event, p, 'folder');
+        return {
+          hookSpecificOutput: {
+            hookEventName: 'PreToolUse',
+            permissionDecision: 'deny',
+            permissionDecisionReason: HOOK_PATH_UNCHECKED
+          }
+        };
+      }
+      if (calls) {
+        for (const call of calls) {
+          let d: { deny: boolean; reason?: string };
+          try { d = this.folderCheck(agentId, call.tool, call.input, p.cwd); }
+          catch { d = { deny: true, reason: RESEARCH_UNCHECKED_TOOL }; }
+          if (d.deny) {
+            this.emitRefused(agentId, event, p, 'folder');
+            return {
+              hookSpecificOutput: {
+                hookEventName: 'PreToolUse',
+                permissionDecision: 'deny',
+                permissionDecisionReason: d.reason
+              }
+            };
+          }
+        }
+      }
     }
 
     // Folder privacy (src/shared/folderAccess.ts). The spawn's settings already
