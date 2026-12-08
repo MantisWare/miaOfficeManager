@@ -6,9 +6,12 @@
  */
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { P, S, curvePts, dpath, pts, type Pt } from './iso';
+import { LOUNGE_COOLER_AT, loungeSeats } from './loungeLayout';
+
+export { LOUNGE_COOLER_AT } from './loungeLayout';
 import { Box, EllipseAt, Poly } from './shapes';
 import type { Family, SceneTokens } from './theme';
-import { PROP_ART, hasProp } from '@/scene/office/props';
+import { PROP_ART, hasProp, propArtFor } from '@/scene/office/props';
 import { cutText } from '@shared/cutText';
 
 /** What a desk's screen and floor show (DESIGN.md 3.5, 8.5). */
@@ -159,7 +162,7 @@ export function Station({ gx, gy, st, sc = 1, plant = false, prop, c, famKey, T,
       <Box gx={gx - cw} gy={gy + 0.2} w={2 * cw} d={0.32} h={4} z0={16} top={T.seat[0]} left={T.seat[1]} right={T.seat[2]} T={T} />
       <Box gx={gx - cw} gy={gy + 0.46} w={2 * cw} d={0.07} h={20} z0={20} top={T.back[0]} left={T.back[1]} right={T.back[2]} T={T} />
       {plant && <Plant gx={gx - 0.47 * sc} gy={gy - 0.45} T={T} />}
-      {hasProp(prop) && <DeskProp at={P(gx - 0.34 * sc, gy - 0.1, 28)} size={15 * Math.min(sc, 1)}>{PROP_ART[prop]}</DeskProp>}
+      {hasProp(prop) && <DeskProp at={P(gx - 0.34 * sc, gy - 0.1, 28)} size={15 * Math.min(sc, 1)}>{propArtFor(prop)}</DeskProp>}
       {(st === 'thinking') && <ThinkBubble at={P(gx + 0.1, gy - 0.4, 70)} T={T} />}
       {st === 'compacting' && <CompactGlyph at={P(gx + 0.25 * sc, gy - 0.2, 36)} T={T} />}
       {st === 'looping' && <LoopRing at={P(gx, gy + 0.36, 16)} T={T} />}
@@ -183,7 +186,7 @@ function DeskProp({ at: [x, y], size, children }: { at: Pt; size: number; childr
 /** Plants and the water cooler, on open floor clear of every ring slot,
  *  the mailbox row and Mia's office. Grid points. */
 export const DECOR: { kind: 'plant' | 'cooler'; at: Pt }[] = [
-  { kind: 'cooler', at: [4.45, -4.45] },
+  { kind: 'cooler', at: LOUNGE_COOLER_AT },
   { kind: 'plant', at: [2.1, -1.9] },
   { kind: 'plant', at: [-1.95, 2.15] },
   { kind: 'plant', at: [-4.55, -4.55] }
@@ -217,6 +220,34 @@ export function Decor({ kind, at: [gx, gy], T }: { kind: 'plant' | 'cooler'; at:
   );
 }
 
+function LoungeSeatPad({ gx, gy, T }: { gx: number; gy: number; T: SceneTokens }) {
+  return (
+    <g>
+      <EllipseAt gx={gx} gy={gy} z={0} r={0.17} fill={T.papSh} opacity={T.papShOp * 0.85} />
+      <Box gx={gx - 0.15} gy={gy - 0.09} w={0.3} d={0.2} h={3} z0={3} top={T.seat[0]} left={T.seat[1]} right={T.seat[2]} rim={false} T={T} />
+    </g>
+  );
+}
+
+/** Low sofas and table around the cooler — open-floor lounge cues. */
+export function LoungeFurniture({ at, T }: { at: Pt; T: SceneTokens }) {
+  const [cx, cy] = at;
+  const seats = loungeSeats(at);
+  const tableGx = cx - 0.38;
+  const tableGy = cy + 0.22;
+  return (
+    <g>
+      <EllipseAt gx={tableGx} gy={tableGy} z={0} r={0.22} fill={T.papSh} opacity={T.papShOp} />
+      <Box gx={tableGx - 0.2} gy={tableGy - 0.12} w={0.4} d={0.28} h={7} z0={0} top={T.desk} left={T.seat[1]} right={T.seat[2]} T={T} />
+      <Box gx={cx - 1.02} gy={cy - 0.11} w={0.58} d={0.28} h={10} z0={0} top={T.seat[0]} left={T.seat[1]} right={T.seat[2]} T={T} />
+      <Box gx={cx - 1.02} gy={cy + 0.12} w={0.58} d={0.09} h={14} z0={10} top={T.back[0]} left={T.back[1]} right={T.back[2]} rim={false} T={T} />
+      <Box gx={cx - 0.14} gy={cy + 0.52} w={0.32} d={0.48} h={10} z0={0} top={T.seat[0]} left={T.seat[1]} right={T.seat[2]} T={T} />
+      <Box gx={cx - 0.14} gy={cy + 0.84} w={0.32} d={0.09} h={14} z0={10} top={T.back[0]} left={T.back[1]} right={T.back[2]} rim={false} T={T} />
+      {seats.map(([sgx, sgy], i) => <LoungeSeatPad key={i} gx={sgx} gy={sgy} T={T} />)}
+    </g>
+  );
+}
+
 function Plant({ gx, gy, T }: { gx: number; gy: number; T: SceneTokens }) {
   const [x, y] = P(gx + 0.06, gy + 0.06, 42);
   return (
@@ -236,6 +267,17 @@ function ThinkBubble({ at: [x, y], T }: { at: Pt; T: SceneTokens }) {
     <g>
       <rect x={x - 17} y={y - 9} width={34} height={18} rx={9} fill={T.bub} stroke={T.bubBd} />
       {[0, 1, 2].map((i) => <circle key={i} className="cth-st-dot" style={{ animationDelay: `${i * 0.18}s` }} cx={x - 8 + i * 8} cy={y} r={2.4} fill={T.violet} />)}
+    </g>
+  );
+}
+
+/** Someone idle in the lounge: their signature prop on a floor seat pad. */
+export function LoungeLounger({ gx, gy, prop, T, thinking }: { gx: number; gy: number; prop?: string; T: SceneTokens; thinking?: boolean }) {
+  return (
+    <g>
+      <EllipseAt gx={gx} gy={gy} z={0} r={0.17} fill={T.papSh} opacity={T.papShOp * 0.85} />
+      {hasProp(prop) && <DeskProp at={P(gx, gy - 0.04, 8)} size={14}>{propArtFor(prop)}</DeskProp>}
+      {thinking && <ThinkBubble at={P(gx + 0.08, gy - 0.34, 70)} T={T} />}
     </g>
   );
 }

@@ -2,7 +2,8 @@
 // 2026-10-03: the letter next to a name added nothing; the floor wanted more
 // character). A prop stands for the person wherever they appear: their avatar,
 // and a small copy on their desk. Drawn on a 24 unit grid in fixed colors so a
-// prop reads the same in both themes.
+// prop reads the same in both themes. Icons are role-shaped (inbox, chart,
+// checklist) rather than emoji gags, so every Team card reads as a proper icon.
 import type { CSSProperties, ReactNode } from 'react';
 import type { DepartmentName } from '@/design/tokens';
 import { useAppTheme } from '@/design/theme';
@@ -10,32 +11,44 @@ import { departmentOf, type Seatable } from '@/scene/studio/layout';
 import { family } from '@/scene/studio/theme';
 import type { OfficeCharacterName } from './cast';
 
-/** Mia's mug, Pam's palette, Dwight's beet, Jim's tuna, Stanley's pretzel,
- *  Phyllis's knitting, Andy's banjo, Ryan's startup rocket, Oscar's calculator,
- *  Angela's cat, Kevin's chili, Toby's island, Kelly's phone, Creed's sprout,
- *  Meredith's party hat, Nick's router, Sadiq's lock, Darryl's music,
- *  Erin's balloon, Pete's magnifier over the globe (Research). */
+/** Mia's mug, Helen's inbox, Leo's pipeline, Nadia's calculator, Marcus's tree,
+ *  Priya's phone, Sofia's megaphone, Jonah's checklist, Grace's crates, Evan's
+ *  router, Amira's lock, Mateo's package, Avery's magnifier, plus role icons for
+ *  every core-pack face (Legal, Ops, Partnerships, Success, Insights, Product,
+ *  Compliance). */
 export const PROP_ART: Record<OfficeCharacterName, ReactNode> = {
   mia: <><path d="M5 7h11v9a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" fill="#fff" stroke="#1A1A1A" strokeWidth="1.4"/><path d="M16 9.5h1.6a2.6 2.6 0 0 1 0 5.2H16" fill="none" stroke="#9A9DA5" strokeWidth="1.4"/><path d="M7.5 11h6M7.5 13.3h4.5" stroke="#E25A83" strokeWidth="1.3" strokeLinecap="round"/><path d="M8.5 3.5c0 1 1 1 1 2M12 3.5c0 1 1 1 1 2" stroke="#9A9DA5" strokeWidth="1.2" fill="none" strokeLinecap="round"/></>,
-  jim: <><ellipse cx="12" cy="8" rx="8" ry="3" fill="#D9DDE8" stroke="#878A8E" strokeWidth="1.1"/><path d="M4 8v7c0 1.7 3.6 3 8 3s8-1.3 8-3V8" fill="#5468C4"/><path d="M7.5 13c1.6-1.3 3.4-1.3 5 0l2.5-1.2v2.4L12.5 13c-1.6 1.3-3.4 1.3-5 0z" fill="#fff"/></>,
-  pam: <><path d="M12 4C6.5 4 3 7.6 3 12c0 4.2 3.5 7.5 7.8 7.5 1.4 0 1.9-1.2 1.4-2.3-.6-1.4.4-2.6 2-2.6h2.3c2.4 0 4.5-1.7 4.5-4.4C21 6.8 17 4 12 4z" fill="#F6D9B8" stroke="#C99A6B" strokeWidth="1.2"/><circle cx="8" cy="10" r="1.6" fill="#E25A83"/><circle cx="11.5" cy="7.6" r="1.6" fill="#3D8BE6"/><circle cx="15.6" cy="8.6" r="1.6" fill="#D29B0B"/><circle cx="7.6" cy="14" r="1.6" fill="#1FA872"/></>,
-  erin: <><ellipse cx="12" cy="9" rx="6" ry="7" fill="#F7C3D2" stroke="#E25A83" strokeWidth="1.2"/><path d="M12 16l-1 1.5h2zM12 17.5c0 2 -2 2.5 -1 4.5" stroke="#E25A83" strokeWidth="1.2" fill="none"/><ellipse cx="9.8" cy="6.8" rx="1.4" ry="2" fill="#fff" opacity=".7"/></>,
-  dwight: <><path d="M12 9c3.6 0 6 2.4 6 5.4 0 3.2-3 5.8-6 7.6-3-1.8-6-4.4-6-7.6C6 11.4 8.4 9 12 9z" fill="#B0306A"/><path d="M12 9c-.5-2.5-2.5-4.5-5-5 .3 2.6 2.2 4.4 5 5zM12 9c.5-2.8 2.4-5 5.2-5.6-.2 2.9-2.2 5-5.2 5.6z" fill="#3FA463"/><path d="M12 22v1.5" stroke="#B0306A" strokeWidth="1.2"/></>,
-  kevin: <><path d="M3.5 11h17l-1.4 7a2.5 2.5 0 0 1-2.5 2H7.4a2.5 2.5 0 0 1-2.5-2z" fill="#E5533D"/><rect x="2.5" y="9.6" width="19" height="2.2" rx="1.1" fill="#B83C2A"/><path d="M8 7.5c0-1.4 1.4-1.4 1.4-2.8M12 7.5c0-1.4 1.4-1.4 1.4-2.8M16 7.5c0-1.4 1.4-1.4 1.4-2.8" stroke="#9A9DA5" strokeWidth="1.2" fill="none" strokeLinecap="round"/></>,
-  angela: <><path d="M5 8l1.5-5 4 3.3h3L17.5 3 19 8c1.3 1.8 2 3.6 2 5.5 0 4-4 6.5-9 6.5s-9-2.5-9-6.5c0-1.9.7-3.7 2-5.5z" fill="#ECECEE" stroke="#878A8E" strokeWidth="1.2"/><circle cx="9" cy="12.5" r="1" fill="#1A1A1A"/><circle cx="15" cy="12.5" r="1" fill="#1A1A1A"/><path d="M11 15h2l-1 1z" fill="#E25A83"/></>,
+  jim: <><path d="M4 17l5-5 3.5 3.5L20 7" fill="none" stroke="#5468C4" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M14 7h6v6" fill="none" stroke="#5468C4" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></>,
+  pam: <><rect x="5" y="3" width="14" height="18" rx="2" fill="#F6D9B8" stroke="#C99A6B" strokeWidth="1.2"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#C99A6B" strokeWidth="1.3" strokeLinecap="round"/><path d="M15.2 15.2l1.3 1.3 2.8-3" fill="none" stroke="#1FA872" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></>,
+  erin: <><rect x="4" y="5" width="16" height="15" rx="2" fill="#F7C3D2" stroke="#E25A83" strokeWidth="1.2"/><path d="M8 3.5v3M16 3.5v3M4 9.5h16" stroke="#E25A83" strokeWidth="1.3" strokeLinecap="round"/><circle cx="9" cy="13.5" r="1.2" fill="#E25A83"/><circle cx="12" cy="13.5" r="1.2" fill="#E25A83"/><circle cx="15" cy="13.5" r="1.2" fill="#E25A83"/><circle cx="9" cy="17" r="1.2" fill="#E25A83"/></>,
+  dwight: <><path d="M4 16l5.5-5.5 3.2 3.2L20 6" fill="none" stroke="#B0306A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9.5" cy="10.5" r="1.6" fill="#3FA463"/><circle cx="12.7" cy="13.7" r="1.6" fill="#3FA463"/><circle cx="20" cy="6" r="1.8" fill="#B0306A"/><path d="M4 19h16" stroke="#B0306A" strokeWidth="1.4" strokeLinecap="round"/></>,
+  kevin: <><circle cx="12" cy="12" r="8.5" fill="#E5533D" stroke="#B83C2A" strokeWidth="1.2"/><path d="M12 12l6.2-3.6A7.2 7.2 0 0 0 12 4.8z" fill="#F9C8AE"/><path d="M12 12V4.8A7.2 7.2 0 0 0 5.3 16.2z" fill="#fff" opacity=".85"/><circle cx="12" cy="12" r="1.6" fill="#B83C2A"/></>,
+  angela: <><rect x="5" y="3.5" width="14" height="17" rx="2" fill="#ECECEE" stroke="#878A8E" strokeWidth="1.2"/><path d="M8 8h8M8 11.5h8M8 15h5.5" stroke="#878A8E" strokeWidth="1.2" strokeLinecap="round"/><path d="M15 15.5l1.4 1.4 2.6-2.8" fill="none" stroke="#E25A83" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></>,
   oscar: <><rect x="6" y="3" width="12" height="18" rx="2" fill="#D8F5E8" stroke="#1FA872" strokeWidth="1.2"/><rect x="8" y="5.5" width="8" height="3.5" rx=".8" fill="#fff" stroke="#1FA872" strokeWidth=".9"/><g fill="#1FA872"><circle cx="9" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="15" cy="12" r=".9"/><circle cx="9" cy="15" r=".9"/><circle cx="12" cy="15" r=".9"/><circle cx="15" cy="15" r=".9"/><circle cx="9" cy="18" r=".9"/><circle cx="12" cy="18" r=".9"/><circle cx="15" cy="18" r=".9"/></g></>,
-  stanley: <><path d="M12 18c-4 0-7-2.5-7-6 0-2.6 2-4.5 4.3-4.5 2.3 0 3.6 1.7 2.7 4.3L8.8 18M12 18c4 0 7-2.5 7-6 0-2.6-2-4.5-4.3-4.5-2.3 0-3.6 1.7-2.7 4.3L15.2 18" fill="none" stroke="#B5772F" strokeWidth="2.6" strokeLinecap="round"/><circle cx="8" cy="10" r=".7" fill="#fff"/><circle cx="16" cy="10" r=".7" fill="#fff"/><circle cx="12" cy="15.5" r=".7" fill="#fff"/></>,
-  phyllis: <><circle cx="11" cy="13" r="7" fill="#F7C3D2" stroke="#E25A83" strokeWidth="1.1"/><path d="M5.5 10c3 1 7 1 11-1M4.6 14c3.5 1.4 8 1.4 12.6-.4M7 18.5c2.5-3 2.8-7.6 1.2-11.6M13 19.8c1.5-3.4 1.6-8.4 0-12.6" stroke="#E25A83" strokeWidth=".9" fill="none"/><path d="M15 4l5 14" stroke="#878A8E" strokeWidth="1.4" strokeLinecap="round"/></>,
-  andy: <><circle cx="9" cy="15" r="6" fill="#FFF3CC" stroke="#B5772F" strokeWidth="1.3"/><circle cx="9" cy="15" r="3.6" fill="#fff" stroke="#D9C9A8"/><path d="M12.8 11.2l7-7" stroke="#8A5A2B" strokeWidth="2.2" strokeLinecap="round"/><path d="M18 3.5l2.5 2.5" stroke="#1A1A1A" strokeWidth="1.6" strokeLinecap="round"/></>,
+  stanley: <><rect x="4" y="7" width="16" height="12" rx="2" fill="#F8DF95" stroke="#B5772F" strokeWidth="1.2"/><path d="M4 11h16" stroke="#B5772F" strokeWidth="1.2"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7" fill="none" stroke="#B5772F" strokeWidth="1.4"/><circle cx="12" cy="15" r="1.4" fill="#B5772F"/></>,
+  phyllis: <><path d="M7 14.5V9.2a5 5 0 0 1 10 0v5.3" fill="none" stroke="#E25A83" strokeWidth="1.5"/><circle cx="8.2" cy="15.8" r="2.4" fill="#F7C3D2" stroke="#E25A83" strokeWidth="1.2"/><circle cx="15.8" cy="15.8" r="2.4" fill="#F7C3D2" stroke="#E25A83" strokeWidth="1.2"/><path d="M12 9.2v3.2" stroke="#E25A83" strokeWidth="1.3" strokeLinecap="round"/><circle cx="12" cy="13.2" r="1.2" fill="#E25A83"/></>,
+  andy: <><rect x="3.5" y="5" width="17" height="12" rx="2" fill="#FFF3CC" stroke="#B5772F" strokeWidth="1.2"/><path d="M7 14V9l4 2.5L15 9v5" fill="none" stroke="#B5772F" strokeWidth="1.4" strokeLinejoin="round"/><path d="M8 20h8M12 17v3" stroke="#B5772F" strokeWidth="1.4" strokeLinecap="round"/></>,
   pete: <><circle cx="10" cy="10" r="6.5" fill="#DDEEFF" stroke="#3D8BE6" strokeWidth="1.2"/><ellipse cx="10" cy="10" rx="2.8" ry="6.5" fill="none" stroke="#3D8BE6" strokeWidth=".9"/><path d="M3.5 10h13" stroke="#3D8BE6" strokeWidth=".9"/><circle cx="15.5" cy="15.5" r="3.6" fill="#fff" stroke="#1A1A1A" strokeWidth="1.4"/><path d="M18.2 18.2l3 3" stroke="#1A1A1A" strokeWidth="2.2" strokeLinecap="round"/></>,
   kelly: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.6" fill="#DDEEFF" stroke="#3D8BE6" strokeWidth="1.2"/><path d="M12 15.5s-3.3-2-3.3-4.2a1.8 1.8 0 0 1 3.3-1 1.8 1.8 0 0 1 3.3 1c0 2.2-3.3 4.2-3.3 4.2z" fill="#E25A83"/></>,
-  ryan: <><path d="M14 3c3.8.6 6.4 3.2 7 7l-7.6 7.6-6-6z" fill="#F9C8AE" stroke="#E57B45" strokeWidth="1.2"/><circle cx="15.4" cy="8.6" r="1.8" fill="#fff" stroke="#E57B45"/><path d="M7.4 11.6L4 12l3-4h4M12.4 16.6L12 20l4-3v-4" fill="#E57B45"/><path d="M6 18c-1 1-1.5 2.6-1.5 2.6S6 20 7 19" stroke="#D29B0B" strokeWidth="1.4" fill="none"/></>,
+  ryan: <><path d="M3 10v4h3l6 3.5V6.5L6 10z" fill="#F9C8AE" stroke="#E57B45" strokeWidth="1.2" strokeLinejoin="round"/><path d="M15 9.2a2.8 2.8 0 0 1 0 5.6" fill="none" stroke="#E57B45" strokeWidth="1.4" strokeLinecap="round"/><path d="M17.6 7a5.2 5.2 0 0 1 0 10" fill="none" stroke="#E57B45" strokeWidth="1.4" strokeLinecap="round"/></>,
   toby: <><path d="M12 21V10" stroke="#8A5A2B" strokeWidth="2"/><path d="M12 10C9 6 5 6 3 8c3-.5 6 .5 9 2zM12 10c3-4 7-4 9-2-3-.5-6 .5-9 2zM12 10c-1-4-4-6.5-7-6.5 2.5 1 5 3.5 7 6.5zM12 10c1-4 4-6.5 7-6.5-2.5 1-5 3.5-7 6.5z" fill="#3FA463"/><ellipse cx="12" cy="21" rx="6" ry="1.3" fill="#F8DF95"/></>,
-  creed: <><path d="M6 20h12l-1.4-6H7.4z" fill="#D9A27A"/><path d="M12 14V9" stroke="#3FA463" strokeWidth="1.6"/><path d="M12 10c-1-2.6-3.6-3.8-6-3.4.6 2.6 3 4 6 3.4zM12 9c1-3 3.8-4.4 6.4-3.8-.6 3-3.4 4.4-6.4 3.8z" fill="#3FA463"/><circle cx="9" cy="17" r=".8" fill="#F6E9C8"/><circle cx="12" cy="16.4" r=".8" fill="#F6E9C8"/><circle cx="15" cy="17.2" r=".8" fill="#F6E9C8"/></>,
-  meredith: <><path d="M12 3l6 15H6z" fill="#A9E3E5" stroke="#169BA3" strokeWidth="1.2"/><circle cx="12" cy="3" r="1.6" fill="#E57B45"/><path d="M8.6 12l6.8 0M7.4 15h9.2" stroke="#169BA3" strokeWidth="1.1"/><circle cx="10" cy="9.5" r=".8" fill="#E25A83"/><circle cx="14" cy="13.5" r=".8" fill="#D29B0B"/></>,
+  creed: <><rect x="5" y="3" width="14" height="18" rx="2" fill="#D8F5E8" stroke="#1FA872" strokeWidth="1.2"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#1FA872" strokeWidth="1.3" strokeLinecap="round"/><path d="M15.2 14.8l1.4 1.4 2.8-3" fill="none" stroke="#1FA872" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></>,
+  meredith: <><rect x="4" y="9" width="7" height="9" rx="1.2" fill="#A9E3E5" stroke="#169BA3" strokeWidth="1.2"/><rect x="13" y="6" width="7" height="12" rx="1.2" fill="#A9E3E5" stroke="#169BA3" strokeWidth="1.2"/><path d="M4 12h7M13 9h7M13 13h7" stroke="#169BA3" strokeWidth="1.1"/><path d="M7.5 6.5V9M16.5 3.5V6" stroke="#169BA3" strokeWidth="1.3" strokeLinecap="round"/></>,
   nick: <><rect x="3" y="12" width="18" height="7" rx="2" fill="#E0E6F7" stroke="#5468C4" strokeWidth="1.2"/><path d="M7 12V5M17 12V5" stroke="#5468C4" strokeWidth="1.4" strokeLinecap="round"/><circle cx="7" cy="15.5" r="1" fill="#1FA872"/><circle cx="10.5" cy="15.5" r="1" fill="#1FA872"/><circle cx="14" cy="15.5" r="1" fill="#D29B0B"/></>,
   sadiq: <><rect x="5" y="10.5" width="14" height="10" rx="2" fill="#E0E6F7" stroke="#5468C4" strokeWidth="1.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#5468C4" strokeWidth="1.6"/><circle cx="12" cy="15" r="1.5" fill="#5468C4"/><path d="M12 15v2.6" stroke="#5468C4" strokeWidth="1.4"/></>,
-  darryl: <><path d="M9 17V5l11-2v12" fill="none" stroke="#169BA3" strokeWidth="1.8"/><ellipse cx="6.8" cy="17.2" rx="2.8" ry="2.2" fill="#169BA3"/><ellipse cx="17.8" cy="15.2" rx="2.8" ry="2.2" fill="#169BA3"/><path d="M9 8.5l11-2" stroke="#169BA3" strokeWidth="1.6"/></>,
+  darryl: <><path d="M3.5 10.5h13l4 3.5v5a1.5 1.5 0 0 1-1.5 1.5h-15.5a1.5 1.5 0 0 1-1.5-1.5v-7a1.5 1.5 0 0 1 1.5-1.5z" fill="#A9E3E5" stroke="#169BA3" strokeWidth="1.2"/><path d="M3.5 14h17" stroke="#169BA3" strokeWidth="1.2"/><path d="M8 7.5h6l2 3H6z" fill="#169BA3"/><circle cx="8" cy="19" r="1.3" fill="#169BA3"/><circle cx="16.5" cy="19" r="1.3" fill="#169BA3"/></>,
+};
+
+/** Core-pack faces that are not hireable cast seats (Legal, Ops, and the rest).
+ *  Same art style as PROP_ART so Team cards never fall back to a letter. */
+export const PACK_PROP_ART: Readonly<Record<string, ReactNode>> = {
+  iris: <><path d="M12 3.5c-2.2 3.2-6 4.4-6 8.2a6 6 0 0 0 12 0c0-3.8-3.8-5-6-8.2z" fill="#D8F5E8" stroke="#1FA872" strokeWidth="1.2"/><path d="M9.5 12.2h5M12 9.8v5.2" stroke="#1FA872" strokeWidth="1.5" strokeLinecap="round"/><path d="M8 20.5h8" stroke="#1FA872" strokeWidth="1.4" strokeLinecap="round"/></>,
+  noah: <><circle cx="12" cy="12" r="3.2" fill="#A9E3E5" stroke="#169BA3" strokeWidth="1.2"/><path d="M12 4.2v2.4M12 17.4v2.4M4.2 12h2.4M17.4 12h2.4M6.4 6.4l1.7 1.7M15.9 15.9l1.7 1.7M17.6 6.4l-1.7 1.7M8.1 15.9l-1.7 1.7" stroke="#169BA3" strokeWidth="1.5" strokeLinecap="round"/><circle cx="12" cy="12" r="1.2" fill="#169BA3"/></>,
+  ruth: <><circle cx="8" cy="9" r="2.6" fill="#F8DF95" stroke="#B5772F" strokeWidth="1.2"/><circle cx="16" cy="9" r="2.6" fill="#F8DF95" stroke="#B5772F" strokeWidth="1.2"/><circle cx="12" cy="16" r="2.6" fill="#F8DF95" stroke="#B5772F" strokeWidth="1.2"/><path d="M10.2 10.2l1.2 3.2M13.8 10.2l-1.2 3.2M10.4 9h3.2" stroke="#B5772F" strokeWidth="1.3" strokeLinecap="round"/></>,
+  andre: <><circle cx="9" cy="8" r="3" fill="#DDEEFF" stroke="#3D8BE6" strokeWidth="1.2"/><path d="M3.5 19c0-3.2 2.5-5 5.5-5s5.5 1.8 5.5 5" fill="none" stroke="#3D8BE6" strokeWidth="1.4" strokeLinecap="round"/><circle cx="17" cy="9" r="2.4" fill="#DDEEFF" stroke="#3D8BE6" strokeWidth="1.2"/><path d="M14.8 14.4c2.6.4 4.7 1.8 4.7 4.6" fill="none" stroke="#3D8BE6" strokeWidth="1.4" strokeLinecap="round"/></>,
+  kenji: <><rect x="4" y="13" width="3.5" height="7" rx="1" fill="#D8F5E8" stroke="#1FA872" strokeWidth="1.1"/><rect x="10.25" y="8" width="3.5" height="12" rx="1" fill="#D8F5E8" stroke="#1FA872" strokeWidth="1.1"/><rect x="16.5" y="4" width="3.5" height="16" rx="1" fill="#D8F5E8" stroke="#1FA872" strokeWidth="1.1"/><path d="M5 11l5-4 4 2 5-5" fill="none" stroke="#1FA872" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></>,
+  lila: <><rect x="4" y="5" width="16" height="14" rx="2" fill="#F6D9B8" stroke="#C99A6B" strokeWidth="1.2"/><path d="M4 10h16M10 5v14" stroke="#C99A6B" strokeWidth="1.2"/><circle cx="7" cy="7.5" r="1" fill="#C99A6B"/><path d="M13 13h4M13 16h3" stroke="#C99A6B" strokeWidth="1.2" strokeLinecap="round"/></>,
+  nora: <><path d="M12 3.5l7 3v5.2c0 4.4-3 7.4-7 8.8-4-1.4-7-4.4-7-8.8V6.5z" fill="#D8F5E8" stroke="#1FA872" strokeWidth="1.2"/><path d="M9 12.2l2.2 2.2 4.2-4.4" fill="none" stroke="#1FA872" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></>,
 };
 
 /** Line icons by job function, stroked in the current color. */
@@ -56,13 +69,27 @@ export const DEPT_ART: Record<DepartmentName, ReactNode> = {
 export const INK_FIXED = '#1A1A1A';
 export const PAPER_FIXED = '#FAFAF8';
 
-export function hasProp(character: string | undefined): character is OfficeCharacterName {
-  return !!character && Object.prototype.hasOwnProperty.call(PROP_ART, character);
+export function hasProp(character: string | undefined): boolean {
+  return !!character && (
+    Object.prototype.hasOwnProperty.call(PROP_ART, character)
+    || Object.prototype.hasOwnProperty.call(PACK_PROP_ART, character)
+  );
+}
+
+/** Cast or pack prop art for a character id, or null when none is drawn. */
+export function propArtFor(character: string | undefined): ReactNode | null {
+  if (!character) return null;
+  if (Object.prototype.hasOwnProperty.call(PROP_ART, character)) {
+    return PROP_ART[character as OfficeCharacterName];
+  }
+  return PACK_PROP_ART[character] ?? null;
 }
 
 /** A character's prop as an SVG, for a desk or a chip. */
-export function PropGlyph({ character, size }: { character: OfficeCharacterName; size: number }) {
-  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" style={{ display: 'block' }}>{PROP_ART[character]}</svg>;
+export function PropGlyph({ character, size }: { character: string; size: number }) {
+  const art = propArtFor(character);
+  if (!art) return null;
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" style={{ display: 'block' }}>{art}</svg>;
 }
 
 /** A department's icon. */
@@ -94,7 +121,7 @@ export function PersonAvatar({ who, size, ring, separator, style, className }: {
   const dark = useAppTheme() === 'dark';
   const god = !!who.isGod;
   const fam = god ? null : family(departmentOf(who), dark);
-  const prop = hasProp(who.character) ? who.character : god ? 'mia' : null;
+  const prop = hasProp(who.character) ? who.character! : god ? 'mia' : null;
   // A prop sits on the light pastel in both themes, so its colors read the
   // same; Mia's white mug sits on ink, which stays dark in both.
   const edge = fam ? `inset 0 0 0 1px ${prop ? fam.litM : fam.m}` : dark ? 'inset 0 0 0 1px var(--cth-line-2)' : 'none';
