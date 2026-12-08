@@ -22,6 +22,7 @@ test('the pill hides exactly while the column shows', () => {
   for (const view of ['office', 'file']) {
     assert.equal(pillHidden('board', view), true, `board on ${view}`);
     assert.equal(pillHidden('person', view), true, `person on ${view}`);
+    assert.equal(pillHidden('lounge', view), true, `lounge on ${view}`);
     assert.equal(pillHidden('closed', view), false, `closed on ${view}`);
   }
   for (const view of ['tasks', 'pulse', 'graph', 'case-study']) {

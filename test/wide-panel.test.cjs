@@ -97,7 +97,7 @@ test('every store action that changes the panel asks the guard first', () => {
   // Value: protects=no way round the discard question; fails_when=one of the six actions sets the panel directly again; why_new=outside voice 1: openNeedsYou and three others bypassed select and setRightColumn; seam=source pin
   const all = read('src/renderer/src/store/store.ts');
   const store = all.slice(all.indexOf('export const useStore = create<State>('));
-  for (const action of ['openAgentProfile', 'openAgentMemory', 'requestCommandCenterTab', 'select', 'setRightColumn', 'openNeedsYou']) {
+  for (const action of ['openAgentProfile', 'openAgentMemory', 'requestCommandCenterTab', 'select', 'setRightColumn', 'openNeedsYou', 'openLounge']) {
     const at = store.indexOf(`  ${action}: (`);
     assert.ok(at > 0, action);
     const body = store.slice(at, at + 400);

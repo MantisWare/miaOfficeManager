@@ -7,6 +7,7 @@ const ROOT = join(__dirname, '..');
 const MAIN_ASSETS = [
   // Knowledge Graph core (pure-JS, no native deps) — required by knowledge.ts.
   ['src/main/kg-core.cjs', 'out/main/kg-core.cjs'],
+  ['src/main/lounge-core.cjs', 'out/main/lounge-core.cjs'],
 ];
 
 for (const [fromRel, toRel] of MAIN_ASSETS) {

@@ -73,6 +73,17 @@ test('an exit says why on screen, and the failure report carries the closed caus
   assert.equal(exitCause('zsh: command not found: claude'), 'not-found');
   assert.equal(exitCause('Segmentation fault'), 'other');
 
+  // Claude Code paints the trust prompt with cursor moves; leftover device-attr
+  // codes must not be the on-screen reason (owner, 2026-12-08).
+  const trustTail = [
+    '\x1b[2GAccessing\x1b[11Gworkspace:',
+    '\x1b[2GYes,\x1b[9GI\x1b[11Gtrust\x1b[17Gthis\x1b[22Gfolder',
+    '\x1b[2G\x1b[38;2;177;185;249m❯\x1b[4GNo,\x1b[8Gexit\x1b[39m',
+    '\x1b[>0q\x1b[>4m\x1b[<u\x1b(B'
+  ].join('\r\r\n');
+  assert.match(exitLine(trustTail), /trust this folder/i);
+  assert.doesNotMatch(exitLine(trustTail), /^[<>0-9qmul(B]+$/);
+
   const c = classifyLogEvent({ kind: 'agent-exit', exitCode: 1, cause: 'unknown-option' });
   assert.deepEqual(c, { kind: 'agent-exit', detail: 'code-1:unknown-option' });
   assert.deepEqual(classifyLogEvent({ kind: 'agent-exit', exitCode: 1, cause: '--remote-control' }), { kind: 'agent-exit', detail: 'code-1' }, 'free text never reaches the report');

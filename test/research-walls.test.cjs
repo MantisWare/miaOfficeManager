@@ -115,6 +115,13 @@ test('the running hook keeps Research out of the office\'s files and everyone el
   assert.ok(denied(call(R.RESEARCH_ID, 'Write', path.join(researchDir, 'inbox', 'a.json'))), 'the inbox is the app\'s');
   assert.ok(denied(call(R.RESEARCH_ID, 'Edit', path.join(researchDir, 'inbox', '.done', 'a.json'))), 'handled mail is the app\'s');
   assert.ok(!denied(call(R.RESEARCH_ID, 'Write', path.join(researchDir, 'drop', 'a.json'))), 'a new file in drop');
+  const loungeInbox = path.join(o.hive.root(), 'lounge', 'inbox.md');
+  fs.mkdirSync(path.dirname(loungeInbox), { recursive: true });
+  fs.writeFileSync(loungeInbox, '---\n---\n', 'utf8');
+  assert.ok(!denied(call(R.RESEARCH_ID, 'Write', loungeInbox)), 'lounge inbox for lounge jobs');
+  assert.ok(!denied(call(R.RESEARCH_ID, 'Read', loungeInbox)), 'read lounge inbox to append');
+  assert.ok(!denied(call('pam', 'Write', loungeInbox)), 'floor member lounge inbox append');
+  assert.ok(denied(call('pam', 'Write', path.join(o.hive.root(), 'lounge', 'index.md'))), 'not the merged index');
   assert.ok(!denied(call(R.RESEARCH_ID, 'Read', path.join(o.desk, 'notes.md'))), 'its desk');
   // It writes nowhere else, inside the walls or out (ship review D2.6).
   for (const file of [path.join(os.homedir(), '.claude', 'settings.json'), path.join(o.base, 'outside', 'x.txt')]) {
@@ -182,7 +189,8 @@ test('the settings written at spawn take the internet from a member\'s shell and
   assert.equal(research.skipAutoPermissionPrompt, true);
   // Its shell writes its drop folder, its notes and its desk, never the inbox,
   // the outbox, or the top of its folder (red team, third ship).
-  assert.deepEqual([...research.sandbox.filesystem.allowWrite].sort(), [path.join(researchDir, 'drop'), path.join(researchDir, 'memory'), o.desk].sort());
+  const loungeInbox = path.join(o.hive.root(), 'lounge', 'inbox.md');
+  assert.deepEqual([...research.sandbox.filesystem.allowWrite].sort(), [path.join(researchDir, 'drop'), path.join(researchDir, 'memory'), o.desk, loungeInbox].sort());
   assert.ok(!research.sandbox.filesystem.allowWrite.includes(researchDir), 'not the top of its folder');
   assert.ok(!research.sandbox.filesystem.allowWrite.includes(o.hive.root()), 'never the hive');
   assert.deepEqual([...research.permissions.additionalDirectories].sort(), [...research.sandbox.filesystem.allowWrite].sort(), 'Claude Code lets the shell write every additional directory too');
