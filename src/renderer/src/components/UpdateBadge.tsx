@@ -96,7 +96,6 @@ export function UpdateBadge() {
 
   const pending = pendingVersion(status, __APP_VERSION__);
   const steps = installSteps(window.cth.platform ?? 'darwin', t);
-  const INK = 'var(--cth-ink-900)';
 
   return (
     <span
@@ -144,8 +143,8 @@ export function UpdateBadge() {
         style={{
           position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 400,
           width: 340, padding: '10px 12px',
-          background: 'var(--cth-paper-100)', color: INK,
-          border: `2px solid ${INK}`, boxShadow: `4px 4px 0 ${INK}`,
+          background: 'var(--cth-card)', color: 'var(--cth-ink)',
+          borderRadius: 'var(--cth-r-lg)', boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-lg)',
           fontFamily: 'var(--cth-font-ui)', fontSize: 12, lineHeight: 1.5, textAlign: 'left'
         }}
       >
@@ -156,7 +155,7 @@ export function UpdateBadge() {
           {t('updateBadge.hoverBody')}
         </div>
         <div style={{
-          marginTop: 8, fontFamily: 'var(--cth-font-mono, monospace)', fontSize: 9,
+          marginTop: 8, fontFamily: 'var(--cth-font-mono, monospace)', fontSize: 10,
           letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--cth-ink-500)'
         }}>{t('updateBadge.onOs', { os: steps.os })}</div>
         <ol style={{ margin: '4px 0 0', paddingLeft: 18, color: 'var(--cth-ink-700)' }}>
@@ -174,8 +173,8 @@ export function UpdateBadge() {
         style={{
           position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 400,
           width: 380, padding: '12px 14px',
-          background: 'var(--cth-paper-100)', color: INK,
-          border: `2px solid ${INK}`, boxShadow: `4px 4px 0 ${INK}`,
+          background: 'var(--cth-card)', color: 'var(--cth-ink)',
+          borderRadius: 'var(--cth-r-lg)', boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-lg)',
           fontFamily: 'var(--cth-font-ui)', fontSize: 12.5, lineHeight: 1.5, textAlign: 'left'
         }}
       >
@@ -204,8 +203,8 @@ export function UpdateBadge() {
         style={{
           position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 400,
           width: 300, padding: '10px 12px',
-          background: 'var(--cth-paper-100)', color: INK,
-          border: `2px solid ${INK}`, boxShadow: `4px 4px 0 ${INK}`,
+          background: 'var(--cth-card)', color: 'var(--cth-ink)',
+          borderRadius: 'var(--cth-r-lg)', boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-lg)',
           fontFamily: 'var(--cth-font-ui)', fontSize: 12.5, lineHeight: 1.5, textAlign: 'left'
         }}
       >
@@ -213,7 +212,7 @@ export function UpdateBadge() {
           <span aria-hidden style={{
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
             width: 18, height: 18, borderRadius: 999,
-            background: 'var(--cth-mint-light, #d0f0e0)', color: 'var(--cth-ink-900)', fontSize: 12
+            background: 'var(--cth-green-soft)', color: 'var(--cth-green-text)', fontSize: 12
           }}>&#10003;</span>
           {t('updateBadge.latestFlash')}
         </div>

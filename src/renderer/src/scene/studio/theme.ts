@@ -24,7 +24,7 @@ export interface SceneTokens {
   board: string; boardBd: string; wall: string; hdesk: [string, string, string];
   tray: [string, string, string]; tray2: [string, string, string];
   hseat: [string, string, string]; hback: [string, string, string];
-  reflOp: [number, number]; mbg: string;
+  reflOp: [number, number]; mbg: string; ink2: string;
   glassB: [string, number, string, number]; glassF: [string, number, string, number];
   glowOp: [number, number]; tokBg: string; stem: string; pole: string; scr0: string;
   req: string; coral: string; green: string; blue: string; violet: string; amber: string; indigo: string;
@@ -47,7 +47,7 @@ const LIGHT: SceneTokens = {
   board: '#FFFFFF', boardBd: '#DCDCD6', wall: '#FFFFFF', hdesk: ['#FFFFFF', '#E4E4E0', '#C8C8C4'],
   tray: ['#FFFFFF', '#E8E8E4', '#D4D4CE'], tray2: ['#FFFFFF', '#F4F4F1', '#E8E8E4'],
   hseat: ['#FFFFFF', '#E4E4E0', '#C8C8C4'], hback: ['#FFFFFF', '#ECECE9', '#D4D4CE'],
-  reflOp: [0.22, 0.18], mbg: '#1A1A1A',
+  reflOp: [0.22, 0.18], mbg: '#1A1A1A', ink2: '#3F3F42',
   glassB: ['#FFFFFF', 0.82, '#E8EEFC', 0.38], glassF: ['#FFFFFF', 0.46, '#F4F7FF', 0.14],
   glowOp: [0.36, 0.12], tokBg: '#FFFFFF', stem: '#A8A8A4', pole: '#B8B8B4', scr0: '#FFFFFF',
   req: '#2965EC', coral: '#DC2626', green: '#1B7A32', blue: '#2965EC', violet: '#5E6A78', amber: '#B7791F', indigo: '#1A1A1A'
@@ -58,7 +58,7 @@ const DARK: SceneTokens = {
   rim: '#FFFFFF', rimOp: 0.1,
   platSh: '#000000', platShOp: 0.55, platL: '#18191E', platR: '#111215', bandOp: 0.08,
   floor0: '#1A1B20', floor1: '#141518', grid: '#FFFFFF', gridOp: 0.05, edgeF: '#2E313A', edgeB: '#1E2026',
-  markFill: '#85858A', markOp: 1,
+  markFill: '#9A9DA5', markOp: 1,
   flowSh: '#000000', flowShOp: 0.3, under: '#111215', underOp: 0.85,
   papSh: '#000000', papShOp: 0.35, papL: '#18191E', papR: '#111215', papTop: '#1E2026',
   postB: ['#2E313A', '#1E2026', '#141518'], postP: ['#3A3C42', '#2A2C32', '#1E2026'], boxFront: '#24262C',
@@ -67,14 +67,14 @@ const DARK: SceneTokens = {
   kb: '#3A3C42', kbBd: '#4A4C52', mug: '#D8D8DC',
   seat: ['#2E313A', '#24262C', '#1A1B20'], back: ['#3A3C42', '#2A2C32', '#1E2026'], pot: ['#2E313A', '#24262C', '#1A1B20'],
   scrOff: '#101114', spillOp: 0.22, bub: '#141518', bubBd: '#1C2740', inset: '#FFFFFF', insetOp: 0.08,
-  hbBase: ['#1E2026', '#18191E', '#111215'], hbFloor: ['#24262C', '#1A1B20', '#141518'], ring: '#2965EC',
+  hbBase: ['#1E2026', '#18191E', '#111215'], hbFloor: ['#24262C', '#1A1B20', '#141518'], ring: '#9BB6F5',
   board: '#141518', boardBd: '#2E313A', wall: '#2965EC', hdesk: ['#2A2C32', '#1E2026', '#141518'],
   tray: ['#2E313A', '#24262C', '#1A1B20'], tray2: ['#3A3C42', '#2E313A', '#24262C'],
   hseat: ['#2E313A', '#24262C', '#1A1B20'], hback: ['#3A3C42', '#2A2C32', '#1E2026'],
-  reflOp: [0.06, 0.05], mbg: '#2965EC',
+  reflOp: [0.06, 0.05], mbg: '#0B0C0E', ink2: '#C8C8CC',
   glassB: ['#9BB6F5', 0.18, '#2965EC', 0.08], glassF: ['#C5D4FA', 0.1, '#2965EC', 0.04],
   glowOp: [0.5, 0.18], tokBg: '#141518', stem: '#5A5A60', pole: '#6E6E74', scr0: '#F4F7FF',
-  req: '#9BB6F5', green: '#4ECB71', blue: '#9BB6F5', violet: '#C5CDD6', amber: '#E9C46A', indigo: '#F1F1EF'
+  req: '#9BB6F5', coral: '#EF4444', green: '#4ECB71', blue: '#9BB6F5', violet: '#C5CDD6', amber: '#E9C46A', indigo: '#F1F1EF'
 };
 
 export function sceneTokens(dark: boolean): SceneTokens {

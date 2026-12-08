@@ -5,8 +5,10 @@ import { useEffect, useRef } from 'react';
 import { useStore, type Agent, type QueuedMessage, type StationKind, type ToolKind } from '@/store/store';
 import {
   buildSpawnCommand,
+  engineDefaultModel,
   inferAgentProvider,
   isClaudeProvider,
+  officeEngine,
   tokenizeCommand,
   type HarnessConfig
 } from '@/store/config';
@@ -337,10 +339,10 @@ async function startBusinessTeam(config: HarnessConfig): Promise<void> {
   }
   const reg = await window.cth.hiveRegistry().catch(() => null);
 
-  const provider = inferAgentProvider(config.defaultCommand);
-  // Same seed as the hire dialog: Claude reads defaultModel, other engines their
-  // own entry (setup writes whichever Mia's pick needs).
-  const model = isClaudeProvider(provider) ? config.defaultModel : config.providerDefaultModels?.[provider];
+  // OpenRouter and Codex share the `codex` binary; godProvider is the office
+  // engine. Same seed as hire: officeEngine + engineDefaultModel.
+  const provider = officeEngine(config);
+  const model = engineDefaultModel(config, provider);
   const command = buildSpawnCommand(config, model, provider);
   const [exe, ...args] = tokenizeCommand(command.trim());
   const castName = (c?: string): OfficeCharacterName =>

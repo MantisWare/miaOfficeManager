@@ -547,11 +547,11 @@ function StatsSign({ at: [x, y], stats, T, dark }: { at: Pt; stats: { delegated:
   const bg = dark ? '#0B0C0E' : '#1A1A1A';
   const items: [string, number, string][] = [
     // arrow out of a box: handed out
-    ['M2,7 L7,2 M4,2 H7 V5 M1,3 V8 H6', stats.delegated, '#C9C3FF'],
+    ['M2,7 L7,2 M4,2 H7 V5 M1,3 V8 H6', stats.delegated, '#9BB6F5'],
     // a bell: waiting on the owner
-    ['M2,6 Q2,2 4.5,2 Q7,2 7,6 L8,7 H1 Z M3.6,8 H5.4', stats.toYou, stats.toYou > 0 ? '#FF8C90' : '#C9C3FF'],
+    ['M2,6 Q2,2 4.5,2 Q7,2 7,6 L8,7 H1 Z M3.6,8 H5.4', stats.toYou, stats.toYou > 0 ? '#FCA5A5' : '#9BB6F5'],
     // a pin: kept for himself
-    ['M4.5,1 L7,3.5 L5.5,4 L4,6.5 L2.5,5 L5,3.5 Z M3,6 L1,8', stats.kept, '#C9C3FF']
+    ['M4.5,1 L7,3.5 L5.5,4 L4,6.5 L2.5,5 L5,3.5 Z M3,6 L1,8', stats.kept, '#9BB6F5']
   ];
   return (
     <g transform={`matrix(1,0.5,0,1,${x.toFixed(1)},${y.toFixed(1)})`}>
@@ -566,7 +566,7 @@ function StatsSign({ at: [x, y], stats, T, dark }: { at: Pt; stats: { delegated:
       {stats.ctx !== null && (
         <>
           <rect x={4} y={H - 3} width={W - 8} height={1.4} rx={0.7} fill="#FFFFFF" opacity={0.15} />
-          <rect x={4} y={H - 3} width={(W - 8) * Math.min(1, stats.ctx / 100)} height={1.4} rx={0.7} fill={stats.ctx >= 85 ? '#FF8C90' : stats.ctx >= 65 ? '#F2B45A' : '#9D90FF'} />
+          <rect x={4} y={H - 3} width={(W - 8) * Math.min(1, stats.ctx / 100)} height={1.4} rx={0.7} fill={stats.ctx >= 85 ? '#FCA5A5' : stats.ctx >= 65 ? '#E9C46A' : '#9BB6F5'} />
         </>
       )}
     </g>

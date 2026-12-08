@@ -58,20 +58,20 @@ const lightTheme = {
   selectionBackground: '#EAEAE6',
   selectionForeground: '#1A1A1A',
   black:        '#1A1A1A',
-  red:          '#D1453B',
-  green:        '#20904B',    // deep green → readable as text on white
-  yellow:       '#9C6B00',    // deep amber → readable as text on white
-  blue:         '#2B6CB0',
-  magenta:      '#8A5CF0',
-  cyan:         '#1F9C94',
-  white:        '#3D3A52',   // default "white" text → dark, so it's visible
-  brightBlack:  '#6C6884',
-  brightRed:    '#E0584E',
-  brightGreen:  '#2E9E54',
-  brightYellow: '#B8860B',
-  brightBlue:   '#3B7DC4',
-  brightMagenta:'#9B72F2',
-  brightCyan:   '#2BA89F',
+  red:          '#B91C1C',    // coral text, readable on white
+  green:        '#166534',    // green text, readable on white
+  yellow:       '#8A5A10',    // amber text, readable on white
+  blue:         '#1D4ED8',
+  magenta:      '#3E4854',    // slate; the brand has no purple
+  cyan:         '#1A6B64',
+  white:        '#3F3F42',    // default "white" text → ink-2, so it's visible
+  brightBlack:  '#62656B',
+  brightRed:    '#DC2626',
+  brightGreen:  '#1B7A32',
+  brightYellow: '#9C6B00',    // lighter than amber text, still 4.5:1 on white
+  brightBlue:   '#2965EC',
+  brightMagenta:'#5E6A78',
+  brightCyan:   '#147A72',
   brightWhite:  '#1A1A1A'
 };
 
@@ -90,22 +90,22 @@ const darkTheme = {
   cursorAccent: '#141518',
   selectionBackground: '#2E313A',
   selectionForeground: '#ECECEE',
-  black:        '#24233A',
-  red:          '#E08C82',
-  green:        '#74C096',
-  yellow:       '#CFAA57',
-  blue:         '#6FB3C4',
-  magenta:      '#A896E3',
-  cyan:         '#6FB3C4',
+  black:        '#18191E',
+  red:          '#EF4444',
+  green:        '#4ECB71',
+  yellow:       '#E9C46A',
+  blue:         '#9BB6F5',
+  magenta:      '#9AA3AD',
+  cyan:         '#7DCFC6',
   white:        '#ECECEE',
-  brightBlack:  '#A5A2B8',
-  brightRed:    '#EBA39C',
-  brightGreen:  '#96CDA9',
-  brightYellow: '#E5C87E',
-  brightBlue:   '#8FC5D1',
-  brightMagenta:'#C0B3EB',
-  brightCyan:   '#8FC5D1',
-  brightWhite:  '#EFEDE9'
+  brightBlack:  '#9A9DA5',
+  brightRed:    '#FCA5A5',
+  brightGreen:  '#8EE4AE',
+  brightYellow: '#F3D98A',
+  brightBlue:   '#C5D4FA',
+  brightMagenta:'#C5CDD6',
+  brightCyan:   '#A8E4DC',
+  brightWhite:  '#ECECEE'
 };
 
 const THEMES: Record<PtyTheme, typeof lightTheme> = { light: lightTheme, dark: darkTheme };

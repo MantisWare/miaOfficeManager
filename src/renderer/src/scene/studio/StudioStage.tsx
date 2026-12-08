@@ -425,7 +425,7 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
         {/* The stage's light (DESIGN.md 3.8) and a faint dot grid toward the edges. */}
         <div aria-hidden="true" style={{
           position: 'absolute', inset: 0,
-          background: `radial-gradient(900px 520px at ${fitW / 2}px 48%, ${dark ? '#211F31' : '#FFFFFF'} 0%, transparent 70%)`
+          background: `radial-gradient(900px 520px at ${fitW / 2}px 48%, #FFFFFF 0%, transparent 70%)`
         }} />
         <svg
           ref={svgRef}
@@ -883,16 +883,16 @@ function sentence(s: string): string {
 
 const deptTab: CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 4,
-  fontSize: 9.5, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--cth-ink-2)',
+  fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--cth-ink-2)',
   background: 'var(--cth-card)', boxShadow: 'inset 0 0 0 1px var(--cth-line-2)', borderRadius: 6, padding: '2px 6px', lineHeight: '12px'
 };
 const sticky: CSSProperties = {
-  fontFamily: 'var(--cth-font-mono)', fontSize: 10, fontWeight: 600, color: '#6B5200', background: '#FFE58A',
+  fontFamily: 'var(--cth-font-mono)', fontSize: 10, fontWeight: 600, color: '#8A5A10', background: '#FBF3E4',
   border: 'none', borderRadius: '2px 2px 6px 2px', width: 17, height: 17, display: 'grid', placeItems: 'center', padding: 0,
   transform: 'rotate(-5deg)', boxShadow: '0 1px 2px rgba(120,90,0,.25)', cursor: 'pointer'
 };
 const forYouBadge: CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 9.5, fontWeight: 600, lineHeight: '12px', whiteSpace: 'nowrap',
+  display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 600, lineHeight: '13px', whiteSpace: 'nowrap',
   color: 'var(--cth-coral-text)', background: 'var(--cth-coral-soft)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--cth-coral-base) 35%, transparent)',
   borderRadius: 999, padding: '2px 7px 2px 5px'
 };

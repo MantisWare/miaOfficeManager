@@ -9,7 +9,10 @@ import { fieldLabel, groupName, hint, panelStyle } from './fieldText';
 import { useDialog } from '@/shell/useDialog';
 import { useBackdropClose } from '@/hooks/useBackdropClose';
 import { useTranslation } from 'react-i18next';
-import { agentModels, type HarnessConfig } from '@/store/config';
+import { engineDefaultModel, modelsForProvider, officeEngine, type HarnessConfig } from '@/store/config';
+import { isClaudeProvider, providerPreset } from '@shared/agentProvider';
+import { OpenRouterKeyForm } from './GetMiaReady';
+import { ModelChoice } from './ModelChoice';
 import { useStore } from '@/store/store';
 import { clearLocalState, restoreLocalState, snapshotLocalState } from '@/store/localState';
 import { plainReasonKey } from '@/store/plainReason';
@@ -229,10 +232,21 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
     setAutoModeOn(next);
     stage({ autoMode: next } as Partial<HarnessConfig>);
   };
-  const [defaultModelSel, setDefaultModelSel] = useState<string>(cfgX.defaultModel ?? 'claude-fable-5');
+  const office = officeEngine(cfgX);
+  const savedOfficeModel = engineDefaultModel(cfgX, office) ?? cfgX.godModel ?? '';
+  const [defaultModelSel, setDefaultModelSel] = useState<string>(savedOfficeModel);
+  useEffect(() => { setDefaultModelSel(savedOfficeModel); }, [savedOfficeModel]);
   const saveDefaultModel = (id: string): void => {
     setDefaultModelSel(id);
-    stage({ defaultModel: id } as Partial<HarnessConfig>);
+    if (isClaudeProvider(office)) {
+      stage({ defaultModel: id, godModel: id, godProvider: office });
+      return;
+    }
+    stage({
+      godProvider: office,
+      godModel: id,
+      providerDefaultModels: { ...(cfgX.providerDefaultModels ?? {}), [office]: id }
+    });
   };
   const [maxTurnsVal, setMaxTurnsVal] = useState<string>(cfgX.maxTurns != null ? String(cfgX.maxTurns) : '');
   // The Claude plan's price a month, for Pulse's split by share of the work.
@@ -873,6 +887,7 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
                   {activeSection === 'Agents' && (
                     <>
                       <ClaudeSignInSettings />
+                      <OpenRouterKeyForm />
 
                       <div style={group}>
                         <h3 style={groupName}>
@@ -880,23 +895,33 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
                         </h3>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                           <span style={hint}>
-                            {t('settings.agentsModels.defaultModelDesc', { godName })}
+                            {providerPreset(office).label}. {t('settings.agentsModels.defaultModelDesc', { godName })}
                           </span>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                            {agentModels().map((m) => (
-                              <button
-                                key={m.label}
-                                onClick={() => { if (m.id) void saveDefaultModel(m.id); }}
-                                style={{
-                                  borderRadius: 'var(--cth-r-md)',
-                                  padding: '3px 8px 1px', border: 'none', cursor: 'pointer',
-                                  fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-900)',
-                                  background: defaultModelSel === m.id ? 'var(--cth-sky-light)' : 'var(--cth-cream-100)',
-                                  boxShadow: defaultModelSel === m.id ? 'inset 0 0 0 1.5px var(--cth-indigo)' : 'inset 0 0 0 1px var(--cth-ink-100)'
-                                }}
-                              >{m.label}</button>
-                            ))}
-                          </div>
+                          {office === 'openrouter' ? (
+                            <ModelChoice
+                              provider="openrouter"
+                              model={defaultModelSel || undefined}
+                              ariaLabel={t('settings.agentsModels.defaultModel')}
+                              onModel={(id) => { if (id) saveDefaultModel(id); }}
+                              style={{ ...fieldInputStyle, width: 'min(100%, 360px)' }}
+                            />
+                          ) : (
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                              {modelsForProvider(office).map((m) => (
+                                <button
+                                  key={m.label}
+                                  onClick={() => { if (m.id) void saveDefaultModel(m.id); }}
+                                  style={{
+                                    borderRadius: 'var(--cth-r-md)',
+                                    padding: '3px 8px 1px', border: 'none', cursor: 'pointer',
+                                    fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-900)',
+                                    background: defaultModelSel === m.id ? 'var(--cth-sky-light)' : 'var(--cth-cream-100)',
+                                    boxShadow: defaultModelSel === m.id ? 'inset 0 0 0 1.5px var(--cth-indigo)' : 'inset 0 0 0 1px var(--cth-ink-100)'
+                                  }}
+                                >{m.label}</button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
 

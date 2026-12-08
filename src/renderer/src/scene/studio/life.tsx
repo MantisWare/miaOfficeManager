@@ -389,8 +389,8 @@ function colorOf(kind: FlightKind, T: SceneTokens, own?: string): string {
     case 'done': return T.green;
     case 'propose': return T.amber;
     case 'clock': return T.amber;
-    case 'inform': return '#9C98B8';
-    case 'refuse': return '#4A4660';
+    case 'inform': return T.stem;
+    case 'refuse': return T.ink2;
     case 'mail': case 'chat': case 'note-plane': return own ?? T.req;
     case 'owner': return T.indigo;
     default: return T.req;

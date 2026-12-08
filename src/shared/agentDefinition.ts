@@ -107,6 +107,12 @@ export interface AgentDefinitionV2 {
   id: string;
   /** Office cast sprite id (`pam`, `oscar`); unknown values fall back at render. */
   character?: string;
+  /**
+   * The name on the card and in the office. The sprite id stays put, so a
+   * pack can rename Finance without losing the portrait. Absent means the
+   * sprite id, capitalized.
+   */
+  name?: string;
   /** Job title shown on the card: "Admin", "Finance". */
   role: string;
   /** One plain sentence describing the job, shown on the team picker. */
@@ -168,6 +174,7 @@ const KNOWN_KEYS: readonly string[] = [
   'schemaVersion',
   'id',
   'character',
+  'name',
   'role',
   'summary',
   'does',
@@ -258,6 +265,7 @@ export function validateAgentDefinition(
   const role = cappedString(o.role, 40, 'role', out, true);
   const summary = cappedString(o.summary, 200, 'summary', out, true);
   const character = cappedString(o.character, 24, 'character', out)?.toLowerCase();
+  const name = shapedString(o.name, /^[\p{L}][\p{L}\p{M} '\u2019]{0,23}$/u, 'name', out, 'a first name');
   const modelTier = enumField(o.modelTier, ['best', 'fast'] as const, 'modelTier', out);
   const tokenCap = intInRange(o.tokenCap, 1, MAX_AGENT_TOKEN_CAP, 'tokenCap', out);
   const firstAction = cappedString(o.firstAction, 200, 'firstAction', out);
@@ -332,6 +340,7 @@ export function validateAgentDefinition(
       connections,
       tools,
       ...(character ? { character } : {}),
+      ...(name ? { name } : {}),
       ...(modelTier ? { modelTier } : {}),
       ...(tokenCap ? { tokenCap } : {}),
       ...(firstAction ? { firstAction } : {}),

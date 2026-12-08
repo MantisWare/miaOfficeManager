@@ -2,10 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { ErrorBoundary, reportRendererFailure } from './components/ErrorBoundary';
-// The brand kit's M (branding/logo/mark), for the window icon and the
-// loading screen.
-import brandMark from '@brandkit/logo/mark/mark-light.svg?url';
+import brandMarkLight from '@brandkit/logo/mark/mark-light.svg?url';
+import brandMarkDark from '@brandkit/logo/mark/mark-dark.svg?url';
+import brandFavicon from '@brandkit/web/favicon.svg?url';
 import './design/global.css';
+import './design/theme';
 import './i18n';
 
 // The code arrived and runs: main's boot watchdog reads this flag from the
@@ -16,16 +17,19 @@ import './i18n';
 const favicon = document.createElement('link');
 favicon.rel = 'icon';
 favicon.type = 'image/svg+xml';
-favicon.href = brandMark;
+favicon.href = brandFavicon;
 document.head.appendChild(favicon);
 
 const splashMark = document.querySelector('#cth-splash .mk');
 if (splashMark) {
-  const img = document.createElement('img');
-  img.src = brandMark;
-  img.alt = "MiaOfficeManager";
-  img.style.cssText = 'height:56px;width:auto;display:block';
-  splashMark.replaceWith(img);
+  for (const [theme, src] of [['light', brandMarkLight], ['dark', brandMarkDark]]) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = '';
+    img.className = `cth-lockup-${theme}`;
+    img.width = img.height = 56;
+    splashMark.appendChild(img);
+  }
 }
 
 // Errors outside a render (an event handler, a timer, a promise) are failure

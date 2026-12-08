@@ -19,11 +19,11 @@
   --cth-chrome:       #ECECE9;
   --cth-ink:          #1A1A1A;
   --cth-ink-2:        #3F3F42;
-  --cth-ink-3:        #6C6C70;
+  --cth-ink-3:        #62656B;
   --cth-ink-4:        #A8A8A4;
   --cth-line:         #E8E8E4;
   --cth-line-2:       #DCDCD6;
-  --cth-line-input:   #8A8A86;
+  --cth-line-input:   #878A8E;
   --cth-neutral-soft: #F0F0ED;
 
   /* Accents follow the Mia surface system: ink for selection, red for needs
@@ -68,7 +68,7 @@
   /* Ink ramp */
   --cth-ink-900: #1A1A1A;
   --cth-ink-700: #3F3F42;
-  --cth-ink-500: #6C6C70;
+  --cth-ink-500: var(--cth-ink-3);
   --cth-ink-300: #A8A8A4;
   --cth-ink-100: #E8E8E4;
 
@@ -84,7 +84,7 @@
   --cth-status-idle:       #A8A8A4;
   --cth-status-thinking:   #5E6A78;
   --cth-status-working:    #2965EC;
-  --cth-status-waiting:    #6C6C70;
+  --cth-status-waiting:    var(--cth-ink-3);
   --cth-status-blocked:    #DC2626;
   --cth-status-success:    #1B7A32;
   --cth-status-ghost:      #DCDCD6;
@@ -155,11 +155,11 @@
   --cth-chrome:       #101114;
   --cth-ink:          #ECECEE;
   --cth-ink-2:        #C8C8CC;
-  --cth-ink-3:        #85858A;
+  --cth-ink-3:        #9A9DA5;
   --cth-ink-4:        #6E6E74;
   --cth-line:         rgba(255, 255, 255, .08);
   --cth-line-2:       rgba(255, 255, 255, .14);
-  --cth-line-input:   #6E6E74;
+  --cth-line-input:   #777B86;
   --cth-neutral-soft: #1A1B20;
 
   --cth-coral-base: #EF4444;  --cth-coral-soft: rgba(239, 68, 68, .16);   --cth-coral-text: #FCA5A5;
@@ -192,7 +192,7 @@
 
   --cth-ink-900: #ECECEE;
   --cth-ink-700: #C8C8CC;
-  --cth-ink-500: #85858A;
+  --cth-ink-500: var(--cth-ink-3);
   --cth-ink-300: #6E6E74;
   --cth-ink-100: #1E2026;
 
@@ -206,7 +206,7 @@
   --cth-status-idle:       #6E6E74;
   --cth-status-thinking:   #C5CDD6;
   --cth-status-working:    #9BB6F5;
-  --cth-status-waiting:    #85858A;
+  --cth-status-waiting:    var(--cth-ink-3);
   --cth-status-blocked:    #EF4444;
   --cth-status-success:    #4ECB71;
   --cth-status-ghost:      #3A3C42;

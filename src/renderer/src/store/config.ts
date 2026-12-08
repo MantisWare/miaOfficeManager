@@ -410,6 +410,27 @@ export function teamDefaultsFromMia(
   return patch;
 }
 
+/** The office engine: the saved one when this build offers it. A bare `codex`
+ *  command is GPT, so OpenRouter is read from `godProvider`, not the command. */
+export function officeEngine(config: { godProvider?: AgentProvider; defaultCommand?: string }): AgentProvider {
+  const saved = config.godProvider;
+  if (saved && BUILD_ENGINES.includes(saved)) return saved;
+  const inferred = inferAgentProvider(config.defaultCommand);
+  return BUILD_ENGINES.includes(inferred) ? inferred : BUILD_ENGINES[0];
+}
+
+/** The model a new member on this engine starts with. OpenRouter has no CLI
+ *  default, so an unset office model is GLM 5.3. */
+export function engineDefaultModel(
+  config: { defaultModel?: string; providerDefaultModels?: Partial<Record<AgentProvider, string>> },
+  provider: AgentProvider
+): string | undefined {
+  if (isClaudeProvider(provider)) return config.defaultModel;
+  const saved = config.providerDefaultModels?.[provider];
+  if (saved) return saved;
+  return provider === 'openrouter' ? providerPreset(provider).recommendedOrchestratorModel : undefined;
+}
+
 /** Native <select> values must carry both provider and model because each
  *  provider has its own "default" option and model namespace. */
 export function encodeProviderModel(provider: AgentProvider, model?: string): string {

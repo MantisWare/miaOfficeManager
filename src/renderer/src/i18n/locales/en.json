@@ -299,7 +299,7 @@
     },
     "agentsModels": {
       "defaultModel": "Default agent model",
-      "defaultModelDesc": "Every newly spawned Claude team member starts on this model unless another is picked for that member. {{godName}} has a separate model setting. Marked \"· default\" in the model pickers.",
+      "defaultModelDesc": "New team members on the office engine start on this model unless another is picked for that member. A new model applies the next time a member starts.",
       "advanced": "Advanced",
       "maxTurns": "Max turns per run",
       "maxTurnsTip": "A turn is one tool call, so several tools called at once use several turns. A run starts when a team member gets a message and lasts until the next one.",
@@ -467,6 +467,7 @@
     "character": "Character",
     "pick": "Pick",
     "provider": "Provider",
+    "engine": "Engine",
     "model": "Model",
     "command": "Command",
     "role": "Role",
@@ -658,7 +659,8 @@
     "providerBlurb": {
       "claude": "Claude Code (Anthropic)",
       "codex": "Codex (OpenAI)",
-      "gemini": "Gemini CLI (Google Gemini)"
+      "gemini": "Gemini CLI (Google Gemini)",
+      "openrouter": "OpenRouter on the Codex app, with one office API key. Search the model list to pick one; GLM 5.3 Flash is the default."
     },
     "home": {
       "desc": "Create a new, empty folder for the app to call home. Everything the app remembers (its own settings and your agents' memory) is stored here. Something like ~/HarnessAgents works well. We'll create it for you if it doesn't exist.",
@@ -669,8 +671,8 @@
       "syncWarning": "Keep it out of Dropbox, OneDrive, Google Drive and iCloud Drive, and out of Desktop or Documents if your computer backs those up to the cloud. The app writes here constantly, and syncing can corrupt your team's memory and break the link the app uses to keep them in check. The suggested ~/HarnessAgents is safe."
     },
     "orchestrator": {
-      "desc": "{{godName}} is your office manager. She reads your requests, breaks them into tasks, and hands them to the right team member. She runs the floor; you own the business. She runs on Claude Code. Pick which Claude model she uses.",
-      "cliAgent": "<strong>Claude Code</strong>, made by Anthropic, is the AI that powers your office. It runs right here on this computer. <strong>Your manager</strong> is always on and runs your whole office. We recommend Opus 5.5, the newest model.",
+      "desc": "{{godName}} is your office manager. She reads your requests, breaks them into tasks, and hands them to the right team member. She runs the floor; you own the business. Pick her engine and model. Each team member can use a different one later.",
+      "cliAgent": "The engine you pick runs on this computer. <strong>Your manager</strong> is always on and runs your whole office. A new engine or model applies the next time that member starts.",
       "recommended": "Recommended",
       "workersOnly": "Workers only",
       "workersOnlyHint": "Can't drain hive mail yet, so it can't run your office. Still available when hiring workers.",
@@ -726,7 +728,7 @@
     "team": {
       "intro": "Suggested for {{pack}}. Pick whoever you want, and you can hire more later.",
       "introTip": "{{godName}} hands each job to the right person on your team. Your team remembers what you tell them, asks before posting online or spending money, and you see all their work on one screen.",
-      "introOther": "Start with {{godName}} and Oscar. Once your office is running, {{godName}} will ask you a few questions and suggest who else to hire.",
+      "introOther": "Start with {{godName}} and Nadia. Once your office is running, {{godName}} will ask you a few questions and suggest who else to hire.",
       "folderLine": "Each person works in their own folder inside {{root}}.",
       "folderNote": "Everyone works in their own folder, inside {{root}}, which is {{godName}}'s. Put the documents each person needs in their folder. They'll read them and save their work there, and only they and {{godName}} can open it. Company wide information, policies and rules go in Settings, Memory & Knowledge, where every team member can search them.",
       "managerName": "{{godName}} · Office Manager",
@@ -2089,6 +2091,13 @@
       "not-sent": "Not sent"
     }
   },
+  "models": {
+    "search": "Search models…",
+    "noMatch": "No models match that search.",
+    "other": "Other model",
+    "otherHint": "Pick a model from the list.",
+    "otherInvalid": "Pick a model from the list."
+  },
   "engineSetup": {
     "title": "Get {{godName}} ready",
     "info": "{{godName}} runs on Claude Code, on your Claude plan. You install it and sign in once on this computer.",
@@ -2138,6 +2147,11 @@
       "store": "Could not save the key on this computer. Try again."
     },
     "signInUnknown": "Could not check sign in. Sign in if Claude asks.",
+    "openRouter": "OpenRouter",
+    "openRouterNeeded": "Paste the office OpenRouter API key. It is saved on this computer and never shown again.",
+    "openRouterSaved": "An OpenRouter key is saved. A new key replaces it. Members on OpenRouter use it the next time they start.",
+    "openRouterInfo": "One key for the whole office. Create one at openrouter.ai. It is not written into a config file.",
+    "openRouterPlaceholder": "sk-or-…",
     "cardTitleTeam": "Some of your team can't start yet"
   },
   "officeBreak": {
