@@ -1,7 +1,7 @@
 # The reports repo's promotion Action (docs/designs/auto-report-failures.md).
 # Copy to .github/workflows/promote.yml in the private reports repo, beside
 # promote.cjs, at setup. Secret: MAIN_ISSUES_TOKEN (fine grained, owned by
-# agentvivekkumar, Issues read and write on agentvivekkumar/miaofficemanager only).
+# agentvivekkumar, Issues read and write on MantisWare/miaOfficeManager only).
 name: Promote reports
 
 on:

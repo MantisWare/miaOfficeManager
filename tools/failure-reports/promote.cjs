@@ -20,7 +20,7 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 
-const MAIN_REPO = 'agentvivekkumar/miaofficemanager';
+const MAIN_REPO = 'MantisWare/miaOfficeManager';
 const MAX_REPORTS = 50;
 const MAX_QUEUE = 200;
 /** Queued reports get at most this many of the 50; the rest is for new ones. */
