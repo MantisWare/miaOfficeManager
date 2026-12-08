@@ -23,6 +23,7 @@ import type { OpenAttachmentResult, OriginalResult } from '../shared/emailLink';
 import type { ClaudeConnectorsState } from '../shared/claudeConnectors';
 import type { ScheduledMission, ScheduleRequest } from '../shared/missions';
 import type { LoungeBriefing } from '../shared/loungeBriefings';
+import type { DesktopInput, DesktopStatus, TeachStopResult } from '../shared/agentDesktop';
 import type { MailProposal, ProposalDecision, StandingApproval } from '../shared/mailProposals';
 import type { WhatsAppAccount } from '../shared/whatsapp';
 import type { GitHubCapability, HeldWrite } from '../shared/github';
@@ -1637,6 +1638,19 @@ const api = {
     list: (): Promise<LoungeBriefing[]> => ipcRenderer.invoke('lounge:list'),
     delete: (id: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('lounge:delete', id),
     prune: (days?: number): Promise<{ removed: number }> => ipcRenderer.invoke('lounge:prune', days)
+  },
+
+  computer: {
+    status: (agentId: string): Promise<DesktopStatus> => ipcRenderer.invoke('computer:status', agentId),
+    ensure: (agentId: string): Promise<DesktopStatus> => ipcRenderer.invoke('computer:ensure', agentId),
+    stop: (agentId: string): Promise<DesktopStatus> => ipcRenderer.invoke('computer:stop', agentId),
+    frame: (agentId: string): Promise<{ ok: boolean; pngBase64: string | null; error?: string }> => ipcRenderer.invoke('computer:frame', agentId),
+    input: (agentId: string, event: DesktopInput): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('computer:input', agentId, event),
+    watch: (agentId: string, on: boolean): Promise<{ ok: boolean }> => ipcRenderer.invoke('computer:watch', agentId, on),
+    takeControl: (agentId: string): Promise<DesktopStatus> => ipcRenderer.invoke('computer:takeControl', agentId),
+    release: (agentId: string): Promise<DesktopStatus> => ipcRenderer.invoke('computer:release', agentId),
+    teachStart: (agentId: string): Promise<DesktopStatus> => ipcRenderer.invoke('computer:teachStart', agentId),
+    teachStop: (agentId: string, body: { title: string; whenToUse: string }): Promise<TeachStopResult> => ipcRenderer.invoke('computer:teachStop', agentId, body)
   }
 };
 

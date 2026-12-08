@@ -16,7 +16,7 @@ import {
   type TestResult
 } from '@/integrations/registryClient';
 
-// Integrations configuration UI — Settings → Integrations. Conformed to Jim's
+// Integrations & MCP configuration UI — Settings → Connections → Integrations & MCP. Conformed to Jim's
 // spec v1 (hive/docs/integrations-spec.md) and styled to Pam's mockup
 // (hive/docs/integrations-ui-mockup.html). Three views: the configured list, a
 // pick-a-template gallery, and a configure-&-test step.
@@ -81,6 +81,14 @@ const groupBox: CSSProperties = { ...panelStyle, gap: 12 };
 const subText = hint;
 const inputStyle: CSSProperties = { width: '100%', padding: '6px 8px', background: 'var(--cth-paper-100)', border: 'none', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)', fontSize: 12, lineHeight: '18px', color: 'var(--cth-ink-900)' };
 const linkBtn: CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', padding: 0, alignSelf: 'flex-start', fontSize: 12, color: 'var(--cth-ink-500)' };
+const mcpChip: CSSProperties = {
+  fontFamily: 'var(--cth-font-mono)', fontSize: 10, lineHeight: '14px', padding: '0 5px', borderRadius: 'var(--cth-r-sm)',
+  flexShrink: 0, background: 'var(--cth-blue-soft)', color: 'var(--cth-blue-text)'
+};
+
+const McpChip = ({ label }: { label: string }) => (
+  <span style={mcpChip}>{label}</span>
+);
 
 function Glyph({ mono, bg, lg }: { mono: string; bg: string; lg?: boolean }) {
   const size = lg ? 48 : 40;
@@ -255,7 +263,10 @@ export function IntegrationsRegistry() {
               }}>
                 <Glyph mono={g.mono} bg={g.bg} />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, overflowWrap: 'anywhere' }}>
-                  <span style={{ fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-900)', fontWeight: 600 }}>{t.label}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-900)', fontWeight: 600 }}>
+                    {t.label}
+                    {t.kind === 'mcp' && <McpChip label={tr('integrations.mcpBadge')} />}
+                  </span>
                   <span style={hint}>{t.secretHelp || (t.kind === 'custom-rest' ? tr('integrations.anyHttpApi') : '')}</span>
                 </div>
               </button>
@@ -285,7 +296,7 @@ export function IntegrationsRegistry() {
         <div style={{ borderRadius: 'var(--cth-r-md)', display: 'flex', alignItems: 'center', gap: 12, padding: 12, background: 'var(--cth-cream-100)', boxShadow: 'inset 0 0 0 1px var(--cth-line-2)' }}>
           <Glyph mono={g.mono} bg={g.bg} lg />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={{ fontSize: 13, lineHeight: '18px', fontWeight: 600, color: 'var(--cth-ink-900)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>{formTitle}{draft.kind === 'mcp' && isGitHubConnectorUrl(draft.baseUrl) && <InfoTip label={tr('integrations.mcpKind')} text={tr('github.setupTip')} />}</span>
+            <span style={{ fontSize: 13, lineHeight: '18px', fontWeight: 600, color: 'var(--cth-ink-900)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>{formTitle}{draft.kind === 'mcp' && <McpChip label={tr('integrations.mcpBadge')} />}{draft.kind === 'mcp' && isGitHubConnectorUrl(draft.baseUrl) && <InfoTip label={tr('integrations.mcpKind')} text={tr('github.setupTip')} />}</span>
             <span style={hint}>{needsSecret(draft.authType) ? tr('integrations.needsSecret', { label: secretLabel.toLowerCase() }) : tr('integrations.publicApi')}</span>
           </div>
         </div>
@@ -448,7 +459,10 @@ export function IntegrationsRegistry() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <Glyph mono={g.mono} bg={g.bg} />
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
-                      <span style={{ fontSize: 12, lineHeight: '18px', color: 'var(--cth-ink-900)', fontWeight: 600 }}>{r.label}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, lineHeight: '18px', color: 'var(--cth-ink-900)', fontWeight: 600 }}>
+                        {r.label}
+                        {r.kind === 'mcp' && <McpChip label={tr('integrations.mcpBadge')} />}
+                      </span>
                       <span style={hint}>{r.kind === 'mcp' ? tr('integrations.mcpKind') : (tpl?.label ?? r.kind)} · <code style={{ fontFamily: 'var(--cth-font-mono)' }}>{r.baseUrl || '·'}</code></span>
                     </div>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: st.color, whiteSpace: 'nowrap' }}><span style={{ fontSize: 10 }}>{st.dot}</span> {st.text}</span>

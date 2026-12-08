@@ -42,9 +42,10 @@ type SectionKey = AccessSection;
  *   its row, and before the owner chooses, roles that read the books (Oscar)
  *   are on, Read only. The hook checks every call at once; the agent restarts
  *   when idle so a new connector loads (useHive effect 8), or at Restart now.
- * - Integrations: every integration in Settings, A to Z, each Off, Read only
- *   or Can change. The broker checks every call at once; only the first one
- *   needs a restart, to attach the tools.
+ * - Integrations & MCP: every integration in Settings, A to Z. A REST API is
+ *   Off, Read only, or Can change. An MCP server is Off or Can use. The broker
+ *   checks every call at once; only the first one needs a restart, to attach
+ *   the tools.
  * - On a schedule: the agent's own jobs (docs/designs/per-agent-schedules.md),
  *   the same list and editor the Schedules tab had.
  *
@@ -530,9 +531,15 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
               {integrationRows.map((r, i) => {
                 const level = levelOf(r.id);
                 const cannot = !r.enabled ? t('capabilities.integrationOff') : authTypeNeedsSecret(r.authType) && !r.hasSecret ? t('capabilities.integrationNeedsKey') : '';
+                let accessTip = t('capabilities.integrationLevelsInfo', { name });
+                if (r.kind === 'mcp') accessTip = t('capabilities.integrationMcpInfo', { name });
+                else if (r.call) accessTip = t('capabilities.integrationSavedCallInfo', { name });
                 return (
                   <div key={r.id} role="listitem" style={{ ...row, flexWrap: 'wrap', borderTop: i === 0 ? 'none' : row.borderTop }}>
-                    <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, opacity: cannot ? 0.55 : 1, overflowWrap: 'anywhere' }}>{r.label}</span>
+                    <span style={{ flex: 1, minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, opacity: cannot ? 0.55 : 1, overflowWrap: 'anywhere' }}>
+                      <span style={{ overflowWrap: 'anywhere' }}>{r.label}</span>
+                      {r.kind === 'mcp' && <span style={mcpChip}>{t('integrations.mcpBadge')}</span>}
+                    </span>
                     {cannot && <span style={hint}>{cannot}</span>}
                     <RadioRows
                       inline
@@ -550,7 +557,7 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
                         <GitHubRepoRows agentId={agent.id} name={name} cap={cleanGitHubCapability(config.agentCapabilities?.[agent.id]?.github)} integrationId={r.id} />
                       </div>
                     )}
-                    <InfoTip label={t('capabilities.integrations')} text={r.call ? t('capabilities.integrationSavedCallInfo', { name }) : t('capabilities.integrationLevelsInfo', { name })} />
+                    <InfoTip label={t('capabilities.integrations')} text={accessTip} />
                   </div>
                 );
               })}
@@ -820,6 +827,10 @@ function GitHubRepoRows({ agentId, name, cap, integrationId }: { agentId: string
 }
 
 const hint: CSSProperties = { fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-3)' };
+const mcpChip: CSSProperties = {
+  fontFamily: 'var(--cth-font-mono)', fontSize: 10, lineHeight: '14px', padding: '0 5px', borderRadius: 'var(--cth-r-sm)',
+  flexShrink: 0, background: 'var(--cth-blue-soft)', color: 'var(--cth-blue-text)'
+};
 const h13: CSSProperties = { ...fieldLabel, margin: '14px 0 6px' };
 const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: '1px solid var(--cth-line)' };
 const notice: CSSProperties = { padding: '8px 10px', borderRadius: 'var(--cth-r-md)', fontSize: 12.5, lineHeight: '18px', color: 'var(--cth-ink)', marginTop: 8 };

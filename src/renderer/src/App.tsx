@@ -29,6 +29,7 @@ import { PixelButton } from '@/components/PixelButton';
 import { SidebarSplitter } from '@/components/SidebarSplitter';
 import { acquireTerminal } from '@/components/terminalPool';
 import { TaskDetailOverlay } from '@/components/TaskDetailOverlay';
+import { DesktopModal } from '@/components/desktop/DesktopModal';
 import { useTranslation } from 'react-i18next';
 import { TopBar, NeedsYouStrip } from '@/shell/TopBar';
 import { setDialogsSuspended } from '@/shell/useDialog';
@@ -669,6 +670,7 @@ export function App() {
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
 
       <TaskDetailOverlay />
+      <DesktopModal />
     </div>
   );
 }

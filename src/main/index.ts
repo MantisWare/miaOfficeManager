@@ -81,6 +81,10 @@ import type { UsageProvider } from './usage';
 import { MemoryManager } from './memory';
 import { KnowledgeManager } from './knowledge';
 import { loungeEnv, loungeHasBriefings } from './loungeCli';
+import { computerSpawnEnv, computerCliPaths } from './computerCli';
+import { ComputerService } from './computer/service';
+import { DockerSandbox } from './computer/dockerProvider';
+import { registerComputerIpc } from './computer/register';
 import { MemoryTidy } from './memoryTidy';
 import { checkDistinct, readCheckPhase, readDistinctMode, readJobProfile } from './hireCheck';
 import { checkFocusArea, convertWorkStyle, readConvertRequest, readFocusCheckRequest, readReviseRequest, reviseWorkStyle, REVISE_THREW } from './workStyleConvert';
@@ -3928,6 +3932,12 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
       };
       const loungeHiveRoot = hive.root();
       const loungeSpawnEnv = loungeHiveRoot ? loungeEnv(loungeHiveRoot) : null;
+      const deskCli = computerCliPaths();
+      const deskOpts = {
+        computerDesktop: true,
+        computerCliPath: deskCli.computer,
+        skillsCliPath: deskCli.skills
+      };
       const inj = await hive.ensureAgent(
         { ...opts.hive, cwd: opts.cwd, provider, isResearch },
         isResearch ? {
@@ -3953,7 +3963,8 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
             [...researchFolders(), ...(loungeHiveRoot ? [loungeInboxFile(loungeHiveRoot)] : [])].filter((p): p is string => !!p),
             homedir()
           ),
-          cliVersion
+          cliVersion,
+          ...deskOpts
         } : {
           knowledgeGraph: knowledge.hasDocuments(),
           // Bake the ABSOLUTE KG CLI path into the agent's prompt. The prompt used
@@ -3992,7 +4003,8 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
           // team member's shell reaches no host, Mia included (D9.1), in
           // every office (owner, ship 2 D16: the Research agent is the app's one way
           // to the open internet, whatever the pack).
-          network: sandboxNetwork()
+          network: sandboxNetwork(),
+          ...deskOpts
         }
       );
       opts.args = [...(opts.args ?? []), ...inj.args];
@@ -4016,8 +4028,8 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
       // Point the agent's mempalace CLI at the shared palace + the `kg` CLI at the
       // enterprise knowledge store (both no-ops / empty when their flags are off).
       opts.env = isResearch
-        ? { ...(opts.env ?? {}), ...inj.env }
-        : { ...(opts.env ?? {}), ...inj.env, ...memory.env(), ...knowledge.env(), ...(loungeSpawnEnv ?? {}) };
+        ? { ...(opts.env ?? {}), ...inj.env, ...computerSpawnEnv() }
+        : { ...(opts.env ?? {}), ...inj.env, ...memory.env(), ...knowledge.env(), ...(loungeSpawnEnv ?? {}), ...computerSpawnEnv() };
       if (sessionTmp) opts.env = { ...opts.env, CLAUDE_CODE_TMPDIR: sessionTmp };
     } catch (e) {
       // Caught so the refusal below can say so; a member is never started
@@ -7669,6 +7681,13 @@ const safeClearer = new SafeClearer({
 });
 
 const loungeStore = new LoungeStore(() => hive.root());
+const computerService = new ComputerService({
+  hiveRoot: () => hive.root(),
+  provider: new DockerSandbox(),
+  ingestText: (text, opts) => knowledge.ingestText(text, opts)
+});
+registerComputerIpc(ipcMain, computerService);
+app.on('will-quit', () => { void computerService.dispose(); });
 ipcMain.handle('lounge:list', () => loungeStore.list());
 ipcMain.handle('lounge:delete', (_evt, id: unknown) => {
   if (typeof id !== 'string' || !id) return { ok: false };

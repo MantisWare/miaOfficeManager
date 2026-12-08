@@ -19,6 +19,7 @@ import { MAX_KEPT_OPEN, type ResearchKept } from '../shared/researchKept';
  *
  * Everything here runs in the Electron main process.
  */
+import { computerDesktopLine } from '../shared/agentDesktop';
 import { placeLinkRule } from '../shared/settingsPlaces';
 import { withCodexMcp, withNetworkOff, withOpenRouterProvider, type CodexMcpServer } from '../shared/codexOffice';
 import { SHOW_WHATSAPP } from '../shared/buildFeatures';
@@ -1386,6 +1387,10 @@ export class HiveManager {
       loungeCliPath?: string;
       /** Hive root (LOUNGE_ROOT) for --root on lounge CLI commands. */
       loungeRoot?: string;
+      /** Bake the private-desktop and shared-skill commands into the prompt. */
+      computerDesktop?: boolean;
+      computerCliPath?: string;
+      skillsCliPath?: string;
       /** MemPalace, when installed: company knowledge searched by meaning. */
       meaningSearch?: MeaningSearch;
       /** The business, for a business office's prompts (name, city, type, briefing). */
@@ -1559,7 +1564,7 @@ export class HiveManager {
     if (!isHiveAwareProvider(meta.provider)) {
       const preset = providerPreset(meta.provider ?? 'claude');
       const flag = preset.initialPromptFlag;
-      const prompt = this.injectedPrompt(meta, dir, root, opts.knowledgeGraph ?? false, opts.kgCliPath, opts.businessFolder, opts.docTextCliPath, opts.kgRoot, opts.meaningSearch, opts.business, opts.loungeBriefings ?? false, opts.loungeCliPath, opts.loungeRoot);
+      const prompt = this.injectedPrompt(meta, dir, root, opts.knowledgeGraph ?? false, opts.kgCliPath, opts.businessFolder, opts.docTextCliPath, opts.kgRoot, opts.meaningSearch, opts.business, opts.loungeBriefings ?? false, opts.loungeCliPath, opts.loungeRoot, this.desktopPromptLine(opts));
       this._injectedPrompts.set(meta.id, prompt);
       // codex and gemini expose a Claude-style lifecycle-hook surface, so each
       // gets the SAME live status + Stop→inbox-drain Claude does — selected by
@@ -1655,7 +1660,7 @@ export class HiveManager {
     // --no-chrome, so an older Claude Code that lacks the flag still starts.
     env.CLAUDE_CODE_ENABLE_CFC = '0';
 
-    const claudePrompt = this.injectedPrompt(meta, dir, root, opts.knowledgeGraph ?? false, opts.kgCliPath, opts.businessFolder, opts.docTextCliPath, opts.kgRoot, opts.meaningSearch, opts.business, opts.loungeBriefings ?? false, opts.loungeCliPath, opts.loungeRoot);
+    const claudePrompt = this.injectedPrompt(meta, dir, root, opts.knowledgeGraph ?? false, opts.kgCliPath, opts.businessFolder, opts.docTextCliPath, opts.kgRoot, opts.meaningSearch, opts.business, opts.loungeBriefings ?? false, opts.loungeCliPath, opts.loungeRoot, this.desktopPromptLine(opts));
     this._injectedPrompts.set(meta.id, claudePrompt);
     args.push('--append-system-prompt', claudePrompt);
 
@@ -2338,6 +2343,14 @@ export class HiveManager {
     ].filter(Boolean).join('\n');
   }
 
+  private desktopPromptLine(opts: { computerDesktop?: boolean; computerCliPath?: string; skillsCliPath?: string }): string {
+    if (opts.computerDesktop !== true) return '';
+    const computerCli = opts.computerCliPath;
+    const skillsCli = opts.skillsCliPath;
+    if (!computerCli || !skillsCli) return '';
+    return computerDesktopLine(this.nodeCommand(), computerCli, skillsCli);
+  }
+
   /**
    * The system-prompt prefix injected into every spawn via --append-system-prompt.
    *
@@ -2373,7 +2386,8 @@ export class HiveManager {
     business?: PromptBusiness,
     loungeBriefings = false,
     loungeCliPath?: string,
-    loungeRoot?: string
+    loungeRoot?: string,
+    computerLine = ''
   ): string {
     // Native-separator path helpers — see the 🪟 note above.
     const inDir = (...parts: string[]): string => join(dir, ...parts);
@@ -2443,7 +2457,8 @@ export class HiveManager {
         '',
         this.houseRules(),
         '',
-        `Your memory: the app gives you your memory index at the start of each session; procedure files it names are in ${inDir('memory')}. When you finish a question, add at most three short notes to ${inDir('memory', 'inbox.md')}, only for things you would otherwise look up again: a good source for a kind of question, with the date you checked it. Save nothing a teammate told you about the business.`
+        `Your memory: the app gives you your memory index at the start of each session; procedure files it names are in ${inDir('memory')}. When you finish a question, add at most three short notes to ${inDir('memory', 'inbox.md')}, only for things you would otherwise look up again: a good source for a kind of question, with the date you checked it. Save nothing a teammate told you about the business.`,
+        ...(computerLine ? ['', computerLine] : [])
       ].join('\n');
     }
     if (businessFolder && !meta.isAssistant) {
@@ -2469,6 +2484,7 @@ export class HiveManager {
         memoryEndOfTask(inDir('memory', 'inbox.md')),
         knowledgeLine,
         loungeLine,
+        computerLine,
         memoryLine
       ].filter(Boolean).join('\n');
     }
@@ -2489,6 +2505,7 @@ export class HiveManager {
       memoryLine,
       knowledgeLine,
       loungeLine,
+      computerLine,
       godLine,
       meta.isGod ? NO_FIT_LINE : '',
       runtimeLine,
