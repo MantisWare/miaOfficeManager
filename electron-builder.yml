@@ -74,6 +74,9 @@ extraResources:
   # md-integrations: the same for the integrations the owner gives a member.
   - from: resources/md-integrations-mcp.cjs
     to: md-integrations-mcp.cjs
+  # md-data: warehouse and database tools for a member who was given a data connection.
+  - from: resources/md-data-mcp.cjs
+    to: md-data-mcp.cjs
   # Knowledge Graph agent CLI + its pure-JS core. Agents invoke `node
   # <resources>/kg.cjs` out-of-process; kg-core.cjs ships beside it so the CLI's
   # `require('./kg-core.cjs')` resolves outside the asar.
@@ -166,13 +169,13 @@ win:
   icon: build/icon.ico
   target:
     - target: nsis
-      arch: [x64]
+      arch: [x64, arm64]
 
 nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
-  artifactName: MiaOfficeManager-${version}-win-x64-setup.exe
+  artifactName: MiaOfficeManager-${version}-win-${arch}-setup.exe
   shortcutName: "MiaOfficeManager"
 
 # No portable exe (R2, docs/designs/windows-11-installer.md): it never updates
