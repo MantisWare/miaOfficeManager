@@ -17,7 +17,7 @@ Every feature, release by release: [docs/FEATURES.md](https://github.com/MantisW
 | Mac (Apple Silicon and Intel) | [`MiaOfficeManager-0.1.10-mac-universal.dmg`](https://github.com/MantisWare/miaOfficeManager/releases/latest/download/MiaOfficeManager-0.1.10-mac-universal.dmg) |
 
 <!-- windows -->
-**Windows 11 (x64):** [`MiaOfficeManager-0.1.10-win-x64-setup.exe`](https://github.com/MantisWare/miaOfficeManager/releases/download/v0.1.10/MiaOfficeManager-0.1.10-win-x64-setup.exe). ARM PCs aren't supported. This build is not yet signed with a Microsoft certificate: when Windows says **Windows protected your PC**, click **More info**, then **Run anyway**.
+**Windows 11 (x64):** [`MiaOfficeManager-0.1.10-win-x64-setup.exe`](https://github.com/MantisWare/miaOfficeManager/releases/download/v0.1.10/MiaOfficeManager-0.1.10-win-x64-setup.exe). **Windows 11 (ARM):** [`MiaOfficeManager-0.1.10-win-arm64-setup.exe`](https://github.com/MantisWare/miaOfficeManager/releases/download/v0.1.10/MiaOfficeManager-0.1.10-win-arm64-setup.exe). This build is not yet signed with a Microsoft certificate: when Windows says **Windows protected your PC**, click **More info**, then **Run anyway**.
 <!-- /windows -->
 
 Linux will follow.

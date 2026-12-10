@@ -251,6 +251,15 @@ moving, and brings you only the decisions that need you.
   members you name on their Access tab, at Read only or Can change. A new one starts with nobody,
   taking access away holds on the next call, and the app keeps the key. A connection can hold one
   saved call, so the member sends only its words. For members on Claude.
+- Data Connections: connect Snowflake, Domo, PostgreSQL, MySQL, or MongoDB under Settings,
+  Connections, Data Connections, then give it on Access, Data Integrations, as Off, Read only, or
+  Can change. The gallery also lists BigQuery, Redshift, Databricks, SQL Server, Oracle, Progress
+  OpenEdge, and other warehouses. Those can be saved and show Coming soon. Each provider has an
+  icon. The app keeps the secret. A granted member can list tables or datasets, read rows, and,
+  with Can change, insert, update, or delete. Domo is query only in this version. A morning
+  schedule can send figures as an Ask me report, an email, or a WhatsApp message the office
+  already uses: revenue, stock, pipeline, late invoices, a report you edit first, or a read only
+  compliance extract.
 - Email goes only through the mailboxes you connect in the app. Gmail, Outlook and other mail on
   your Claude account never show as connectors, and no team member can use them.
 - Spending money, deleting things and anything public come to you first, on the Needs you board.

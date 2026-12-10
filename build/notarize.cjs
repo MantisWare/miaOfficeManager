@@ -57,16 +57,27 @@ function sealAdHocIfUnsigned(appPath) {
   execFileSync('codesign', ['--verify', '--deep', '--strict', appPath], { stdio: 'inherit' });
 }
 
+/** True when a Developer ID Application identity is visible to codesign. */
+function hasDeveloperIdIdentity() {
+  if (process.env.CSC_LINK || process.env.CSC_KEYCHAIN) return true;
+  try {
+    const out = execFileSync('security', ['find-identity', '-v', '-p', 'codesigning'], { encoding: 'utf8' });
+    return /Developer ID Application/.test(out);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * A tagged release must be Developer ID signed (owner, 2026-10-23): RELEASE.md and
+ * A published Mac release must be Developer ID signed (owner, 2026-10-23): RELEASE.md and
  * miaofficemanager.com tell Mac owners to click Open, which an ad hoc build never
- * offers. release.yml sets REQUIRE_DEVELOPER_ID on tags only, so a missing
- * APPLE_CERTIFICATE_P12 secret stops the release instead of shipping it ad hoc.
+ * offers. Local `./publish-mac.sh --publish` and CI with REQUIRE_DEVELOPER_ID set
+ * fail when no Developer ID is available (login keychain, CSC_LINK, or CSC_KEYCHAIN).
  */
 function requireDeveloperId() {
-  if (process.env.REQUIRE_DEVELOPER_ID && !(process.env.CSC_LINK || process.env.CSC_KEYCHAIN)) {
-    throw new Error('[sign] a tagged release must be signed with the Developer ID certificate, but none was imported. Check the APPLE_CERTIFICATE_P12 secret.');
-  }
+  if (!process.env.REQUIRE_DEVELOPER_ID) return;
+  if (hasDeveloperIdIdentity()) return;
+  throw new Error('[sign] a published Mac build must be signed with the Developer ID certificate, but none was found. Install Developer ID Application in the login keychain, or set CSC_LINK / CSC_KEYCHAIN. See docs/RELEASES.md.');
 }
 
 exports.default = async function notarizing(context) {
@@ -95,10 +106,10 @@ exports.default = async function notarizing(context) {
   const hasPassword = !!(APPLE_ID && APPLE_APP_SPECIFIC_PASSWORD && APPLE_TEAM_ID);
   const hasApiKey = !!(APPLE_API_KEY && APPLE_API_KEY_ID && APPLE_API_ISSUER);
   if (!hasPassword && !hasApiKey) {
-    // CI with a Developer ID cert is a real release: never ship it unnotarized.
-    // A local build without credentials stays as it was.
-    if (process.env.CI && (process.env.CSC_LINK || process.env.CSC_KEYCHAIN)) {
-      throw new Error('[notarize] the release is signed with a Developer ID but has no APPLE_* notarization credentials. Set APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID.');
+    // A published Mac build (REQUIRE_DEVELOPER_ID) or CI with a Developer ID cert
+    // must be notarized. A local dry build without credentials stays as it was.
+    if (process.env.REQUIRE_DEVELOPER_ID || (process.env.CI && (process.env.CSC_LINK || process.env.CSC_KEYCHAIN))) {
+      throw new Error('[notarize] the release is signed with a Developer ID but has no APPLE_* notarization credentials. Set APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID (see docs/RELEASES.md).');
     }
     console.log('[notarize] no APPLE_* credentials in env — skipping notarization.');
     return;

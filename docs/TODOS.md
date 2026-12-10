@@ -153,6 +153,20 @@ Go with it: keep only the owner's own words (the answer, the edit, the note) in 
 
 ## Connections
 
+### Data Connections
+
+**What:** A Data Connections registry beside Integrations & MCP. Settings, Connections, Data Connections holds a gallery of 20 warehouse, BI, and database providers, each with its own icon. Snowflake, Domo, PostgreSQL, MySQL, and MongoDB can be tested and given to a team member. The other fifteen, including Generic SQL and Progress OpenEdge, can be saved and show Coming soon. Access, Data Integrations is Off, Read only, or Can change. Agents reach a granted connection through `md-data` (list, schema, query, change) with the secret kept in the app. A schedule can pull morning figures and send them on an Ask me report, mail, or WhatsApp the office already uses.
+
+**Why:** Integrations cover HTTP and MCP. They do not give an agent a warehouse or a database, so reporting and data distribution still leave the office.
+
+**Context:** Design: docs/superpowers/specs/2026-12-09-data-connections-design.md. Checklist Phase 3. Records live on the business (`dataConnections`). Secrets use the existing encrypted store under `dc:<id>`. No dashboard canvas and no new send channel in this version. Domo is query-only.
+
+**Effort:** L
+**Priority:** P1
+**Depends on:** None
+
+**Completed:** 2026-12-09. Settings gallery, Access grants, encrypted `dc:<id>` secrets, and `md-data` for the five live drivers (`src/shared/dataConnections.ts`, `src/main/dataConnections.ts`, `src/main/dataDrivers.ts`, `src/main/dataRuntime.ts`, `resources/md-data-mcp.cjs`, `test/data-connections.test.cjs`).
+
 ### One call at a time per connected app, and a throttle notice
 
 **What:** The broker now backs off per connected app after a 429 or a 503 with `Retry-After` (`src/main/brokerThrottle.ts`, PR #399): a wait of 20 s or less is held, a longer one is answered at once with when to try again. Two parts are left. Send one call at a time per app, so the calls held during a wait don't all go out together when it ends and hit the limit again. And show the owner a throttle that lasts, in plain words, instead of it showing only in agents' answers.

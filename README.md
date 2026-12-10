@@ -240,7 +240,9 @@ and signs you in where you can see it, or takes an Anthropic API key instead.
 - **A mailbox for each team member.** Connect Gmail, Google Workspace, iCloud, Yahoo, Zoho or any other IMAP mailbox with an app password in Settings, Connections, Mailboxes. The password is tested before it is saved and stays encrypted on your computer. Then add it on a team member's Access tab to watch its inbox, and choose Can send, Send on approval or Draft only. Each mailbox has one team member watching it; others can be added to send only from it. Outlook is not supported yet.
 - **Claude connectors.** Settings, Connections, Claude connectors lists every connector on your Claude account (HubSpot, Google Drive, Gmail, QuickBooks and the rest), read from Claude by itself. Each is off until you turn it on; then give it to the team members who need it on their Access tab. QuickBooks keeps Read only or Can make changes, and Oscar starts on and Read only. Your own Claude Code servers, plugin servers included, never reach the team.
 - **Integrations & MCP.** Add an MCP server by pasting its URL and token, or add a custom REST API, in Settings, Connections, Integrations & MCP. Nobody has it until you give it to a team member on their Access tab. MCP is Off or Can use. A REST API is Read only or Can change, and taking it away holds on the next call. The app keeps the key. A REST connection can hold one saved call: the team member sends only its words, and the app builds the request. For team members on Claude.
-- **Every team member's panel.** Profile first (the job, its folder and the instructions it works from), then Access (email, Claude connectors, Integrations & MCP, and schedules), Messages as a day by day history, Memory as readable notes, and Work, its session live.
+- **Data Connections.** Connect a warehouse or database in Settings, Connections, Data Connections. The gallery includes Snowflake, Domo, PostgreSQL, MySQL, MongoDB, and fifteen more (BigQuery, Redshift, Databricks, SQL Server, Oracle, Progress OpenEdge, and the rest). Those five can be tested and given to a team member. The others can be saved and show Coming soon until their driver is ready. Each one has its own icon. On Access, Data Integrations is Off, Read only, or Can change. The app keeps the password or token. A team member can list the shape of the data, read it, and, with Can change, insert, update, or delete. Domo is read only in this version. Nobody has a connection until you grant it.
+- **Use a connection on a schedule.** The same schedules already on Access can ask a team member to pull figures each morning. The result can land as an Ask me report, an email, or a WhatsApp message the office already sends. Typical uses: morning revenue, a stock or pipeline digest, spotting late invoices, a short report the owner edits before it goes out, a read only compliance extract, and an ad hoc question such as yesterday's bookings.
+- **Every team member's panel.** Profile first (the job, its folder and the instructions it works from), then Access (email, Claude connectors, Integrations & MCP, Data Integrations, and schedules), Messages as a day by day history, Memory as readable notes, and Work, its session live.
 - **Office, Tasks, Pulse, Who talks to whom.** Tabs in the top bar switch between the office, the whole task board, Pulse (what the office got done and what each team member costs, with ways to save that change nothing until you click Apply), and who talks to whom. Get featured in Pulse builds a case study page of your office in your own brand, for you to send us; it opens as a tab of its own. A file Mia names shows as a chip; open it, and Markdown, text, JSON, CSV and pictures get a tab of their own beside these. Word files show in a tab with their headings, lists and tables, and Excel, PowerPoint and PDF files show their words, each with Open in app for the file itself. A document a team member writes from an email or its attachment links the original file and the email. A team folder named on a card opens that folder.
 - **A fresh start without losing work.** A team member that has sat idle with a long conversation writes a handoff of anything unfinished, then starts fresh. You can bring the old conversation back.
 
@@ -267,6 +269,7 @@ and signs you in where you can see it, or takes an Anthropic API key instead.
 ### What you need
 
 - A Mac with Apple Silicon or Intel, or a Windows 11 PC (x64).
+- Optional local model for small tasks (short answers, simple inbox notes, a coarse look at a picture). Settings, Local model. You pick a model that reads both text and pictures; the suggestion follows the free memory on this computer. Download stores the weights in the app. Apple Silicon runs MLX. Windows and Intel Macs run llama.cpp. The app starts that process and stops it on quit. The bottom bar can pause, stop, or restart it. If it is off, missing, or the answer does not check out, the office uses your cloud model. Mia and real desk work still need Claude, Codex, or OpenRouter.
 - [Claude Code](https://claude.com/claude-code), signed in to your Claude plan. A Claude Max plan
   keeps the office running all day; smaller plans reach their usage limit during the day, and the
   office takes a break until it resets, while scheduled jobs still go out on time and wait in the
@@ -289,13 +292,13 @@ Setup takes it from there.
 
 **On Windows 11**
 
-1. Download the file ending in `-win-x64-setup.exe` from the same [latest release](https://github.com/MantisWare/miaOfficeManager/releases/latest).
+1. Download the installer for your PC from the same [latest release](https://github.com/MantisWare/miaOfficeManager/releases/latest):
+   `-win-x64-setup.exe` on Intel/AMD, or `-win-arm64-setup.exe` on ARM.
 2. Open it. The first time, Windows says **Windows protected your PC**. Click **More info**, then
    **Run anyway**.
 
 You only do step 2 once. Windows asks because this build is not yet signed with a Microsoft
-certificate. It runs on Windows 11 PCs with x64 processors; ARM PCs aren't supported. Linux will
-follow.
+certificate. Linux will follow.
 
 ## Your data
 
@@ -343,6 +346,19 @@ pnpm run test:focused  # the node:test suite in test/
 pnpm run build         # production build
 pnpm run dist:mac      # the Mac installer, in dist/
 pnpm run dist:win      # the Windows installer, in dist/
+```
+
+From a blank checkout, the root scripts bootstrap tooling, bump the version, and build
+(optionally publish to GitHub Releases). Full release + Apple credential setup:
+[`docs/RELEASES.md`](./docs/RELEASES.md).
+
+```bash
+./publish-mac.sh                 # patch bump + universal Mac build
+./publish-mac.sh --publish       # minor bump + signed build + tag + upload
+.\publish-win.ps1                # patch bump + Windows x64 and arm64 installers
+.\publish-win.ps1 -Publish       # minor bump + commit/tag + upload
+# Same release, second OS (after pulling the bump): add --no-bump / -NoBump
+.\publish-win.ps1 -Publish -NoBump
 ```
 
 If `node-pty` fails to load after an Electron upgrade, run `pnpm install` again.

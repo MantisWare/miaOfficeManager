@@ -141,6 +141,9 @@ src/
     integrations.ts          the secret store: every saved password and key in one safeStorage-encrypted file
                              (integration-secrets.json in userData, 0600); refuses to save over a file it can't read;
                              each business's entries are keyed by its office id (`@<office id>/<ref>`)
+    dataConnections.ts       data connection records (metadata). Secrets stay in the integrations store under `dc:<id>`
+    dataDrivers.ts           Snowflake, Domo, PostgreSQL, MySQL, and MongoDB. Tests inject the client
+    dataRuntime.ts           one md-data tool call: grant, live provider, then the driver
     atomicFile.ts            crash-safe file write (temp file, fsync, rename); the secret store's writer
     officeBreak.ts           the office break when Claude can't work: the plan's usage limit (hooks.ts reports the
                              StopFailure `rate_limit` and the status line's reset time), no credit left, or a sign in or
@@ -260,6 +263,8 @@ src/
     integrations.ts          integration records and templates, each member's grants (Read only or Can change), and a
                              custom REST connection's one saved call, where the member's message fills {{message}}
                              (docs/designs/custom-rest-saved-call.md)
+    dataConnections.ts       data connection providers, templates, grants, and which SQL counts as a read or a change
+                             (docs/superpowers/specs/2026-12-09-data-connections-design.md)
     quickbooks.ts            QuickBooks through the owner's Claude account: which connector tools count, read vs change,
                              and quickbooksAccess (the hook's rule: the QuickBooks row's switch in Claude connectors,
                              off by default, then per agent;
