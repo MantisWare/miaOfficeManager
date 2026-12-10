@@ -274,6 +274,16 @@ export function PulseView() {
   const [recsOpen, setRecsOpen] = useState<boolean>(() => { try { return window.localStorage.getItem(LS_RECS) === '1'; } catch { return false; } });
   const toggleRecs = (): void => { const v = !recsOpen; setRecsOpen(v); try { window.localStorage.setItem(LS_RECS, v ? '1' : '0'); } catch { /* per-Mac nicety */ } };
   const [data, setData] = useState<PulseData | null>(null);
+  const [localRoutes, setLocalRoutes] = useState<{ local: number; cloud: number; fallback: number } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = (): void => {
+      void window.cth.localRoutes().then((rows) => { if (alive) setLocalRoutes(rows); }).catch(() => { if (alive) setLocalRoutes(null); });
+    };
+    load();
+    const timer = setInterval(load, 15000);
+    return () => { alive = false; clearInterval(timer); };
+  }, []);
   /** Run comparison cards showing in Recommendations (RunSuggestions). */
   const [runCards, setRunCards] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -917,6 +927,11 @@ export function PulseView() {
                   {beforeSpend && (
                     <div style={{ fontSize: 11, color: 'var(--cth-ink-3)', paddingTop: 8, borderTop: '1px solid var(--cth-line)' }}>
                       {t('pulse.models.compareLegend', { before: pairLabels[0], now: pairLabels[1] })}
+                    </div>
+                  )}
+                  {localRoutes && (localRoutes.local > 0 || localRoutes.cloud > 0 || localRoutes.fallback > 0) && (
+                    <div style={{ fontSize: 11, color: 'var(--cth-ink-3)', paddingTop: 8 }}>
+                      {t('pulse.models.localRoutes', localRoutes)}
                     </div>
                   )}
                 </div>

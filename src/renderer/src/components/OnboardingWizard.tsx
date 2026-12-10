@@ -2,7 +2,7 @@ import { useResearchName } from '@/shell/research';
 import { DEFAULT_HOME, businessHomeCandidates, numberedHomes } from '@shared/officeHome';
 import { CompanyProfileFields, localCurrency, localTimeZone } from './CompanyProfileFields';
 import { cityLine, cleanCompanyProfile, missingProfileFields, prefillLegalName, type CompanyProfile, type RequiredProfileField } from '@shared/companyProfile';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { OnboardingStudio } from '@/scene/studio/OnboardingStudio';
 import { PersonAvatar } from '@/scene/office/props';
@@ -22,7 +22,9 @@ import {
 } from '@shared/engineAvailability';
 import { engineBadgeWords, engineMissingWords } from './engineStatusWords';
 import type { ToolStatus } from '@shared/toolCatalog';
-import type { OfficePack } from '@shared/officePack';
+import { orderPacksForPicker, type OfficePack } from '@shared/officePack';
+import { reparentPicks } from '@shared/orgTree';
+import { OrgTreePreview } from './OrgTreePreview';
 import type { AgentDefinitionV2 } from '@shared/agentDefinition';
 import {
   OFFICE_KEY, folderNames, initialPicks, connectionsNeeded, teamMemberName, teamPlan,
@@ -73,7 +75,12 @@ const GLYPH_EMOJI: Record<string, string> = {
   laptop: '💻',
   scissors: '✂',
   wrench: '🔧',
-  sparkles: '✨'
+  sparkles: '✨',
+  terminal: '⌨️',
+  headset: '🎧',
+  megaphone: '📣',
+  cart: '🛒',
+  briefcase: '💼'
 };
 const glyphFor = (glyph?: string): string =>
   (glyph && (GLYPH_EMOJI[glyph] ?? (/\p{Extended_Pictographic}/u.test(glyph) ? glyph : undefined))) ?? '?';
@@ -233,6 +240,24 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
   const plan = teamPlan(teamAgents, teamPicked, folderSuggestions, folderOverrides);
   const needed = connectionsNeeded(teamAgents, teamPicked);
   const pickedCount = teamAgents.filter((a) => teamPicked[a.id]).length + (researchPicked ? 1 : 0);
+  const orgNodes = useMemo(() => {
+    const picked = new Set(teamAgents.filter((a) => teamPicked[a.id]).map((a) => a.id));
+    const seated = reparentPicks(
+      teamAgents.map((a) => ({ id: a.id, ...(a.reportsTo !== undefined ? { reportsTo: a.reportsTo } : {}) })),
+      picked
+    );
+    return seated.flatMap((seat) => {
+      const agent = teamAgents.find((a) => a.id === seat.id);
+      if (!agent) return [];
+      return [{
+        id: seat.id,
+        name: teamMemberName(agent),
+        role: agent.role,
+        ...(seat.reportsTo !== undefined ? { reportsTo: seat.reportsTo } : {})
+      }];
+    });
+  }, [teamAgents, teamPicked]);
+  const orderedPacks = useMemo(() => orderPacksForPicker(packs ?? []), [packs]);
   /** `/Users/me/Documents/Pho` → `~/Documents/Pho`: shorter, and what an owner recognises. */
   const tildePath = (p: string) => {
     const h = folderSuggestions?.home;
@@ -765,7 +790,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                     here without a code change. Titles/taglines are pack data and
                     are NOT translated (DESIGN.md 7.11). */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 8 }}>
-                  {packs?.map((p) => (
+                  {orderedPacks.map((p) => (
                     <PackTile
                       key={p.businessType}
                       glyph={glyphFor(p.glyph)}
@@ -1154,6 +1179,8 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                     onTogglePicked={() => setResearchPicked((v) => !v)}
                   />
                 </div>
+
+                <OrgTreePreview godName={godName} nodes={orgNodes} />
 
                 <div style={{ fontSize: 14, color: 'var(--cth-ink-500)' }}>
                   {t('onboarding.team.summary', { picked: pickedCount, connect: needed.required.length })}

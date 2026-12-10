@@ -25,6 +25,7 @@ import { BUILD_ENGINES } from '@shared/agentProvider';
 import { missingProviders, selectableProviders, type EngineReadiness } from '@shared/providerReadiness';
 import { EngineNeedConfig } from './EngineNeedConfig';
 import { splitAgentRole, joinAgentRole } from '@shared/agentRole';
+import { isInSubtree, type OrgMember } from '@shared/orgTree';
 import { roleLabel, plainFallback } from '@shared/workStyleText';
 import { addedOverlaps, applyJob, handoffsTo, handoffsWithout, jobBase, jobFingerprint, liveHandoffs, plainFor, undoJob } from '@shared/jobChange';
 import { connectorGranted, connectorOn, offeredConnectors, type ConnectorConfig } from '@shared/claudeConnectors';
@@ -109,6 +110,10 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
   // the owner's typed field; "What X handles" changes only through "What
   // should change?" (work-style-change-request.md, D6 and OV2).
   const [role, setRole] = useState(() => splitAgentRole(agent.description).role);
+  const [reportsTo, setReportsTo] = useState('god');
+  const [savedReportsTo, setSavedReportsTo] = useState('god');
+  const [reportsError, setReportsError] = useState<string | undefined>();
+  const [rosterReports, setRosterReports] = useState<Record<string, string | undefined>>({});
   const saved = splitAgentRole(live.description);
   // The job is read only, in the plain words saved with it (eng D5). Words
   // that no longer describe the instructions (another writer changed them)
@@ -160,7 +165,16 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
     setProvider(inferAgentProvider(agent.command, agent.provider));
     setModel(agent.model);
     setRole(splitAgentRole(agent.description).role);
+    setReportsError(undefined);
     setStatus(null);
+    void window.cth.hiveRegistry().then((reg) => {
+      const line = reg?.agents?.[agent.id]?.reportsTo ?? 'god';
+      const lines: Record<string, string | undefined> = {};
+      for (const [id, row] of Object.entries(reg?.agents ?? {})) lines[id] = row.reportsTo;
+      setRosterReports(lines);
+      setReportsTo(line);
+      setSavedReportsTo(line);
+    }).catch(() => undefined);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent.id]);
 
@@ -171,7 +185,7 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
       setModel(undefined);
       return;
     }
-    setModel(engineDefaultModel(config, id));
+    setModel(engineDefaultModel(config, id, { role }));
   };
 
   const preset = providerPreset(provider);
@@ -333,6 +347,13 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
     if (trimmedDescription !== cur.description) {
       void window.cth.hivePatchAgentRole(agent.id, trimmedDescription).catch(() => undefined);
     }
+    if (!lead && !isResearch && reportsTo !== savedReportsTo) {
+      const savedLine = await window.cth.hivePatchReportsTo(agent.id, reportsTo === 'god' ? null : reportsTo);
+      if (!savedLine.ok) {
+        setReportsError(savedLine.error ?? t('editAgent.errReportsTo'));
+        return;
+      }
+    }
     // A new engine for a member that isn't reporting starts it on that engine
     // now (issue #326, Change engine); main ignores members with no episode.
     if (command !== agent.command) void window.cth.silentRestart?.([agent.id]);
@@ -370,6 +391,7 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
   // The footer is Close until a typed field changes (DR3).
   const edited = name !== agent.name || icon !== (agent.icon ?? '')
     || role !== splitAgentRole(agent.description).role
+    || reportsTo !== savedReportsTo
     || provider !== inferAgentProvider(agent.command, agent.provider) || model !== agent.model;
   const dirty = edited || draft;
   const dirtyRef = useRef(dirty);
@@ -451,6 +473,40 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
   const iconRow = (
     <Row label={t('editAgent.icon')} info={t('editAgent.iconInfo')}>
       <AgentIconPicker value={icon} onChange={setIcon} />
+    </Row>
+  );
+  const reportChoices = useStore.getState().agents.filter((a) =>
+    a.id !== agent.id && !a.isGod && !a.isAssistant && a.id !== RESEARCH_ID
+  );
+  const reportsWouldLoop = (managerId: string): boolean => {
+    if (managerId === 'god') return false;
+    const members: OrgMember[] = [
+      ...reportChoices.map((a) => {
+        const line = rosterReports[a.id];
+        return line !== undefined ? { id: a.id, reportsTo: line } : { id: a.id };
+      }),
+      { id: agent.id, reportsTo: managerId }
+    ];
+    return isInSubtree(agent.id, managerId, members);
+  };
+  const reportsRow = !lead && !isResearch && (
+    <Row label={t('editAgent.reportsTo')} info={t('editAgent.reportsToInfo', { manager: godName })}>
+      <select
+        value={reportsTo}
+        onChange={(e) => { setReportsError(undefined); setReportsTo(e.target.value); }}
+        className="cth-input"
+        style={inputStyle}
+      >
+        <option value="god">{t('editAgent.reportsToMia', { name: godName })}</option>
+        {reportChoices.map((a) => (
+          <option key={a.id} value={a.id} disabled={reportsWouldLoop(a.id)}>
+            {a.name} · {splitAgentRole(a.description).role}
+          </option>
+        ))}
+      </select>
+      {reportsError && (
+        <span role="alert" style={{ ...helperStyle, color: 'var(--cth-coral-text)' }}>{reportsError}</span>
+      )}
     </Row>
   );
   const roleRow = (
@@ -671,7 +727,7 @@ export function EditAgentModal({ agent, onClose, engineOpen: openEngine = false,
         ? { display: 'grid', gridTemplateColumns: 'minmax(300px, 360px) minmax(0, 720px)', justifyContent: 'center', gap: 32, flex: 1, minHeight: 0 }
         : { display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div key="side" style={column}>
-          <Panel id="name">{nameRow}{iconRow}{roleRow}
+          <Panel id="name">{nameRow}{iconRow}{roleRow}{reportsRow}
             <Row label={t('capabilities.desktop')} info={t('capabilities.desktopBlurb', { name: who })}>
               <DesktopAccessSwitch agentId={agent.id} name={who} />
             </Row>

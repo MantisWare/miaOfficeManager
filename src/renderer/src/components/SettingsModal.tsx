@@ -9,8 +9,8 @@ import { fieldLabel, groupName, hint, panelStyle } from './fieldText';
 import { useDialog } from '@/shell/useDialog';
 import { useBackdropClose } from '@/hooks/useBackdropClose';
 import { useTranslation } from 'react-i18next';
-import { engineDefaultModel, modelsForProvider, officeEngine, type HarnessConfig } from '@/store/config';
-import { isClaudeProvider, providerPreset } from '@shared/agentProvider';
+import { modelsForProvider, officeEngine, type HarnessConfig } from '@/store/config';
+import { providerPreset } from '@shared/agentProvider';
 import { OpenRouterKeyForm } from './GetMiaReady';
 import { ModelChoice } from './ModelChoice';
 import { useStore } from '@/store/store';
@@ -33,6 +33,7 @@ import { SetupPanel } from './SetupPanel';
 import { ClaudeSignInSettings } from './ClaudeSignInSettings';
 import { Icon } from './Icon';
 import { IntegrationsRegistry } from './IntegrationsRegistry';
+import { DataConnectionsRegistry } from './DataConnectionsRegistry';
 
 export interface SettingsModalProps {
   config: HarnessConfig;
@@ -76,8 +77,8 @@ const group: CSSProperties = { ...panelStyle, gap: 10 };
 
 // Agents & Models and Autonomy & Budgets are one Agents tab (owner, 2026-10-01):
 // the model agents run on, how much they do alone and the limits that stop them.
-export type Section = 'General' | 'Company profile' | 'Prerequisites' | 'Agents' | 'Connections' | 'Research & privacy' | 'Memory & Knowledge' | 'About';
-const VISIBLE_SECTIONS: Section[] = ['General', 'Company profile', 'Prerequisites', 'Agents', 'Connections', 'Research & privacy', 'Memory & Knowledge', 'About'];
+export type Section = 'General' | 'Company profile' | 'Prerequisites' | 'Agents' | 'Local model' | 'Connections' | 'Research & privacy' | 'Memory & Knowledge' | 'About';
+const VISIBLE_SECTIONS: Section[] = ['General', 'Company profile', 'Prerequisites', 'Agents', 'Local model', 'Connections', 'Research & privacy', 'Memory & Knowledge', 'About'];
 /** i18n key for each nav section's label — the Section values themselves stay
  *  as stable identifiers (tab state, deep links). */
 const NAV_SECTION_KEYS: Record<Section, string> = {
@@ -85,10 +86,128 @@ const NAV_SECTION_KEYS: Record<Section, string> = {
   'Company profile': 'settings.nav.companyProfile',
   'Prerequisites': 'settings.nav.prerequisites',
   'Agents': 'settings.nav.agents',
+  'Local model': 'settings.nav.localModel',
   'Connections': 'settings.nav.connections',
   'Research & privacy': 'settings.nav.research',
   'Memory & Knowledge': 'settings.nav.memoryKnowledge',
   'About': 'settings.nav.about'
+};
+
+type LocalStatusView = Awaited<ReturnType<typeof window.cth.localStatus>>;
+
+const localChip = (on: boolean): CSSProperties => ({
+  borderRadius: 'var(--cth-r-md)',
+  padding: '3px 8px 1px',
+  border: 'none',
+  cursor: 'pointer',
+  fontFamily: 'var(--cth-font-ui)',
+  fontSize: 12,
+  color: 'var(--cth-ink-900)',
+  background: on ? 'var(--cth-sky-light)' : 'var(--cth-cream-100)',
+  boxShadow: on ? 'inset 0 0 0 1.5px var(--cth-indigo)' : 'inset 0 0 0 1px var(--cth-ink-100)'
+});
+
+const LocalModelSettings = ({
+  localState,
+  localRoutes,
+  onStatus
+}: {
+  localState: LocalStatusView | null;
+  localRoutes: { local: number; cloud: number; fallback: number } | null;
+  onStatus: (status: LocalStatusView) => void;
+}) => {
+  const { t } = useTranslation();
+  const [pullNote, setPullNote] = useState<string | null>(null);
+  const refresh = (): void => {
+    void window.cth.localStatus().then(onStatus);
+  };
+  const freeGb = localState ? Math.floor(localState.freeBytes / (1024 * 1024 * 1024)) : null;
+  const suggested = localState?.offers.find((offer) => offer.suggested);
+  const memoryKey = suggested?.fits === true ? 'settings.localModel.memory' : 'settings.localModel.tight';
+  return (
+    <>
+      <div style={group}>
+        <h3 style={groupName}>{t('settings.localModel.title')}</h3>
+        <span style={hint}>{t('settings.localModel.desc')}</span>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {(['off', 'auto', 'on'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => { void window.cth.localSetMode(mode).then(refresh); }}
+              style={localChip((localState?.mode ?? 'auto') === mode)}
+            >{t(`settings.localModel.${mode}`)}</button>
+          ))}
+        </div>
+        {freeGb !== null && suggested && (
+          <span style={hint}>{t(memoryKey, { gb: freeGb, model: suggested.label })}</span>
+        )}
+        {(pullNote ?? (localState?.pullError === 'engine'
+          ? t('settings.localModel.engineFailed')
+          : localState?.pullError === 'unsupported'
+            ? t('settings.localModel.unsupported')
+            : localState?.pullError ? t('settings.localModel.failed') : null)) && (
+          <span style={hint}>
+            {pullNote ?? (localState?.pullError === 'engine'
+              ? t('settings.localModel.engineFailed')
+              : localState?.pullError === 'unsupported'
+                ? t('settings.localModel.unsupported')
+                : t('settings.localModel.failed'))}
+          </span>
+        )}
+        <span style={hint}>
+          {localState?.ready
+            ? t('settings.localModel.ready', { model: localState.model ?? '' })
+            : t('settings.localModel.down')}
+        </span>
+        {localRoutes && (
+          <span style={hint}>{t('settings.localModel.routes', localRoutes)}</span>
+        )}
+      </div>
+      {(localState?.offers ?? []).map((offer) => {
+        const pulling = localState?.pull === 'pulling' && localState.pullingId === offer.id;
+        const failed = localState?.pull === 'error' && localState.pullingId === offer.id;
+        return (
+          <div key={offer.id} style={{ ...group, outline: offer.selected ? '1.5px solid var(--cth-indigo)' : undefined }}>
+            <h3 style={groupName}>
+              {offer.label}
+              {offer.suggested ? ` · ${t('settings.localModel.suggested')}` : ''}
+            </h3>
+            <span style={hint}>{t('settings.localModel.format', { format: offer.format })}</span>
+            <span style={hint}>{t('settings.localModel.from', { repo: offer.repo })}</span>
+            <span style={hint}>{t('settings.localModel.needs', { gb: offer.minFreeGb })}</span>
+            <span style={hint}>{offer.installed ? t('settings.localModel.installed') : t('settings.localModel.notInstalled')}</span>
+            {failed && <span style={hint}>{t('settings.localModel.failed')}</span>}
+            {offer.installed && offer.selected && (
+              <span style={hint}>{t('settings.localModel.inUse')}</span>
+            )}
+            {offer.installed && !offer.selected && (
+              <PixelButton variant="secondary" size="sm" onClick={() => { void window.cth.localSetModel(offer.id).then(refresh); }}>
+                {t('settings.localModel.use')}
+              </PixelButton>
+            )}
+            {!offer.installed && (
+              <PixelButton
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void window.cth.localSetModel(offer.id)
+                    .then(() => window.cth.localPull(offer.id))
+                    .then((result) => {
+                      if (result.error === 'unsupported') setPullNote(t('settings.localModel.unsupported'));
+                      else setPullNote(null);
+                      refresh();
+                    });
+                }}
+              >
+                {pulling ? t('settings.localModel.downloading') : t('settings.localModel.download')}
+              </PixelButton>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
 };
 
 export function SettingsModal({ config, onClose, initialSection, place }: SettingsModalProps) {
@@ -235,20 +354,28 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
     stage({ autoMode: next } as Partial<HarnessConfig>);
   };
   const office = officeEngine(cfgX);
-  const savedOfficeModel = engineDefaultModel(cfgX, office) ?? cfgX.godModel ?? '';
+  // Office model is Mia's model for every engine (2026-12-09 hybrid design).
+  const savedOfficeModel = cfgX.godModel ?? '';
   const [defaultModelSel, setDefaultModelSel] = useState<string>(savedOfficeModel);
   useEffect(() => { setDefaultModelSel(savedOfficeModel); }, [savedOfficeModel]);
+  const [localState, setLocalState] = useState<Awaited<ReturnType<typeof window.cth.localStatus>> | null>(null);
+  const [localRoutes, setLocalRoutes] = useState<{ local: number; cloud: number; fallback: number } | null>(null);
+  useEffect(() => {
+    if (activeSection !== 'Local model') return;
+    let alive = true;
+    const load = (): void => {
+      void window.cth.localStatus().then((s) => { if (alive) setLocalState(s); }).catch(() => { if (alive) setLocalState(null); });
+      void window.cth.localRoutes().then((s) => { if (alive) setLocalRoutes(s); }).catch(() => { if (alive) setLocalRoutes(null); });
+    };
+    load();
+    const timer = setInterval(load, 8000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [activeSection]);
   const saveDefaultModel = (id: string): void => {
     setDefaultModelSel(id);
-    if (isClaudeProvider(office)) {
-      stage({ defaultModel: id, godModel: id, godProvider: office });
-      return;
-    }
-    stage({
-      godProvider: office,
-      godModel: id,
-      providerDefaultModels: { ...(cfgX.providerDefaultModels ?? {}), [office]: id }
-    });
+    // Office model is Mia's model only (2026-12-09 hybrid design). Workers use
+    // the role ladder or their own pick — never inherit this control.
+    stage({ godModel: id, godProvider: office });
   };
   const [maxTurnsVal, setMaxTurnsVal] = useState<string>(cfgX.maxTurns != null ? String(cfgX.maxTurns) : '');
   // The Claude plan's price a month, for Pulse's split by share of the work.
@@ -1058,6 +1185,10 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
                     </>
                   )}
 
+                  {activeSection === 'Local model' && (
+                    <LocalModelSettings localState={localState} localRoutes={localRoutes} onStatus={setLocalState} />
+                  )}
+
                   {/* MEMORY & KNOWLEDGE */}
                   {/* COMPANY PROFILE: key facts every agent works from. */}
                   {activeSection === 'Company profile' && (
@@ -1235,6 +1366,7 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
 
                       {/* Connected-services registry (generic, registry-driven). */}
                       <IntegrationsRegistry />
+                      <DataConnectionsRegistry />
 
                     </>
                   )}

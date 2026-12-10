@@ -340,9 +340,9 @@ async function startBusinessTeam(config: HarnessConfig): Promise<void> {
   const reg = await window.cth.hiveRegistry().catch(() => null);
 
   // OpenRouter and Codex share the `codex` binary; godProvider is the office
-  // engine. Same seed as hire: officeEngine + engineDefaultModel.
+  // engine. Claude members omit --model so spawn applies the role ladder.
   const provider = officeEngine(config);
-  const model = engineDefaultModel(config, provider);
+  const model = isClaudeProvider(provider) ? undefined : engineDefaultModel(config, provider);
   const command = buildSpawnCommand(config, model, provider);
   const [exe, ...args] = tokenizeCommand(command.trim());
   const castName = (c?: string): OfficeCharacterName =>
@@ -372,7 +372,10 @@ async function startBusinessTeam(config: HarnessConfig): Promise<void> {
       args,
       cols: 100,
       rows: 30,
-      hive: { id, name, provider, cwd: workFolder, role }
+      hive: {
+        id, name, provider, cwd: workFolder, role,
+        ...(member.reportsTo !== undefined ? { reportsTo: member.reportsTo } : {})
+      }
     });
     if (!res.ok) {
       console.warn(`[team] ${name} did not start: ${res.error ?? 'unknown error'}`);
@@ -919,6 +922,12 @@ export function useHive(config: HarnessConfig | null): void {
           const seen = nudged.current[a.id] ?? (nudged.current[a.id] = new Set());
           const fresh = inbox.filter((m) => m.id && !seen.has(m.id));
           if (fresh.length) {
+            const verdict = await window.cth.localTryInbox(a.id);
+            if (verdict === 'handled') {
+              for (const m of fresh) seen.add(m.id);
+              continue;
+            }
+            if (verdict === 'busy') continue;
             // Name the ids: the nudge is queued now and typed whenever the agent
             // next goes idle, so it can arrive long after the agent drained and
             // filed this very mail. Carrying the ids is what lets it tell
@@ -1201,7 +1210,7 @@ export function useHive(config: HarnessConfig | null): void {
     const CEILING_MS = 10 * 60_000;
     const POLL_MS = 5_000;
     const BUSY = new Set(['thinking', 'working', 'compacting', 'looping']);
-    const WHY = { email: 'turn on email', whatsapp: 'turn on WhatsApp', connectors: 'apply its connectors', integrations: 'apply its integrations', engine: 'start on Claude Code', stuck: 'clear a stuck prompt', silent: 'report to the app again', desktop: 'apply the desktop and internet' } as const;
+    const WHY = { email: 'turn on email', whatsapp: 'turn on WhatsApp', connectors: 'apply its connectors', integrations: 'apply its integrations', dataConnections: 'apply its data connections', engine: 'start on Claude Code', stuck: 'clear a stuck prompt', silent: 'report to the app again', desktop: 'apply the desktop and internet' } as const;
     const inFlight = new Set<string>();
     const tick = (): void => {
       const { pendingRestart, agents, setPendingRestart, updateAgent } = useStore.getState();
