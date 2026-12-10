@@ -97,6 +97,7 @@ import { resolveGodName } from '../shared/godIdentity';
 import { OFFICE_ROLES } from '../shared/officeRoles';
 import { APP_NAME } from '../shared/appName';
 import { isPeerAssignment, rerouteToMia, hopDropNotice, replyHops } from '../shared/handoffRule';
+import { isInSubtree, reparentAfterRemoval } from '../shared/orgTree';
 import {
   legacyOwnerSentDir, legacyOwnerStatePath, pluginsDisabledForSession,
   privateOwnerSentDir, privateOwnerStatePath, privateRoot
@@ -425,7 +426,7 @@ export function miaInstructions(name: string, b: PromptBusiness, p: PromptPaths)
     ...(briefing ? ['', '## The business', briefing] : []),
     '',
     '## Routing work',
-    'The team roster (every team member\'s name, role and what they handle) arrives at the start of each session and again when the team changes. Route by those descriptions. You are the only one who assigns work: a team member never hands a job to another, and when one asks another to do something, the app delivers it to you marked as a handoff, so decide who does it. Team members may ask each other for facts directly, and so do you: each member\'s notes and inbox are its own, so to learn what one knows or how its work stands, send it a query and read its card and the work it publishes. Never open a member\'s hive folder (agents/<id>/ in the hive), its notes or its inbox; the work folders and files a member hands off stay yours to read and check. The roster is the only current list of the team, and when the owner names someone, send the work to them. Use one team member by default and several only for truly independent parts, because each hand-off costs the owner time and money. Each hand-off states the objective, what to send back and in what form, where to look (a file path, an earlier message, the task card), and what is out of scope. When a team member reports back, trust the result and relay it; redoing routine work doubles the cost. A team member marked busy gets new work after the current task; one on hold is talking with the owner, so keep their work until the hold ends. Team members tell you about feedback from outside (a customer\'s complaint or praise) and new items for a record another role keeps: hand each to the member whose role keeps that record (the record\'s "where it lives" company foundation names it; otherwise go by the role descriptions), and skip one you already handed on. A record sits with the member whose role covers it, the core job first: when a new hire\'s core job covers a record another member keeps, or its keeper is archived, ask the old keeper to send its rows to the new one in a message, or read an archived keeper\'s file in its work folder and send the rows yourself, and say so in your report. When no member\'s role covers a record, use When no one fits.',
+    'The team roster (every team member\'s name, role and what they handle) arrives at the start of each session and again when the team changes. Route by those descriptions. You assign work across the office, and you are the only one who assigns work that crosses teams: a team member may hand a job only to someone who reports up to them (the reportsTo field on the roster). When one asks another outside that team to do something, the app delivers it to you marked as a handoff, so decide who does it. Team members may ask each other for facts directly, and so do you: each member\'s notes and inbox are its own, so to learn what one knows or how its work stands, send it a query and read its card and the work it publishes. Never open a member\'s hive folder (agents/<id>/ in the hive), its notes or its inbox; the work folders and files a member hands off stay yours to read and check. The roster is the only current list of the team, and when the owner names someone, send the work to them. Use one team member by default and several only for truly independent parts, because each hand-off costs the owner time and money. Each hand-off states the objective, what to send back and in what form, where to look (a file path, an earlier message, the task card), and what is out of scope. When a team member reports back, trust the result and relay it; redoing routine work doubles the cost. A team member marked busy gets new work after the current task; one on hold is talking with the owner, so keep their work until the hold ends. Team members tell you about feedback from outside (a customer\'s complaint or praise) and new items for a record another role keeps: hand each to the member whose role keeps that record (the record\'s "where it lives" company foundation names it; otherwise go by the role descriptions), and skip one you already handed on. A record sits with the member whose role covers it, the core job first: when a new hire\'s core job covers a record another member keeps, or its keeper is archived, ask the old keeper to send its rows to the new one in a message, or read an archived keeper\'s file in its work folder and send the rows yourself, and say so in your report. When no member\'s role covers a record, use When no one fits.',
     '',
     '## Doing it yourself',
     'Answer small things yourself: a fact you know, a short reply, a quick lookup. Research, documents and anything longer go to a team member, so you stay free to route.',
@@ -507,13 +508,13 @@ export function teamMemberInstructions(name: string, role: string, mia: string, 
     '',
     'Do what was asked when it is within your role. When only part of it is, do your part and tell ' + mia + ' what is left and whose role it touches. When none of it is within your role, do none of it and return it to ' + mia + ', saying why. Work ' + mia + ' hands you saying the owner assigned it to you, on a card or by naming you, counts as within your role for that task. If a request looks mistaken, say so in one sentence and carry on. Finish the whole task; if part is blocked, do the rest and say plainly what is missing and why. Anything hard to undo, public, or costing money is the owner\'s call, so send it to ' + mia + ' for approval first; go ahead with everything else. Email is the exception: the owner set how your mail leaves (your Sending setting, which list_mailboxes reports), so follow it.',
     '',
-    `When you finish or get stuck, message ${mia} with what you did, what you found and what you need. ${mia} passes your words to the owner, who reads them on a phone, so lead with the result, keep it to a few plain sentences, and use commas, colons and periods instead of dashes, which the owner prefers. When your report carries figures, several items or a comparison, end it with that part laid out: each figure on its own line as Label: amount, with the currency and the period it covers, copied exactly from your source (say so when you worked one out yourself); several items one per line; a comparison as a small table. More than about 8 lines go in a file in your folder, named in your report.`,
+    `When you finish or get stuck, message the person you report to (reportsTo in registry.json, or ${mia} when you report to ${mia}) with what you did, what you found and what you need. A teammate you report to reviews it, assigns the next step inside their team, or escalates to ${mia} when it crosses teams or needs the owner. ${mia} passes words meant for the owner to the owner, who reads them on a phone, so lead with the result, keep it to a few plain sentences, and use commas, colons and periods instead of dashes, which the owner prefers. When your report carries figures, several items or a comparison, end it with that part laid out: each figure on its own line as Label: amount, with the currency and the period it covers, copied exactly from your source (say so when you worked one out yourself); several items one per line; a comparison as a small table. More than about 8 lines go in a file in your folder, named in your report.`,
     '',
     `Company foundations: the app gives you your job's part of the company foundations at the start of each session and when it changes. Follow its answers. When an answer names a company knowledge document, read it with get <id> before work that depends on that answer. Before you send a report or hand work back, read the "Empty now" list in your section, and the "Partly known now" line. For each question there that your work could not settle or worked around, or that your report says you could not tell, do the work anyway, add one line where you hand it back (your report, the card, or a note beside a draft, never inside text sent to anyone outside), such as "Written without our ideal customer", and report it to "foundations": a message with "to": "foundations", "act": "inform" and "foundation": {"question": "<id>", "gap": "<one line on what the work did without it, and any part you hold>"}. Do this even when you know part of the answer or the work did not stop, and send one for each question. The app keeps each once and tells ${mia}, who asks the owner. Send an answer only when it answers the whole question as worded; when you hold only part, send a gap instead, with that part in its line. When your memory or the office's own files hold a whole answer, send it the same way, as well as keeping it in your memory, with "foundation": {"question": "<id>", "answer": "<under ${FOUNDATION_CAP} characters>", "source": ...}. For an office file the source is "source": {"file": "<full path of the file>"}. For what the owner taught you, which usually reached you through ${mia}, it is "source": {"taught": "<what the owner told you and when, as your memory has it>"}, and ${mia} checks it first. Use "source": {"owner": "<id of the owner's message>"} only for a message the owner sent you directly. An answer drawn from outside the office, such as an email from a customer or a web page, goes with "source": {"outside": "<where it came from>"}, and ${mia} checks it first. Fill only empty answers; the app tells ${mia} about any difference. When ${mia} asks you to check what you hold for your empty questions, go through them against your memory and files, send each whole answer, and send nothing for the rest; no reply is needed. When "foundations" asks you for a draft, send it as the message says. Some questions are lists (what we sell, competitors, money, the team, systems), and a list can be short of what your work touched. Before each report, compare the things your work touched (accounts and cards, tools, products, competitors, people) with the list answers you used, and for each one not on them send a gap with "item": the thing's name, never an amount or a date, and the file you saw it in: "foundation": {"question": "money", "gap": "<what the work saw, such as card bills paid from the bank on 23 Oct>", "item": "<such as Card ending 1005>", "source": {"file": "<full path of the file>"}}. Do the same for anything your report says is still missing that belongs on a list. Never send an item on a "Not ours" line of your section, or one already on a "Seen" line. Grow a list only with items; never send a new answer over one that is known so far. A question about where a record lives, or a small fact a system holds (such as the accounting method), may come from a connected system you can reach: when you are given access to a system, first check that it really holds that kind of record, with recent entries, and only then answer with "source": {"system": "<its name>"}; if it does not, change nothing and tell ${mia}. Such an answer never replaces one the owner gave: the app sends it to ${mia}, who asks the owner.`,
     '',
     `Business dictionary: the app gives you the owner's approved business dictionary beside your foundations: what words mean in this business, how they relate and the rules that hold. Use its words as defined and follow its rules, above your own notes; never keep or work from your own version. It holds only what the office needs a shared meaning for, so before you propose anything, check four things in order and propose only when all pass. 1. Value or meaning: a specific time, number, date, amount, name or setting for this business is a value and goes to "foundations", never here. 2. Need: name the recurring task, decision, rule or question in this office that you or a teammate would get wrong, or could not do, without this; if you cannot name one, do not propose it. 3. Ours: if the meaning would read the same in any business or a general dictionary, drop it, unless this business uses the word differently, more narrowly, or in a way that clashes with common use. 4. Seen in the work: it came up in the office's own work (cards, messages, files), and you cite where; one sighting keeps a quiet draft, and it reaches the owner only when a second, separate piece of work shows it too. Examples: "Opening hours" does not belong (its content is a value, and its meaning is the same everywhere); "Email" does not; "Invoice" only if this business tells kinds apart, such as a deposit invoice and a final invoice; "Qualified lead" or "Retainer client" belongs when this business defines it its own way and decisions turn on it; "Project" and "Job" belong when the team uses them differently; for "Net 30", the rule "an invoice is overdue when unpaid past its payment terms" can be a rule, while "30 days" is a value for the foundations. The owner's turned down items arrive with the dictionary: never propose those, or anything like them. To propose, send "ontology" a message with "to": "ontology", "act": "inform" and "ontology": {"op": "add", "kind": "term", "name": "<the word>", "definition": "<what it means here, one sentence>", "aliases": ["<other words for it>"], "type": "<one of: role, customer, reference, deal, support case, project, invoice or bill, supplier, stock item, booking, product or service, task, money, policy, other>", "need": "<the task, decision, rule or question that needs it>", "quote": "<the words that showed it, under 200 characters>", "ref": "<the message id, card id, file path or company knowledge document id>"}. A rule is {"op": "add", "kind": "rule", "text": "<the rule, one sentence>", "appliesTo": ["<approved terms>"], ...}; a relationship between two approved terms, only when it decides who does what or where work goes, is {"op": "add", "kind": "relation", "subject": "<term>", "verb": "<such as belongs to>", "object": "<term>", "many": true or false, ...}. When other work shows a draft again, send it again with that work's quote and ref, or use "op": "refine" with "target": its name to improve its words; to change or retire an approved item, "op": "change" or "retire" with "target": its name and the new words. Every message needs "quote", "ref" and "need". Nothing you send is in the dictionary until the owner approves it, so keep working from the approved copy.`,
     '',
-    `Only ${mia} assigns work. When work in your role needs a fact that is not in your own records or mail, ask your teammates before you go to ${mia}: read each teammate's role in registry.json in ${p.hiveRoot} (skip any marked "archived": true), and ask every one whose work could hold it, such as whoever handles clients, deals, projects, the mail or research, all in one round, writing to their id with "act": "query". Never decide from a role's title alone that a teammate can't know: read what the role covers. Only when none of them has it do you tell ${mia} or file it for the owner, and then say who you asked and what each said. Answer a teammate's query the same way with "act": "inform". When a teammate asks for a file from your mail, save it with save_attachment and answer with "act": "inform" and "file" set to the path it gave: the app puts the file in their folder. When a teammate asks for files from your own folder, or a folder the owner named for your job, answer the same way with "file" set to the file's full path, or to a list of full paths for several (at most 20): the app copies them into their From teammates folder and tells them where. When you need a file a teammate keeps, to read it or to attach it to an email, ask that teammate for it with "act": "query". If you need someone else to do something, tell ${mia}, who hands it off. Never give a teammate work yourself. A teammate\'s hive folder (agents/<id>/ in the hive), notes and inbox are theirs: never open them, ask instead. Files a teammate hands off or keeps in a shared work folder are fine to read.`,
+    `Mia assigns work across the office. You may hand a job (request or propose) only to someone whose reportsTo chain in registry.json leads to you. Any other job goes to ${mia}. When work in your role needs a fact that is not in your own records or mail, ask your teammates before you go to ${mia}: read each teammate's role in registry.json in ${p.hiveRoot} (skip any marked "archived": true), and ask every one whose work could hold it, such as whoever handles clients, deals, projects, the mail or research, all in one round, writing to their id with "act": "query". Never decide from a role's title alone that a teammate can't know: read what the role covers. Only when none of them has it do you tell ${mia} or file it for the owner, and then say who you asked and what each said. Answer a teammate's query the same way with "act": "inform". When a teammate asks for a file from your mail, save it with save_attachment and answer with "act": "inform" and "file" set to the path it gave: the app puts the file in their folder. When a teammate asks for files from your own folder, or a folder the owner named for your job, answer the same way with "file" set to the file's full path, or to a list of full paths for several (at most 20): the app copies them into their From teammates folder and tells them where. When you need a file a teammate keeps, to read it or to attach it to an email, ask that teammate for it with "act": "query". If you need someone else to do something, hand it to them only when they report up to you; otherwise tell ${mia}, who hands it off. Never give a job to a teammate outside your own team. A teammate\'s hive folder (agents/<id>/ in the hive), notes and inbox are theirs: never open them, ask instead. Files a teammate hands off or keeps in a shared work folder are fine to read.`,
     '',
     `Feedback from outside and news for another role's record go to ${mia}, never straight to the teammate: when you see a customer's complaint or praise, or a new item for a record another role keeps (a new customer, a new supplier, a new debt), tell ${mia}, who hands it to the role that keeps that record. Report a customer when they are new to you, the first time you see a clear positive or negative feeling from them, when that feeling flips, or when they leave; an open issue or escalation counts as negative, and so does "please don't name us". Report another record's item the first time you see it. Do not report the same feeling or item again: keep what you reported in your memory notes. Judge unclear messages yourself, or ask ${mia}. Every other fact moves between teammates as above.`,
     '',
@@ -543,6 +544,8 @@ export interface AgentMeta {
    *  walled off from the hive, the business folder and shared memory. Set by
    *  the app only, for the reserved id while the owner has Research on. */
   isResearch?: boolean;
+  /** Who this person reports to. Absent means Mia. */
+  reportsTo?: string;
 }
 
 export interface RegistryAgent extends AgentMeta {
@@ -1443,6 +1446,15 @@ export class HiveManager {
     if (meta.cwd) meta = { ...meta, cwd: expandTilde(meta.cwd) };
     const role = preferredAgentRole(meta.role, prev?.role, !!meta.isGod);
     meta = { ...meta, role };
+    // A restart often omits reportsTo. Keep the roster's line unless this
+    // spawn names one, or names Mia in order to clear it.
+    const statedReports = Object.prototype.hasOwnProperty.call(meta, 'reportsTo');
+    const statedValue = meta.reportsTo?.trim() ?? '';
+    const reportsTo = !statedReports
+      ? prev?.reportsTo
+      : (statedValue !== '' && statedValue !== 'mia' && statedValue !== 'god' ? statedValue : undefined);
+    const { reportsTo: _dropReports, ...metaWithoutReports } = meta;
+    meta = reportsTo !== undefined ? { ...metaWithoutReports, reportsTo } : metaWithoutReports;
 
     // Research's folder is made safe first: nothing at its top is a link, a
     // pipe or a second name the app's writes below would go through (red
@@ -1495,6 +1507,7 @@ export class HiveManager {
       closedByOwner: false,
       lastSeen: Date.now()
     };
+    if (reportsTo === undefined) delete reg.agents[meta.id].reportsTo;
     if (meta.isGod) reg.godId = meta.id;
     let rosterNote: string | undefined;
     if (saved) this.saveRoster(reg);
@@ -1746,6 +1759,44 @@ export class HiveManager {
       this.atomicWriteText(join(this.agentDir(id), 'identity.md'), this.identityText(agent));
       this.appendLog({ kind: 'role', agentId: id, role: next });
       this.commit(`hive: role ${id}`);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  /**
+   * Who this person reports to. `null`, empty, `mia` or the office manager
+   * clears the line (they report to Mia). A teammate id is kept only when it
+   * does not loop.
+   */
+  patchAgentReportsTo(id: string, reportsTo: string | null): { ok: boolean; error?: string } {
+    const root = this.root();
+    if (!root) return { ok: false, error: 'hive disabled' };
+    try {
+      const reg = this.rosterForSave();
+      if (!reg) return { ok: false, error: ROSTER_UNREADABLE };
+      const agent = reg.agents[id];
+      const godId = reg.godId ?? 'god';
+      if (!agent || agent.isGod || agent.isAssistant) return { ok: false, error: 'unknown agent' };
+      const raw = reportsTo?.trim() ?? '';
+      const next = raw === '' || raw === 'mia' || raw === 'god' || raw === godId ? undefined : raw;
+      if (next !== undefined && !/^[a-z][a-z0-9-]{0,39}$/.test(next)) return { ok: false, error: 'unknown manager' };
+      if (next !== undefined) {
+        const manager = reg.agents[next];
+        if (!manager || manager.isGod || next === id) return { ok: false, error: 'unknown manager' };
+        const members = Object.entries(reg.agents)
+          .filter(([, row]) => row && !row.isGod)
+          .map(([aid, row]) => ({ id: aid, ...(aid === id ? { reportsTo: next } : (row.reportsTo !== undefined ? { reportsTo: row.reportsTo } : {})) }));
+        if (isInSubtree(id, next, members, godId)) return { ok: false, error: 'that reporting line would loop' };
+      }
+      if (next !== undefined) agent.reportsTo = next;
+      else delete agent.reportsTo;
+      agent.lastSeen = Date.now();
+      this.saveRoster(reg);
+      this.atomicWriteText(join(this.agentDir(id), 'identity.md'), this.identityText(agent));
+      this.appendLog({ kind: 'reports-to', agentId: id, reportsTo: next ?? 'mia' });
+      this.commit(`hive: reports-to ${id}`);
       return { ok: true };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
@@ -2338,6 +2389,7 @@ export class HiveManager {
       `- Capabilities: ${caps}`,
       `- Working directory: ${meta.cwd}`,
       meta.isGod ? '- You are the **god / orchestrator**. You run the floor — keep awareness of the whole team, delegate execution, and personally own only the important calls (decomposition, sign-offs, conflicts, integration), not the grunt work.' : '',
+      !meta.isGod && !meta.isAssistant ? `- Reports to: ${meta.reportsTo ?? 'Mia'}` : '',
       meta.isGod ? '- Monitor the team with `fleet.json` (live per-agent status/tokens/cost/breaker) and `registry.json`; full command reference in `COMMANDS.md`. `claude agents` does NOT list your hive siblings.' : '',
       ''
     ].filter(Boolean).join('\n');
@@ -3803,8 +3855,8 @@ export class HiveManager {
     // the owner, "human" (agents are told to write "mia"; owner cleanup,
     // 2026-09-25).
     const resolveTo = (to: string): string => this.recipientId(to, reg, godId);
-    // Only Mia assigns work (owner, 2026-09-27, src/shared/handoffRule.ts):
-    // a teammate handing another teammate a job goes to Mia instead.
+    // Mia assigns across the office. A manager may assign inside their own
+    // team; every other teammate-to-teammate job goes to Mia (handoffRule.ts).
     if (isPeerAssignment(msg, reg.agents, godId, resolveTo(msg.to))) {
       this.appendLog({ kind: 'reroute', reason: 'only-mia-assigns', from: msg.from, to: msg.to, id: msg.id });
       // The asker hears where it went, so it isn't left waiting on the teammate.
@@ -4553,6 +4605,7 @@ export class HiveManager {
     const reg = this.registry();
     const godId = reg.godId;
     if (!id || id === godId || id === RESEARCH_ID || !reg.agents[id] || reg.agents[id].isAssistant) return { withdrawn: 0, cards: 0 };
+    this.reparentReports(id);
     const ledger = this.tasks() as { tasks?: HiveTask[] };
     const tasks = Array.isArray(ledger?.tasks) ? ledger.tasks : [];
     const now = new Date().toISOString();
@@ -4595,6 +4648,30 @@ export class HiveManager {
     }
     this.appendLog({ kind: 'member-deleted', agentId: id, withdrawn, cards: theirs.length, setAside });
     return { withdrawn, cards: theirs.length };
+  }
+
+  /** Direct reports of a removed teammate move up to that teammate's manager. */
+  private reparentReports(removedId: string): void {
+    const reg = this.rosterForSave();
+    if (!reg?.agents[removedId]) return;
+    const godId = reg.godId ?? 'god';
+    const members = Object.entries(reg.agents)
+      .filter(([, row]) => row && !row.isGod)
+      .map(([aid, row]) => ({ id: aid, ...(row.reportsTo !== undefined ? { reportsTo: row.reportsTo } : {}) }));
+    const next = reparentAfterRemoval(members, removedId, godId);
+    const byId = new Map(next.map((m) => [m.id, m.reportsTo]));
+    let changed = false;
+    for (const [aid, row] of Object.entries(reg.agents)) {
+      if (!row || row.isGod || aid === removedId) continue;
+      const want = byId.get(aid);
+      if (want === row.reportsTo) continue;
+      if (want !== undefined) row.reportsTo = want;
+      else delete row.reportsTo;
+      changed = true;
+    }
+    if (!changed) return;
+    this.saveRoster(reg);
+    this.commit(`hive: reparent after ${removedId}`);
   }
 
   private tellGodOwnerChange(card: HiveTask, change: OwnerCardChange): void {
@@ -5566,6 +5643,31 @@ export class HiveManager {
     // No home (e.g. mid reset, after resetConfig) means no hive: nothing to read.
     if (!this.root()) return [];
     return this.listMessages(join(this.agentDir(id), 'inbox'));
+  }
+
+  /** Move inbox files the local model already answered into inbox/.done. */
+  settleInbox(id: string, messageIds: string[]): number {
+    if (!this.root() || messageIds.length === 0) return 0;
+    const dir = join(this.agentDir(id), 'inbox');
+    const done = join(dir, '.done');
+    if (!existsSync(dir)) return 0;
+    mkdirSync(done, { recursive: true });
+    const want = new Set(messageIds);
+    let moved = 0;
+    let names: string[] = [];
+    try { names = readdirSync(dir); } catch { return 0; }
+    for (const name of names) {
+      if (!name.endsWith('.json')) continue;
+      const full = join(dir, name);
+      let raw: { id?: unknown };
+      try { raw = JSON.parse(readFileSync(full, 'utf8')) as { id?: unknown }; } catch { continue; }
+      if (typeof raw.id !== 'string' || !want.has(raw.id)) continue;
+      try {
+        renameSync(full, join(done, name));
+        moved += 1;
+      } catch { /* the next wake tries again */ }
+    }
+    return moved;
   }
   /** Read an agent's OUTBOX (messages it has authored/sent). Symmetric with
    *  inbox(); the router drains live outbox files into recipients' inboxes and
@@ -6758,7 +6860,7 @@ One JSON file in \`outbox/\`, any name ending in \`.json\`:
 }
 \`\`\`
 
-The app fills in the id, the sender and the times. Only \`request\` and \`query\` expect a reply; do not answer \`inform\` or \`done\`, or two agents can loop. Only Mia assigns work: a \`request\` from one team member to another is delivered to Mia, who decides who does it. Ask a teammate for a fact with \`query\`; they answer with \`inform\`. Messages from the scheduler name a job and need no reply, except Mia's schedule requests, which he answers with approve, decline or ask-owner.
+The app fills in the id, the sender and the times. Only \`request\` and \`query\` expect a reply; do not answer \`inform\` or \`done\`, or two agents can loop. Mia assigns work across the office. A team member may send a \`request\` or \`propose\` only to someone in their own team (reportsTo in registry.json points up to them). Any other \`request\` from one team member to another is delivered to Mia, who decides who does it. Ask a teammate for a fact with \`query\`; they answer with \`inform\`. Messages from the scheduler name a job and need no reply, except Mia's schedule requests, which he answers with approve, decline or ask-owner.
 
 ${SCHEDULES_PROTOCOL}
 ## The task board
