@@ -30,6 +30,15 @@ export interface VisionOffer {
 
 export const VISION_OFFERS: readonly VisionOffer[] = [
   {
+    id: 'qwen35-0.8b',
+    label: 'Qwen3.5 0.8B',
+    minFreeBytes: 2 * GiB,
+    mlxRepo: 'mlx-community/Qwen3.5-0.8B-MLX-4bit',
+    ggufRepo: 'lmstudio-community/Qwen3.5-0.8B-GGUF',
+    ggufFile: 'Qwen3.5-0.8B-Q4_K_M.gguf',
+    mmprojFile: 'mmproj-Qwen3.5-0.8B-BF16.gguf'
+  },
+  {
     id: 'qwen35-4b',
     label: 'Qwen3.5 4B',
     minFreeBytes: 8 * GiB,

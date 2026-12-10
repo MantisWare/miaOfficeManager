@@ -32,16 +32,17 @@ test('only text-and-vision models are offered, and the suggestion follows free m
   assert.equal(catalog.weightKind('darwin', 'arm64'), 'mlx');
   assert.equal(catalog.weightKind('darwin', 'x64'), 'gguf');
   assert.equal(catalog.weightKind('win32', 'x64'), 'gguf');
-  assert.equal(catalog.offerRepo(catalog.VISION_OFFERS[0], 'mlx'), 'mlx-community/Qwen3.5-4B-MLX-4bit');
+  assert.equal(catalog.offerRepo(catalog.VISION_OFFERS[0], 'mlx'), 'mlx-community/Qwen3.5-0.8B-MLX-4bit');
   assert.deepEqual([...catalog.ggufFiles(catalog.VISION_OFFERS[0])], [
-    'Qwen3.5-4B-Q4_K_M.gguf',
-    'mmproj-Qwen3.5-4B-Q8_0.gguf'
+    'Qwen3.5-0.8B-Q4_K_M.gguf',
+    'mmproj-Qwen3.5-0.8B-BF16.gguf'
   ]);
   assert.equal(catalog.ggufFiles(catalog.visionOffer('qwen4-35a3b')).length, 4);
   assert.match(catalog.engineArchive('mlx', 'darwin', 'arm64').url, /uv-aarch64-apple-darwin/);
   assert.match(catalog.engineArchive('gguf', 'win32', 'x64').url, /win-vulkan-x64/);
   assert.equal(catalog.engineArchive('gguf', 'darwin', 'arm64'), null);
-  assert.equal(catalog.suggestVisionModel(2 * GiB).id, 'qwen35-4b');
+  assert.equal(catalog.suggestVisionModel(1 * GiB).id, 'qwen35-0.8b');
+  assert.equal(catalog.suggestVisionModel(2 * GiB).id, 'qwen35-0.8b');
   assert.equal(catalog.suggestVisionModel(9 * GiB).id, 'qwen35-4b');
   assert.equal(catalog.suggestVisionModel(16 * GiB).id, 'qwen35-9b');
   assert.equal(catalog.suggestVisionModel(32 * GiB).id, 'qwen38-27b');
