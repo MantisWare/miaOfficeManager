@@ -92,7 +92,11 @@ export async function checkDistinct(job: JobProfile, teamIn: JobProfile[], deps:
       settingsJson: JSON.stringify({ disableAllHooks: true }),
       env: deps.env,
       timeoutMs: CHECK_TIMEOUT_MS,
-      signal: deps.signal
+      signal: deps.signal,
+      acceptLocal: (text) => {
+        const read = readDistinctAnswer(text, team.map((m) => m.name));
+        return !!(read && 'verdict' in read);
+      }
     });
     // Stopped because the owner picked another job: nobody reads this answer.
     if (!result.ok && result.error === 'cancelled') return rulesVerdict(job, team);

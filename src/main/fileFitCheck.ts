@@ -39,6 +39,7 @@ export function fileFitCheck(deps: { cwd: () => string; command: () => string; m
         dropTranscript: true,
         // Nor in Claude Code's shared prompt history or paste cache.
         isolateConfig: true,
+        acceptLocal: (text) => parseFileFit(text) !== null,
         ...(f.picture ? { images: [f.picture] } : {})
       });
       if (f.picture && result.error === 'engine unavailable') return { engine: true };

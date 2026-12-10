@@ -13,6 +13,7 @@ import { resolveCommand, userShellPath } from './shellEnv';
 import { tokenizeCommand } from '../shared/commandLine';
 import type { AgentProvider } from '../shared/agentProvider';
 import { OPENROUTER_ENV, openRouterConfigArgs } from '../shared/codexOffice';
+import { tryLocalHidden } from './localRoute';
 
 export interface HiddenModelEngine {
   /** Missing on old configs means Claude, regardless of the command's name. */
@@ -21,7 +22,10 @@ export interface HiddenModelEngine {
   engineModel?: string;
 }
 
-export type HiddenModelOptions = HiddenClaudeOptions & HiddenModelEngine;
+export type HiddenModelOptions = HiddenClaudeOptions & HiddenModelEngine & {
+  /** When set, a local answer that fails this is discarded and the cloud path runs. */
+  acceptLocal?: (text: string) => boolean;
+};
 
 let openRouterKey: () => string | undefined = () => undefined;
 
@@ -32,7 +36,10 @@ export function setHiddenOpenRouterKey(read: () => string | undefined): void {
 
 export async function runHiddenModel(prompt: string, opts: HiddenModelOptions): Promise<HiddenClaudeResult> {
   if (opts.signal?.aborted) return { ok: false, error: 'cancelled' };
-  const { engine = 'claude', engineModel, ...claudeOpts } = opts;
+  const { acceptLocal, engine = 'claude', engineModel, ...rest } = opts;
+  const local = await tryLocalHidden(prompt, { images: rest.images, accept: acceptLocal });
+  if (local?.ok) return local;
+  const claudeOpts = rest;
   if (engine === 'claude') return runHiddenClaude(prompt, claudeOpts);
   // Only Claude is shown pictures (its session attaches a pasted path).
   if ((engine !== 'codex' && engine !== 'openrouter') || !opts.noTools || opts.images?.length) return { ok: false, error: 'engine unavailable' };
