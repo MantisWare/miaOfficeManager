@@ -32,24 +32,26 @@ test('only text-and-vision models are offered, and the suggestion follows free m
   assert.equal(catalog.weightKind('darwin', 'arm64'), 'mlx');
   assert.equal(catalog.weightKind('darwin', 'x64'), 'gguf');
   assert.equal(catalog.weightKind('win32', 'x64'), 'gguf');
-  assert.equal(catalog.offerRepo(catalog.VISION_OFFERS[0], 'mlx'), 'mlx-community/Qwen2.5-VL-3B-Instruct-4bit');
+  assert.equal(catalog.offerRepo(catalog.VISION_OFFERS[0], 'mlx'), 'mlx-community/Qwen3.5-4B-MLX-4bit');
   assert.deepEqual([...catalog.ggufFiles(catalog.VISION_OFFERS[0])], [
-    'Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf',
-    'mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf'
+    'Qwen3.5-4B-Q4_K_M.gguf',
+    'mmproj-Qwen3.5-4B-Q8_0.gguf'
   ]);
+  assert.equal(catalog.ggufFiles(catalog.visionOffer('qwen4-35a3b')).length, 4);
   assert.match(catalog.engineArchive('mlx', 'darwin', 'arm64').url, /uv-aarch64-apple-darwin/);
   assert.match(catalog.engineArchive('gguf', 'win32', 'x64').url, /win-vulkan-x64/);
   assert.equal(catalog.engineArchive('gguf', 'darwin', 'arm64'), null);
-  assert.equal(catalog.suggestVisionModel(2 * GiB).id, 'qwen25vl-3b');
-  assert.equal(catalog.suggestVisionModel(9 * GiB).id, 'qwen25vl-3b');
-  assert.equal(catalog.suggestVisionModel(16 * GiB).id, 'qwen25vl-7b');
-  assert.equal(catalog.suggestVisionModel(40 * GiB).id, 'qwen25vl-32b');
-  assert.equal(catalog.chooseLocalModel(2 * GiB, ['qwen25vl-3b']), null);
+  assert.equal(catalog.suggestVisionModel(2 * GiB).id, 'qwen35-4b');
+  assert.equal(catalog.suggestVisionModel(9 * GiB).id, 'qwen35-4b');
+  assert.equal(catalog.suggestVisionModel(16 * GiB).id, 'qwen35-9b');
+  assert.equal(catalog.suggestVisionModel(32 * GiB).id, 'qwen38-27b');
+  assert.equal(catalog.suggestVisionModel(40 * GiB).id, 'qwen4-35a3b');
+  assert.equal(catalog.chooseLocalModel(2 * GiB, ['qwen35-4b']), null);
   assert.equal(catalog.chooseLocalModel(9 * GiB, ['qwen3:0.6b']), null);
-  assert.deepEqual(catalog.chooseLocalModel(9 * GiB, ['qwen25vl-3b', 'qwen25vl-7b']), { id: 'qwen25vl-3b', vision: true });
-  assert.deepEqual(catalog.chooseLocalModel(16 * GiB, ['qwen25vl-3b', 'qwen25vl-7b']), { id: 'qwen25vl-7b', vision: true });
-  assert.deepEqual(catalog.chooseLocalModel(40 * GiB, ['qwen25vl-3b', 'qwen25vl-7b'], 'qwen25vl-3b'), { id: 'qwen25vl-3b', vision: true });
-  assert.equal(catalog.chooseLocalModel(16 * GiB, ['qwen25vl-7b'], 'qwen25vl-32b'), null);
+  assert.deepEqual(catalog.chooseLocalModel(9 * GiB, ['qwen35-4b', 'qwen35-9b']), { id: 'qwen35-4b', vision: true });
+  assert.deepEqual(catalog.chooseLocalModel(16 * GiB, ['qwen35-4b', 'qwen35-9b']), { id: 'qwen35-9b', vision: true });
+  assert.deepEqual(catalog.chooseLocalModel(40 * GiB, ['qwen35-4b', 'qwen35-9b'], 'qwen35-4b'), { id: 'qwen35-4b', vision: true });
+  assert.equal(catalog.chooseLocalModel(16 * GiB, ['qwen35-9b'], 'qwen4-35a3b'), null);
   assert.equal(catalog.filesReady([{ name: 'a', size: 2 }], [{ name: 'a', size: 3 }]), false);
   assert.equal(catalog.filesReady([{ name: 'a', size: 3 }], [{ name: 'a', size: 3 }]), true);
   assert.equal(catalog.resumeRange(0), null);

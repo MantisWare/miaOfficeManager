@@ -20,38 +20,55 @@ export interface VisionOffer {
   minFreeBytes: number;
   mlxRepo: string;
   ggufRepo: string;
+  /** File passed to llama.cpp. For a split quant this is the first shard. */
   ggufFile: string;
+  /** Every language shard, when the quant is split. Omit for a single file. */
+  ggufShards?: readonly string[];
   /** Projector llama.cpp needs before this model can see a picture. */
   mmprojFile: string;
 }
 
 export const VISION_OFFERS: readonly VisionOffer[] = [
   {
-    id: 'qwen25vl-3b',
-    label: 'Qwen2.5-VL 3B',
+    id: 'qwen35-4b',
+    label: 'Qwen3.5 4B',
     minFreeBytes: 8 * GiB,
-    mlxRepo: 'mlx-community/Qwen2.5-VL-3B-Instruct-4bit',
-    ggufRepo: 'ggml-org/Qwen2.5-VL-3B-Instruct-GGUF',
-    ggufFile: 'Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf',
-    mmprojFile: 'mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf'
+    mlxRepo: 'mlx-community/Qwen3.5-4B-MLX-4bit',
+    ggufRepo: 'ggml-org/Qwen3.5-4B-GGUF',
+    ggufFile: 'Qwen3.5-4B-Q4_K_M.gguf',
+    mmprojFile: 'mmproj-Qwen3.5-4B-Q8_0.gguf'
   },
   {
-    id: 'qwen25vl-7b',
-    label: 'Qwen2.5-VL 7B',
+    id: 'qwen35-9b',
+    label: 'Qwen3.5 9B',
     minFreeBytes: 14 * GiB,
-    mlxRepo: 'mlx-community/Qwen2.5-VL-7B-Instruct-4bit',
-    ggufRepo: 'ggml-org/Qwen2.5-VL-7B-Instruct-GGUF',
-    ggufFile: 'Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf',
-    mmprojFile: 'mmproj-Qwen2.5-VL-7B-Instruct-Q8_0.gguf'
+    mlxRepo: 'mlx-community/Qwen3.5-9B-MLX-4bit',
+    ggufRepo: 'unsloth/Qwen3.5-9B-GGUF',
+    ggufFile: 'Qwen3.5-9B-Q4_K_M.gguf',
+    mmprojFile: 'mmproj-F16.gguf'
   },
   {
-    id: 'qwen25vl-32b',
-    label: 'Qwen2.5-VL 32B',
+    id: 'qwen38-27b',
+    label: 'Qwen3.8 27B',
     minFreeBytes: 28 * GiB,
-    mlxRepo: 'mlx-community/Qwen2.5-VL-32B-Instruct-4bit',
-    ggufRepo: 'bartowski/Qwen_Qwen2.5-VL-32B-Instruct-GGUF',
-    ggufFile: 'Qwen_Qwen2.5-VL-32B-Instruct-Q4_K_M.gguf',
-    mmprojFile: 'mmproj-Qwen_Qwen2.5-VL-32B-Instruct-f16.gguf'
+    mlxRepo: 'mlx-community/Qwen3.8-27B-4bit',
+    ggufRepo: 'ggml-org/Qwen3.8-27B-GGUF',
+    ggufFile: 'Qwen3.8-27B-Q4_K_M.gguf',
+    mmprojFile: 'mmproj-Qwen3.8-27B-Q8_0.gguf'
+  },
+  {
+    id: 'qwen4-35a3b',
+    label: 'Qwen4 35B-A3B',
+    minFreeBytes: 40 * GiB,
+    mlxRepo: 'mlx-community/Qwen4-35B-A3B-4bit',
+    ggufRepo: 'ggml-org/Qwen4-35B-A3B-GGUF',
+    ggufFile: 'Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf',
+    ggufShards: [
+      'Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf',
+      'Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf',
+      'Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf'
+    ],
+    mmprojFile: 'mmproj-Qwen4-35B-A3B-Q8_0.gguf'
   }
 ];
 
@@ -91,7 +108,8 @@ export function offerRepo(offer: VisionOffer, kind: WeightKind): string {
 
 /** GGUF downloads are these files. MLX downloads the repo listing at install time. */
 export function ggufFiles(offer: VisionOffer): readonly string[] {
-  return [offer.ggufFile, offer.mmprojFile];
+  const shards = offer.ggufShards && offer.ggufShards.length > 0 ? offer.ggufShards : [offer.ggufFile];
+  return [...shards, offer.mmprojFile];
 }
 
 export function engineArchive(kind: WeightKind, platform: string, arch: string): { url: string; version: string } | null {

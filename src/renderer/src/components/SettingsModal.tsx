@@ -167,11 +167,20 @@ const LocalModelSettings = ({
       {(localState?.offers ?? []).map((offer) => {
         const pulling = localState?.pull === 'pulling' && localState.pullingId === offer.id;
         const failed = localState?.pull === 'error' && localState.pullingId === offer.id;
+        const recommended = offer.suggested === true;
         return (
-          <div key={offer.id} style={{ ...group, outline: offer.selected ? '1.5px solid var(--cth-indigo)' : undefined }}>
-            <h3 style={groupName}>
+          <div key={offer.id} style={{
+            ...group,
+            ...(recommended ? { background: 'var(--cth-indigo-soft)', boxShadow: 'inset 0 0 0 1.5px var(--cth-indigo)' } : {}),
+            ...(offer.selected ? { outline: '1.5px solid var(--cth-indigo)' } : {})
+          }}>
+            <h3 style={{ ...groupName, display: 'flex', alignItems: 'center', gap: 8 }}>
               {offer.label}
-              {offer.suggested ? ` · ${t('settings.localModel.suggested')}` : ''}
+              {recommended && (
+                <span style={{ /* style-guard: micro */ fontSize: 11, fontWeight: 600, color: 'var(--cth-indigo)', background: 'var(--cth-card)', borderRadius: 999, padding: '2px 8px' }}>
+                  {t('settings.localModel.suggested')}
+                </span>
+              )}
             </h3>
             <span style={hint}>{t('settings.localModel.format', { format: offer.format })}</span>
             <span style={hint}>{t('settings.localModel.from', { repo: offer.repo })}</span>

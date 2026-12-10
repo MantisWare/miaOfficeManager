@@ -414,8 +414,19 @@ function LocalModelChip() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<Awaited<ReturnType<typeof window.cth.localStatus>> | null>(null);
   const [open, setOpen] = useState(false);
+  const armStart = useRef(false);
   const refresh = (): void => {
-    void window.cth.localStatus().then(setStatus).catch(() => setStatus(null));
+    void window.cth.localStatus().then((next) => {
+      setStatus(next);
+      if (!armStart.current || next.pull === 'pulling') return;
+      const installed = next.offers.some((row) => row.installed);
+      armStart.current = false;
+      if (next.pull === 'done' && installed && next.phase !== 'off') {
+        void window.cth.localCommand('start').then(() => {
+          void window.cth.localStatus().then(setStatus).catch(() => setStatus(null));
+        });
+      }
+    }).catch(() => setStatus(null));
   };
   useEffect(() => {
     refresh();
@@ -426,8 +437,21 @@ function LocalModelChip() {
   const offer = status.offers.find((row) => row.id === (status.selectedId ?? status.suggestedId));
   const name = offer?.label ?? '';
   const actions = status.actions;
+  const noneInstalled = !status.offers.some((row) => row.installed);
+  const pulling = status.pull === 'pulling';
+  const showDownload = noneInstalled && status.phase !== 'off';
+  const download = (): void => {
+    const id = status.selectedId ?? status.suggestedId;
+    if (!id) return;
+    void window.cth.localSetModel(id)
+      .then(() => window.cth.localPull(id))
+      .then((result) => {
+        armStart.current = result.ok === true;
+        refresh();
+      });
+  };
   return (
-    <div style={{ position: 'relative' }}>
+    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8 }}>
       <button
         type="button"
         onClick={() => { if (actions.length > 0) setOpen((value) => !value); }}
@@ -438,6 +462,19 @@ function LocalModelChip() {
           fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink)'
         }}
       >{t(`shell.localModel.${status.phase}`, { model: name })}</button>
+      {showDownload && (
+        <button
+          type="button"
+          disabled={pulling}
+          onClick={download}
+          style={{
+            height: 32, padding: '0 12px', border: 'none', borderRadius: 10,
+            cursor: pulling ? 'default' : 'pointer',
+            background: 'var(--cth-indigo)', color: 'var(--cth-on-indigo)',
+            fontFamily: 'var(--cth-font-ui)', fontSize: 12, fontWeight: 600
+          }}
+        >{t(pulling ? 'shell.localModel.downloading' : 'shell.localModel.download')}</button>
+      )}
       {open && actions.length > 0 && (
         <div style={{
           position: 'absolute', right: 0, bottom: 40, display: 'flex', flexDirection: 'column', gap: 4,
