@@ -519,6 +519,16 @@ function LocalModelChip() {
       refresh();
     });
   };
+  const quietPhase = status.phase === 'running' || status.phase === 'stopped';
+  const statusLabel = quietPhase ? name : t(`shell.localModel.${status.phase}`, { model: name });
+  const canRestart = (status.phase === 'stopped' || status.phase === 'ready') && installed.length > 0 && !loading;
+  const restart = (): void => {
+    hurry.current = true;
+    void window.cth.localCommand('restart').finally(() => {
+      hurry.current = false;
+      refresh();
+    });
+  };
   const percent = pulling ? pullPercent(status.pullReceived, status.pullTotal) : null;
   const downloadTip = percent !== null
     ? t('shell.localModel.downloadingPercent', { percent })
@@ -565,10 +575,30 @@ function LocalModelChip() {
             </svg>
           )}
           {status.phase === 'running' && !loading && (
-            <span title={t('shell.localModel.active')} aria-label={t('shell.localModel.active')} style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--cth-green)', flex: '0 0 auto' }} />
+            <span title={t('shell.localModel.running', { model: name })} aria-label={t('shell.localModel.running', { model: name })} style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--cth-green)', flex: '0 0 auto' }} />
           )}
-          {t(`shell.localModel.${status.phase}`, { model: name })}
+          {status.phase === 'stopped' && !loading && (
+            <span title={t('shell.localModel.stopped', { model: name })} aria-label={t('shell.localModel.stopped', { model: name })} style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--cth-coral)', flex: '0 0 auto' }} />
+          )}
+          {statusLabel}
         </button>
+        {canRestart && (
+          <button
+            type="button"
+            onClick={restart}
+            aria-label={t('shell.localModel.restart')}
+            title={t('shell.localModel.restart')}
+            style={{
+              width: 26, height: 26, padding: 0, border: 'none', borderRadius: '50%', cursor: 'pointer',
+              display: 'grid', placeItems: 'center', background: 'transparent', color: 'var(--cth-ink-2)'
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+              <path d="M20 4v6h-6" />
+            </svg>
+          </button>
+        )}
       </div>
       {showDownload && (
         <button

@@ -81,6 +81,8 @@ test('the footer pauses without killing, and stop or quit kills', () => {
   assert.deepEqual(control.localActions('off', true), []);
   assert.equal(control.localPhase({ mode: 'off', hold: 'run', starting: false, alive: true, installed: true }), 'off');
   assert.deepEqual(control.localActions('running', true), ['pause', 'stop', 'restart']);
+  assert.deepEqual(control.localActions('stopped', true), ['start', 'restart']);
+  assert.deepEqual(control.localActions('stopped', false), []);
   assert.equal(control.shouldBootLocal({ mode: 'off', engineReady: true, selectedId: 'qwen35-9b', installed: ['qwen35-9b'] }), false);
   assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: false, selectedId: 'qwen35-9b', installed: ['qwen35-9b'] }), false);
   assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: true, selectedId: null, installed: ['qwen35-9b'] }), false);

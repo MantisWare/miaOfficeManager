@@ -27,7 +27,7 @@ export function localActions(phase: LocalPhase, installed: boolean): LocalAction
   if (phase === 'running') return ['pause', 'stop', 'restart'];
   if (phase === 'paused') return ['resume', 'stop', 'restart'];
   if (phase === 'ready') return ['start', 'pause', 'stop'];
-  if (phase === 'stopped' && installed) return ['start'];
+  if (phase === 'stopped' && installed) return ['start', 'restart'];
   return [];
 }
 

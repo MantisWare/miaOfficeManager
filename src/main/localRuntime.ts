@@ -201,6 +201,7 @@ export function localStatus(): LocalStatus {
   const installed = installedIds();
   const current = kind();
   const pick = chooseLocalModel(freeBytes, installed, chosen ?? undefined);
+  const onDisk = chosen !== null && installed.includes(chosen);
   const phase = phaseNow(pick !== null);
   const running = phase === 'running' ? child?.modelId ?? null : null;
   return {
@@ -210,7 +211,7 @@ export function localStatus(): LocalStatus {
     model: running,
     reason: phase,
     phase,
-    actions: localActions(phase, pick !== null || phase === 'running' || phase === 'paused'),
+    actions: localActions(phase, pick !== null || onDisk || phase === 'running' || phase === 'paused'),
     format: formatLabel(),
     pull: pullState,
     pullingId,
@@ -336,7 +337,7 @@ async function ping(port: number, model: string): Promise<boolean> {
   return false;
 }
 
-async function ensureStarted(): Promise<boolean> {
+async function ensureStarted(force = false): Promise<boolean> {
   if (skipNextStart) {
     skipNextStart = false;
     return false;
@@ -344,18 +345,22 @@ async function ensureStarted(): Promise<boolean> {
   if (boot) return boot;
   const gen = (startGen += 1);
   boot = (async () => {
-    const ok = await startIfAllowed();
+    const ok = await startIfAllowed(force);
     return gen === startGen ? ok : false;
   })().finally(() => { if (gen === startGen) boot = null; });
   return boot;
 }
 
-async function startIfAllowed(): Promise<boolean> {
+async function startIfAllowed(force = false): Promise<boolean> {
   const mode = modeOf();
   if (mode === 'off' || hold !== 'run') return false;
   const freeBytes = freemem();
   const installed = installedIds();
-  const pick = chooseLocalModel(freeBytes, installed, selectedId() ?? undefined);
+  const chosen = selectedId();
+  const picked = chosen !== null && installed.includes(chosen) && force
+    ? visionOffer(chosen)
+    : null;
+  const pick = picked ? { id: picked.id, vision: true as const } : chooseLocalModel(freeBytes, installed, chosen ?? undefined);
   if (!pick) return false;
   if (alive() && child?.modelId === pick.id) return true;
   killChild();
@@ -533,7 +538,7 @@ export async function localCommand(action: LocalAction): Promise<{ ok: boolean }
   // Owner Start/Restart must not be swallowed by a post-failure skip.
   if (next.start) skipNextStart = false;
   if (next.kill) killChild();
-  if (next.start) await ensureStarted();
+  if (next.start) await ensureStarted(true);
   return { ok: true };
 }
 
