@@ -5,7 +5,7 @@ import { ENGINE_CODEX_PTY, type EngineSetupStatus } from '@shared/engineSetup';
 import { useResolvedGodName } from '@/hooks/useResolvedGodName';
 import { modelsForProvider } from '@/store/config';
 import { ProviderModelSearch } from './ModelChoice';
-import { useNeedsYou } from '@/shell/useNeedsYou';
+import { refreshNeedsYou, useNeedsYou } from '@/shell/useNeedsYou';
 import { Dialog } from '@/shell/Dialog';
 import { ClaudeSignInSettings } from './ClaudeSignInSettings';
 import { GetMiaReady, OpenRouterKeyForm } from './GetMiaReady';
@@ -22,6 +22,8 @@ interface AccountFacts {
   openrouter: boolean;
   codexInstalled: boolean;
   codexSignedIn: boolean;
+  claudeConnected: boolean;
+  claudeCliSignedIn: boolean;
 }
 
 const ORDER: AccountId[] = ['claude', 'codex', 'openrouter'];
@@ -58,7 +60,12 @@ export function EngineAccounts({ miaProvider, miaModel, onMiaModel }: {
     codex: facts?.codexSignedIn === true,
     openrouter: facts?.openrouter === true
   };
-  const listed = ORDER.filter((id) => ready[id]);
+  const connected: Record<AccountId, boolean> = {
+    claude: facts?.claudeConnected === true || (engineSetup?.method !== 'apiKey' && engineSetup?.signedIn === true),
+    codex: facts?.codexSignedIn === true,
+    openrouter: facts?.openrouter === true
+  };
+  const listed = ORDER.filter((id) => signedIn[id]);
 
   return (
     <Panel
@@ -87,9 +94,11 @@ export function EngineAccounts({ miaProvider, miaModel, onMiaModel }: {
           ready={ready}
           facts={facts}
           signedIn={signedIn}
+          connected={connected}
           miaProvider={miaProvider}
           miaModel={miaModel}
           fromAdd={fromAdd}
+          claudeMethod={engineSetup?.method}
           onPick={(id) => setEditing(id)}
           onBack={() => setEditing('pick')}
           onMiaModel={onMiaModel}
@@ -101,14 +110,16 @@ export function EngineAccounts({ miaProvider, miaModel, onMiaModel }: {
   );
 }
 
-function AccountDialog({ editing, fromAdd, ready, facts, signedIn, miaProvider, miaModel, onPick, onBack, onMiaModel, onClose, onSaved }: {
+function AccountDialog({ editing, fromAdd, ready, facts, signedIn, connected, miaProvider, miaModel, claudeMethod, onPick, onBack, onMiaModel, onClose, onSaved }: {
   editing: AccountId | 'pick';
   fromAdd: boolean;
   ready: Record<AccountId, boolean>;
   facts: AccountFacts | null;
   signedIn: Record<AccountId, boolean>;
+  connected: Record<AccountId, boolean>;
   miaProvider: AgentProvider;
   miaModel?: string;
+  claudeMethod?: EngineSetupStatus['method'];
   onPick: (id: AccountId) => void;
   onBack: () => void;
   onMiaModel: (provider: AccountId, model: string) => void;
@@ -119,13 +130,62 @@ function AccountDialog({ editing, fromAdd, ready, facts, signedIn, miaProvider, 
   const godName = useResolvedGodName();
   const provider = editing === 'pick' ? null : editing;
   const title = provider === null ? t('settings.accounts.addTitle') : accountName(provider, t);
+  const canRemove = provider !== null && signedIn[provider];
+  const [confirming, setConfirming] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [removeFailed, setRemoveFailed] = useState(false);
+  const [usingCli, setUsingCli] = useState(false);
+  const [useCliFailed, setUseCliFailed] = useState(false);
+  useEffect(() => {
+    setConfirming(false);
+    setRemoveFailed(false);
+  }, [provider]);
+  const doRemove = async (): Promise<void> => {
+    if (provider === null) return;
+    setRemoving(true);
+    setRemoveFailed(false);
+    const res = await window.cth.engineSetupRemoveAccount(provider).catch(() => ({ ok: false as const }));
+    setRemoving(false);
+    if (!res.ok) {
+      setRemoveFailed(true);
+      return;
+    }
+    onSaved();
+    refreshNeedsYou();
+    onClose();
+  };
+  const useCli = async (): Promise<void> => {
+    setUsingCli(true);
+    setUseCliFailed(false);
+    const res = await window.cth.engineSetupUseCliAccount().catch(() => ({ ok: false as const }));
+    setUsingCli(false);
+    if (!res.ok) {
+      setUseCliFailed(true);
+      return;
+    }
+    onSaved();
+    refreshNeedsYou();
+  };
   return (
-    <Dialog title={title} onClose={onClose} zIndex={400} width={560} footer={(
+    <Dialog title={title} onClose={onClose} busy={removing} zIndex={400} width={560} footer={(
       <>
-        {provider !== null && fromAdd && (
-          <PixelButton variant="secondary" size="md" onClick={onBack} style={{ marginInlineEnd: 'auto' }}>{t('common.back')}</PixelButton>
+        {confirming ? (
+          <PixelButton variant="secondary" size="md" onClick={() => setConfirming(false)} disabled={removing} style={{ marginInlineEnd: 'auto' }}>{t('common.cancel')}</PixelButton>
+        ) : (provider !== null && fromAdd) || canRemove ? (
+          <span style={{ marginInlineEnd: 'auto', display: 'inline-flex', gap: 8 }}>
+            {provider !== null && fromAdd && (
+              <PixelButton variant="secondary" size="md" onClick={onBack}>{t('common.back')}</PixelButton>
+            )}
+            {canRemove && (
+              <PixelButton variant="secondary" size="md" onClick={() => { setRemoveFailed(false); setConfirming(true); }}>{t('settings.accounts.remove')}</PixelButton>
+            )}
+          </span>
+        ) : null}
+        {confirming ? (
+          <PixelButton variant="destructive" size="md" onClick={() => void doRemove()} disabled={removing}>{t('settings.accounts.remove')}</PixelButton>
+        ) : (
+          <PixelButton variant="primary" size="md" onClick={onClose}>{t('common.close')}</PixelButton>
         )}
-        <PixelButton variant="primary" size="md" onClick={onClose}>{t('common.close')}</PixelButton>
       </>
     )}>
       {provider === null ? (
@@ -140,16 +200,27 @@ function AccountDialog({ editing, fromAdd, ready, facts, signedIn, miaProvider, 
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {provider === 'claude' && (ready.claude ? <ClaudeSignInSettings embedded /> : <GetMiaReady manage />)}
+          {provider === 'claude' && claudeMethod === 'apiKey' && facts?.claudeCliSignedIn === true && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span style={hint}>{t('settings.accounts.useCliHint')}</span>
+              <div>
+                <PixelButton variant="secondary" size="sm" disabled={usingCli} onClick={() => void useCli()}>{t('settings.accounts.useCli')}</PixelButton>
+              </div>
+              {useCliFailed && <span style={hint}>{t('settings.accounts.useCliFailed')}</span>}
+            </div>
+          )}
           {provider === 'codex' && (
             <CodexAccount installed={facts?.codexInstalled === true} signedIn={facts?.codexSignedIn === true} onChange={onSaved} />
           )}
           {provider === 'openrouter' && <OpenRouterKeyForm saved={facts?.openrouter === true} onSaved={onSaved} />}
+          {confirming && <span style={hint}>{removeNote(provider, claudeMethod, t)}</span>}
+          {removeFailed && <span style={hint}>{t('settings.accounts.removeFailed')}</span>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--cth-ink)' }}>
               {t('settings.agentsModels.defaultModel')}
               <InfoTip text={t('settings.agentsModels.defaultModelDesc', { godName })} />
             </span>
-            {signedIn[provider] ? (
+            {connected[provider] ? (
               <MiaModelPicker
                 provider={provider}
                 selected={miaProvider === provider ? miaModel : undefined}
@@ -251,6 +322,21 @@ function CodexAccount({ installed, signedIn, onChange }: { installed: boolean; s
       )}
     </div>
   );
+}
+
+function removeNote(id: AccountId, claudeMethod: EngineSetupStatus['method'] | undefined, t: (key: string) => string): string {
+  switch (id) {
+    case 'openrouter':
+      return t('settings.accounts.removeOpenRouter');
+    case 'codex':
+      return t('settings.accounts.removeCodex');
+    case 'claude':
+      return claudeMethod === 'apiKey' ? t('settings.accounts.removeClaudeKey') : t('settings.accounts.removeClaude');
+    default: {
+      const unreachable: never = id;
+      return unreachable;
+    }
+  }
 }
 
 function accountName(id: AccountId, t: (key: string) => string): string {

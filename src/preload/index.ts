@@ -1038,16 +1038,19 @@ const api = {
   /** Which engines are in working order for avatar / floor status dots. */
   enginesDots: (): Promise<EngineReadiness> => ipcRenderer.invoke('engines:dots'),
   /** OpenRouter key and Codex login, for the Accounts list in Settings. */
-  enginesAccounts: (): Promise<{ openrouter: boolean; codexInstalled: boolean; codexSignedIn: boolean }> =>
+  enginesAccounts: (): Promise<{ openrouter: boolean; codexInstalled: boolean; codexSignedIn: boolean; claudeConnected: boolean; claudeCliSignedIn: boolean }> =>
     ipcRenderer.invoke('engines:accounts'),
   /** Run `codex login` (opens the browser) in the `engine-setup-codex` terminal. */
   engineSetupCodexSignIn: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('engineSetup:codexSignIn'),
+  engineSetupRemoveAccount: (provider: 'claude' | 'codex' | 'openrouter'): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('engineSetup:removeAccount', provider),
   /** Run Claude's standalone installer in the `engine-setup-install` terminal. */
   engineSetupInstall: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('engineSetup:install'),
   /** Run `claude auth login` (opens the browser) in the `engine-setup-signin` terminal. */
   engineSetupSignIn: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('engineSetup:signIn'),
   /** Use an Anthropic API key instead of a Claude account: checked with
    *  Anthropic, then kept write only in the secret store. Never read back. */
+  engineSetupUseCliAccount: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('engineSetup:useCliAccount'),
   engineSetupUseApiKey: (key: string): Promise<{ ok: boolean; error?: 'invalid' | 'rejected' | 'refused' | 'workspace' | 'busy' | 'unreachable' | 'store'; reason?: string }> =>
     ipcRenderer.invoke('engineSetup:useApiKey', key),
   /** Save the office OpenRouter key. Write only; it is never read back. */

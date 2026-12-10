@@ -8,6 +8,7 @@
 import type { DepartmentName } from '@/design/tokens';
 import { OFFICE_ROLES, departmentOf as sharedDepartmentOf } from '@shared/officeRoles';
 import { G, P, type Pt } from './iso';
+import { fitPodCenter } from './podFit';
 
 /** The fields layout needs from an agent. */
 export interface Seatable { id: string; character?: string; description?: string; sourceCard?: string; isGod?: boolean }
@@ -49,7 +50,7 @@ const SLOTS: Slot[] = [
   { x: 730, y: 540, mode: 'below', dx: 24, gap: 42 },     // 5 front right
   { x: 270, y: 385, mode: 'above', dx: -30, gap: 80 },    // 6 far left
   { x: 470, y: 590, mode: 'below', dx: -70, gap: 42 },    // 7 front left (operations)
-  { x: 615, y: 615, mode: 'above', dx: -40, gap: 60 }     // 8 front, card toward Mia (team)
+  { x: 590, y: 590, mode: 'above', dx: -40, gap: 60 }     // 8 front, card toward Mia (team). In from the tip so a one person pod stays on the floor.
 ];
 export const MAX_RING_DEPARTMENTS = SLOTS.length;
 export const MAX_RING_PEOPLE = 28;
@@ -75,7 +76,7 @@ export interface StudioPlan<A extends Seatable> {
   groups: { dept: DepartmentName; members: A[] }[];
 }
 
-export function planStudio<A extends Seatable>(agents: A[]): StudioPlan<A> {
+export function planStudio<A extends Seatable>(agents: A[], plateWidth?: (dept: DepartmentName) => number): StudioPlan<A> {
   const team = agents.filter((a) => !a.isGod);
   const byDept = new Map<DepartmentName, A[]>();
   for (const a of team) {
@@ -98,7 +99,11 @@ export function planStudio<A extends Seatable>(agents: A[]): StudioPlan<A> {
   const place = (u: { dept: DepartmentName; members: A[] }, i: number) => {
     taken.add(i);
     const slot = SLOTS[i];
-    pods.push({ ...u, slot, grid: G(slot.x, slot.y) });
+    const raw = G(slot.x, slot.y);
+    const grid = fitPodCenter(raw[0], raw[1], u.members.length, plateWidth?.(u.dept) ?? 0);
+    const moved = grid[0] !== raw[0] || grid[1] !== raw[1];
+    const [x, y] = moved ? P(grid[0], grid[1]) : [slot.x, slot.y];
+    pods.push({ ...u, grid, slot: moved ? { ...slot, x, y } : slot });
   };
   const rest: typeof units = [];
   for (const u of units) {

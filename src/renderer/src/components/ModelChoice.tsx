@@ -75,18 +75,30 @@ export function ProviderModelSearch({ models, model, onModel, ariaLabel, loading
     }
   };
 
-  if (loading) return <span style={{ fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-3)' }}>{t('settings.accounts.modelsLoading')}</span>;
-  if (failed) {
+  const refresh = (
+    <button
+      type="button"
+      onClick={onRetry}
+      disabled={loading}
+      style={{
+        flex: '0 0 auto', border: 'none', background: 'transparent', cursor: loading ? 'default' : 'pointer',
+        padding: '0 2px', fontFamily: 'var(--cth-font-ui)', fontSize: 13, lineHeight: '18px',
+        color: 'var(--cth-ink-2)', textDecoration: 'underline'
+      }}
+    >{t('settings.accounts.refreshModels')}</button>
+  );
+  if (loading && models.length === 0) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <span style={{ fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-3)' }}>{t('settings.accounts.modelsFailed')}</span>
-        <button type="button" onClick={onRetry} style={{ alignSelf: 'flex-start', border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-2)', textDecoration: 'underline' }}>{t('engineSetup.tryAgain')}</button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-3)' }}>{t('settings.accounts.modelsLoading')}</span>
+        {refresh}
       </div>
     );
   }
 
   return (
     <div ref={root} style={{ display: 'flex', flexDirection: 'column', gap: 6, position: 'relative' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <input
         type="search"
         role="combobox"
@@ -104,8 +116,11 @@ export function ProviderModelSearch({ models, model, onModel, ariaLabel, loading
         onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
         onFocus={() => { setOpen(true); setQuery(''); }}
         onKeyDown={onKey}
-        style={style}
+        style={{ ...style, flex: 1, minWidth: 0, width: 'auto' }}
       />
+      {refresh}
+      </div>
+      {failed && <span style={{ fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-3)' }}>{t('settings.accounts.modelsFailed')}</span>}
       {open && (
         <ul
           id={listId}

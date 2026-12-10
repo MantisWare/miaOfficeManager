@@ -5,7 +5,8 @@
  * over it. Ported from the approved reference generator.
  */
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { P, S, curvePts, dpath, pts, type Pt } from './iso';
+import { P, curvePts, dpath, pts, type Pt } from './iso';
+import { FLOOR_HALF, podPad } from './podFit';
 import { LOUNGE_COOLER_AT, loungeSeats } from './loungeLayout';
 
 export { LOUNGE_COOLER_AT } from './loungeLayout';
@@ -58,7 +59,7 @@ export function StudioDefs({ T, families }: { T: SceneTokens; families: Record<s
 /* ── Platform ─────────────────────────────────────────────────────────────── */
 
 export function Platform({ T }: { T: SceneTokens }) {
-  const A = 5;
+  const A = FLOOR_HALF;
   const TH = 22;
   const shadow = [P(-A, -A, -TH - 10), P(A, -A, -TH - 10), P(A, A, -TH - 10), P(-A, A, -TH - 10)].map(([x, y]) => [x, y + 26] as Pt);
   const lines: ReactNode[] = [];
@@ -379,10 +380,7 @@ export function Pod({ grid: [gx, gy], desks, c, famKey, selected, T, dark, arriv
   const plate = label ? plateSize(label) : null;
   // The pad grows only by what the plate needs (owner, 2026-10-15): just deeper
   // at the front, and just wider when a word is longer than a small office.
-  const hw = Math.max(n === 1 ? 0.65 : 1.0, plate ? plate.w / (2 * S) + 0.06 : 0);
-  const hd = n <= 2 ? 0.65 : 1.2;
-  const plateGy = (n <= 2 ? CHAIR_END : FRONT_ROW + CHAIR_END) + 0.1;
-  const front = plate ? Math.max(0, plateGy + 0.12 - hd) : 0;
+  const { hw, hd, front, plateGy } = podPad(n, plate?.w ?? 0);
   const allIdle = desks.every((d) => d.st === 'idle');
   const needs = desks.some((d) => d.st === 'needs');
   const podFlicker = useLightsOn(lightsOut);
@@ -404,11 +402,6 @@ export function Pod({ grid: [gx, gy], desks, c, famKey, selected, T, dark, arriv
     </g>
   );
 }
-
-/** How far past its desk a chair's back reaches, and where the front row of a
- *  three or four person pod sits (deskSpots, Station). */
-const CHAIR_END = 0.53;
-const FRONT_ROW = 0.62;
 
 /** A department plate's word and width in stage px. Latin words are spaced
  *  capitals; spacing would break Arabic's joined letters, so it has none. */

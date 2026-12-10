@@ -22,9 +22,11 @@ test('every pod carries its department on a plate in front of the chairs', () =>
   assert.match(stage, /<Pod[\s\S]*?label=\{t\(`studio\.dept\.\$\{pod\.dept\}`\)\}/);
   assert.match(art, /\{plate && <DeptPlate at=\{P\(gx, gy \+ plateGy, 6\)\} \{\.\.\.plate\} c=\{c\} dark=\{dark\} \/>\}/);
   // Right after the front chair's back, and the pad grows only by what the plate needs.
-  assert.match(art, /const plateGy = \(n <= 2 \? CHAIR_END : FRONT_ROW \+ CHAIR_END\) \+ 0\.1;/);
-  assert.match(art, /const front = plate \? Math\.max\(0, plateGy \+ 0\.12 - hd\) : 0;/);
-  assert.match(art, /const hw = Math\.max\(n === 1 \? 0\.65 : 1\.0, plate \? plate\.w \/ \(2 \* S\) \+ 0\.06 : 0\);/, 'a long word widens a small office just enough');
+  const fit = read('src/renderer/src/scene/studio/podFit.ts');
+  assert.match(art, /const \{ hw, hd, front, plateGy \} = podPad\(n, plate\?\.w \?\? 0\);/);
+  assert.match(fit, /const plateGy = \(n <= 2 \? CHAIR_END : FRONT_ROW \+ CHAIR_END\) \+ 0\.1;/);
+  assert.match(fit, /const front = plateW > 0 \? Math\.max\(0, plateGy \+ 0\.12 - hd\) : 0;/);
+  assert.match(fit, /const hw = Math\.max\(n === 1 \? 0\.65 : 1\.0, plateW > 0 \? plateW \/ \(2 \* S\) \+ 0\.06 : 0\);/, 'a long word widens a small office just enough');
   // In the floor's plane, small, in the department color; no spacing that would break Arabic.
   assert.match(art, /matrix\(1,0\.5,-1,0\.5,/);
   assert.match(art, /fontSize=\{5\.8\} letterSpacing=\{spaced \? 0\.5 : 0\} fill=\{c\.acc\}/);

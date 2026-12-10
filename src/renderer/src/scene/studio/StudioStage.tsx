@@ -49,7 +49,7 @@ import { whatsappHolder } from '@shared/whatsapp';
 import { LOUNGE_IDLE_DWELL_MS, LOUNGE_SEAT_COUNT } from '@shared/lounge';
 import { loungeHitRect, loungeSeats } from './loungeLayout';
 import { assignLoungeSeats } from './loungePresence';
-import { ChannelBase, DECOR, Decor, Flow, Hub, LOUNGE_COOLER_AT, LoungeFurniture, LoungeLounger, MailPost, PhoneStand, Platform, Pod, PodGlow, StudioDefs, plateAt, plateWidth, type DeskState } from './StudioArt';
+import { ChannelBase, DECOR, Decor, Flow, Hub, LOUNGE_COOLER_AT, LoungeFurniture, LoungeLounger, MailPost, PhoneStand, Platform, Pod, PodGlow, StudioDefs, plateAt, plateSize, plateWidth, type DeskState } from './StudioArt';
 
 /** The program mark's letter size on the stage: small enough to sit inside the
  *  platform's side band, between its top edge and the light line. */
@@ -193,7 +193,10 @@ export const StudioStage = memo(function StudioStage({ config: initialConfig, bl
   const setupGaps = useAgentSetupGaps(agents);
   const engineDots = useEngineDotsMap();
 
-  const plan = useMemo(() => planStudio(agents), [agents]);
+  const plan = useMemo(
+    () => planStudio(agents, (dept) => plateSize(t(`studio.dept.${dept}`)).w),
+    [agents, t]
+  );
   const families = useMemo(() => {
     const out: Record<string, Family> = {};
     for (const d of Object.keys(departments) as DepartmentName[]) out[d] = family(d, dark);

@@ -226,7 +226,7 @@ test('main, the bridge and the step agree on the setup channels, terminal names 
   const preload = read('src/preload/index.ts');
   const ready = read('src/renderer/src/components/GetMiaReady.tsx');
   const invoked = [...preload.matchAll(/ipcRenderer\.invoke\('(engineSetup:[A-Za-z]+)'/g)].map((m) => m[1]).sort();
-  assert.deepEqual(invoked, ['engineSetup:codexSignIn', 'engineSetup:install', 'engineSetup:saveOpenRouterKey', 'engineSetup:signIn', 'engineSetup:status', 'engineSetup:useApiKey']);
+  assert.deepEqual(invoked, ['engineSetup:codexSignIn', 'engineSetup:install', 'engineSetup:removeAccount', 'engineSetup:saveOpenRouterKey', 'engineSetup:signIn', 'engineSetup:status', 'engineSetup:useApiKey', 'engineSetup:useCliAccount']);
   for (const ch of invoked) assert.ok(main.includes(`ipcMain.handle('${ch}'`), `main handles ${ch}`);
   const heard = [...preload.matchAll(/ipcRenderer\.on\('(engineSetup:[A-Za-z]+)'/g)].map((m) => m[1]);
   assert.deepEqual(heard, ['engineSetup:changed']);

@@ -197,7 +197,7 @@ import { toolCatalog, type ToolStatus } from '../shared/toolCatalog';
 import { loadHero } from './hero';
 import { loadModelCatalog } from './modelCatalog';
 import { loadOpenRouterModels, setOpenRouterModelsKey } from './openRouterModels';
-import { claudeOauthToken, codexModelsJson, listAnthropicModels, parseCodexModelsJson } from './accountModels';
+import { claudeCanListModels, claudeOauthToken, claudeSettingsAccount, codexModelsJson, listAnthropicModels, listClaudeGatewayModels, parseCodexModelsJson } from './accountModels';
 import { exitLine, type StoppedMember } from '../shared/agentExit';
 import { claudeCliFlags, claudeCliVersion, lastClaudeCliVersion } from './claudeCliVersion';
 import { AUTO_FAILURE_REPORTS } from '../shared/buildFeatures';
@@ -6212,10 +6212,18 @@ ipcMain.handle('models:account', async (_evt, provider: unknown): Promise<{ mode
         if (!key) return { models: [] };
         return { models: await listAnthropicModels(key, 'apiKey', asJson) };
       }
+      const account = claudeSettingsAccount(officeClaudeDir());
+      if (account.baseUrl && (account.token ?? account.apiKey)) {
+        const listed = await listClaudeGatewayModels(account, asJson);
+        return { models: listed.models, ...(listed.failed ? { failed: true } : {}) };
+      }
       const token = claudeOauthToken(officeClaudeDir());
       if (token) return { models: await listAnthropicModels(token, 'oauth', asJson) };
       const key = integrations.getSecret(providerKeyRef('anthropic'));
       if (key) return { models: await listAnthropicModels(key, 'apiKey', asJson) };
+      const cli = claudePathFast();
+      const auth = cli ? await claudeAuth.read(cli) : null;
+      if (auth?.signedIn === true) return account.models.length > 0 ? { models: account.models } : { models: [], failed: true };
       return { models: [] };
     }
     return { models: [] };
@@ -6541,11 +6549,27 @@ async function readAgentEngineDots(): Promise<EngineReadiness> {
 ipcMain.handle('engines:readiness', (): Promise<EngineReadiness> => readEngineReadiness());
 ipcMain.handle('engines:dots', (): Promise<EngineReadiness> => readAgentEngineDots());
 /** Which accounts Settings can show before the owner adds another. */
-ipcMain.handle('engines:accounts', () => ({
-  openrouter: integrations.hasSecret(OPENROUTER_SECRET),
-  codexInstalled: ptyManager.isCommandAvailable('codex'),
-  codexSignedIn: existsSync(join(homedir(), '.codex', 'auth.json'))
-}));
+ipcMain.handle('engines:accounts', async () => {
+  const cfg = readConfig();
+  const account = claudeSettingsAccount(officeClaudeDir());
+  const hasKey = integrations.hasSecret(providerKeyRef('anthropic'));
+  const cli = claudePathFast();
+  const auth = cli ? await claudeAuth.read(cli) : null;
+  const cliSignedIn = auth?.signedIn === true;
+  return {
+    openrouter: integrations.hasSecret(OPENROUTER_SECRET),
+    codexInstalled: ptyManager.isCommandAvailable('codex'),
+    codexSignedIn: existsSync(join(homedir(), '.codex', 'auth.json')),
+    claudeCliSignedIn: cliSignedIn,
+    claudeConnected: claudeCanListModels({
+      apiKeyMethod: cfg.claudeAuth === 'apiKey',
+      hasKey,
+      oauth: claudeOauthToken(officeClaudeDir()) !== null,
+      gateway: account.baseUrl !== null && (account.token ?? account.apiKey) !== null,
+      cliSignedIn
+    })
+  };
+});
 /** ChatGPT login for Codex. A setup terminal, not a team member. */
 ipcMain.handle('engineSetup:codexSignIn', (e): { ok: boolean; error?: string } => {
   const bin = ptyManager.commandPath('codex');
@@ -6655,6 +6679,84 @@ function runningClaudePtys(): string[] {
     if (onClaudePlan(agentId)) out.push(ptyId);
   }
   return out;
+}
+
+/** Drop one account the office can use. Claude and Codex sign out on this
+ *  computer. OpenRouter loses only the key stored for this office. */
+ipcMain.handle('engineSetup:removeAccount', async (_e, provider: unknown): Promise<{ ok: boolean }> => {
+  if (provider === 'openrouter') {
+    if (!integrations.deleteSecret(OPENROUTER_SECRET)) return { ok: false };
+    notifyAccountRemoved();
+    return { ok: true };
+  }
+  if (provider === 'codex') {
+    const bin = ptyManager.commandPath('codex');
+    const auth = join(homedir(), '.codex', 'auth.json');
+    if (!bin) return { ok: false };
+    if (existsSync(auth)) await runAccountLogout(bin, ['logout'], accountLogoutEnv());
+    if (existsSync(auth)) return { ok: false };
+    notifyAccountRemoved();
+    return { ok: true };
+  }
+  if (provider === 'claude') {
+    if (readConfig().claudeAuth === 'apiKey') {
+      if (!integrations.deleteSecret(providerKeyRef('anthropic'))) return { ok: false };
+      writeConfig({ claudeAuth: 'account' });
+      claudeAuth.invalidate();
+      claudeAuthChanged();
+      notifyAccountRemoved();
+      return { ok: true };
+    }
+    const claude = claudePathFast();
+    if (!claude) return { ok: false };
+    const winCmd = process.platform === 'win32' && /\.(cmd|bat)$/i.test(claude);
+    const gone = await runAccountLogout(
+      winCmd ? (process.env.ComSpec ?? 'cmd.exe') : claude,
+      winCmd ? ['/d', '/s', '/c', `""${claude}" auth logout"`] : ['auth', 'logout'],
+      accountLogoutEnv(),
+      winCmd
+    );
+    if (!gone) return { ok: false };
+    claudeAuth.invalidate();
+    claudeAuthChanged();
+    notifyAccountRemoved();
+    return { ok: true };
+  }
+  return { ok: false };
+});
+
+function accountLogoutEnv(): NodeJS.ProcessEnv {
+  const env = buildPtyEnv(process.env, process.platform === 'win32' ? (process.env.PATH ?? '') : userShellPath());
+  if (!officeClaudeDir()) {
+    delete env.CLAUDE_CONFIG_DIR;
+    delete env.CLAUDE_SECURESTORAGE_CONFIG_DIR;
+  }
+  return env;
+}
+
+function notifyAccountRemoved(): void {
+  try { liveWebContents()?.send('engineSetup:changed', { id: 'account-removed', exitCode: 0 }); } catch { /* window gone */ }
+}
+
+/** Use the Claude Code already signed in on this computer, instead of an API key. */
+ipcMain.handle('engineSetup:useCliAccount', async (): Promise<{ ok: boolean }> => {
+  const cli = claudePathFast();
+  if (!cli) return { ok: false };
+  const auth = await claudeAuth.read(cli);
+  if (auth?.signedIn !== true) return { ok: false };
+  if (readConfig().claudeAuth !== 'account') {
+    writeConfig({ claudeAuth: 'account' });
+    claudeAuth.invalidate();
+    claudeAuthChanged();
+  }
+  try { liveWebContents()?.send('engineSetup:changed', { id: 'cli-account', exitCode: 0 }); } catch { /* window gone */ }
+  return { ok: true };
+});
+
+function runAccountLogout(file: string, args: string[], env: NodeJS.ProcessEnv, verbatim = false): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile(file, args, { timeout: 20_000, windowsHide: true, env, windowsVerbatimArguments: verbatim }, (err) => resolve(!err));
+  });
 }
 
 // ─── IPC: setup catalog (which external tools are actually here) ────────────
