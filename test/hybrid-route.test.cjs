@@ -57,6 +57,10 @@ test('only text-and-vision models are offered, and the suggestion follows free m
   assert.equal(catalog.filesReady([{ name: 'a', size: 3 }], [{ name: 'a', size: 3 }]), true);
   assert.equal(catalog.resumeRange(0), null);
   assert.equal(catalog.resumeRange(12), 'bytes=12-');
+  assert.equal(catalog.pullPercent(0, 0), null);
+  assert.equal(catalog.pullPercent(0, 10), 0);
+  assert.equal(catalog.pullPercent(5, 10), 50);
+  assert.equal(catalog.pullPercent(15, 10), 100);
   const mlx = catalog.serverLaunch('mlx', { port: 9, bin: 'mlx', weightsDir: '/w', gguf: '', mmproj: '' });
   const llama = catalog.serverLaunch('gguf', { port: 9, bin: 'llama-server', weightsDir: '/w', gguf: '/m.gguf', mmproj: '/mm.gguf' });
   assert.equal(mlx.args.includes('127.0.0.1'), true);
@@ -77,6 +81,11 @@ test('the footer pauses without killing, and stop or quit kills', () => {
   assert.deepEqual(control.localActions('off', true), []);
   assert.equal(control.localPhase({ mode: 'off', hold: 'run', starting: false, alive: true, installed: true }), 'off');
   assert.deepEqual(control.localActions('running', true), ['pause', 'stop', 'restart']);
+  assert.equal(control.shouldBootLocal({ mode: 'off', engineReady: true, selectedId: 'qwen35-9b', installed: ['qwen35-9b'] }), false);
+  assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: false, selectedId: 'qwen35-9b', installed: ['qwen35-9b'] }), false);
+  assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: true, selectedId: null, installed: ['qwen35-9b'] }), false);
+  assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: true, selectedId: 'qwen35-9b', installed: ['qwen35-4b'] }), false);
+  assert.equal(control.shouldBootLocal({ mode: 'on', engineReady: true, selectedId: 'qwen35-9b', installed: ['qwen35-4b', 'qwen35-9b'] }), true);
   const body = JSON.parse(chat.openAiChatBody('local', [{ role: 'user', content: 'look', images: ['aaaa'] }], 20));
   assert.equal(body.messages[0].content[1].type, 'image_url');
   assert.equal(chat.chatPath(), '/v1/chat/completions');

@@ -876,6 +876,8 @@ const api = {
     actions: Array<'start' | 'pause' | 'resume' | 'stop' | 'restart'>;
     format: 'MLX' | 'GGUF';
     pull: 'idle' | 'pulling' | 'done' | 'error'; pullingId: string | null; pullError: string | null;
+    pullReceived: number; pullTotal: number; pullTarget: 'engine' | 'model' | null;
+    engineReady: boolean; engineSupported: boolean;
     freeBytes: number; suggestedId: string; selectedId: string | null;
     offers: Array<{
       id: string; label: string; repo: string; format: 'MLX' | 'GGUF'; minFreeGb: number;
@@ -885,6 +887,7 @@ const api = {
   localSetMode: (mode: 'off' | 'auto' | 'on'): Promise<{ ok: boolean }> => ipcRenderer.invoke('local:setMode', mode),
   localSetModel: (id: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('local:setModel', id),
   localPull: (id: string): Promise<{ ok: boolean; model: string | null; error?: string }> => ipcRenderer.invoke('local:pull', id),
+  localInstallEngine: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('local:installEngine'),
   localCommand: (action: 'start' | 'pause' | 'resume' | 'stop' | 'restart'): Promise<{ ok: boolean }> => ipcRenderer.invoke('local:command', action),
   localRoutes: (): Promise<{ local: number; cloud: number; fallback: number }> => ipcRenderer.invoke('local:routes'),
   /** Answer a simple inbox on the local model before a cloud wake. */

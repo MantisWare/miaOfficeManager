@@ -94,10 +94,23 @@ async function readBody(res: Response): Promise<void> {
   }
 }
 
-async function downloadTo(url: string, dest: string): Promise<number> {
+function responseTotal(res: Response, already: number): number {
+  const length = Number(res.headers.get('content-length'));
+  if (!Number.isFinite(length) || length < 0) return 0;
+  return res.status === 206 ? already + length : length;
+}
+
+async function downloadTo(
+  url: string,
+  dest: string,
+  onBytes?: (written: number, fileTotal: number) => void
+): Promise<number> {
   try {
     const size = statSync(dest).size;
-    if (size > 0) return size;
+    if (size > 0) {
+      onBytes?.(size, size);
+      return size;
+    }
   } catch { /* not here yet */ }
   const partial = `${dest}.partial`;
   let have = 0;
@@ -108,6 +121,7 @@ async function downloadTo(url: string, dest: string): Promise<number> {
   const res = await fetch(url, { headers });
   if (res.status === 416 && have > 0) {
     renameSync(partial, dest);
+    onBytes?.(have, have);
     return have;
   }
   if (!res.ok && res.status !== 206) {
@@ -120,12 +134,17 @@ async function downloadTo(url: string, dest: string): Promise<number> {
   }
   const reader = res.body?.getReader();
   if (!reader) throw new Error('weights');
+  const fileTotal = responseTotal(res, append ? have : 0);
+  let written = append ? have : 0;
+  onBytes?.(written, fileTotal);
   await new Promise<void>((resolve, reject) => {
     const out = createWriteStream(partial, { flags: append ? 'a' : 'w' });
     const fail = (error: unknown): void => { out.destroy(); reject(error instanceof Error ? error : new Error('weights')); };
     const pump = (): void => {
       reader.read().then((step) => {
         if (step.done) { out.end(() => resolve()); return; }
+        written += step.value.byteLength;
+        onBytes?.(written, fileTotal);
         if (!out.write(Buffer.from(step.value))) { out.once('drain', pump); return; }
         pump();
       }).catch(fail);
@@ -135,6 +154,7 @@ async function downloadTo(url: string, dest: string): Promise<number> {
   });
   const size = statSync(partial).size;
   renameSync(partial, dest);
+  onBytes?.(size, fileTotal > 0 ? fileTotal : size);
   return size;
 }
 
@@ -143,26 +163,53 @@ function huggingfaceUrl(repo: string, file: string): string {
   return `https://huggingface.co/${repo}/resolve/main/${path}`;
 }
 
-async function mlxFileNames(repo: string): Promise<string[]> {
+async function repoFiles(repo: string): Promise<ListedFile[]> {
   const res = await fetch(`https://huggingface.co/api/models/${repo}`, { headers: { 'User-Agent': 'MiaOfficeManager' } });
   if (!res.ok) throw new Error('weights');
-  const body = await res.json() as { siblings?: Array<{ rfilename?: string }> };
-  const names = (body.siblings ?? [])
-    .map((row) => row.rfilename)
-    .filter((name): name is string => typeof name === 'string' && name !== '.gitattributes' && !name.endsWith('/') && !name.split('/').includes('..'));
-  if (names.length === 0) throw new Error('weights');
-  return names;
+  const body = await res.json() as { siblings?: Array<{ rfilename?: string; size?: number }> };
+  const files = (body.siblings ?? [])
+    .filter((row): row is { rfilename: string; size?: number } => (
+      typeof row.rfilename === 'string'
+      && row.rfilename !== '.gitattributes'
+      && !row.rfilename.endsWith('/')
+      && !row.rfilename.split('/').includes('..')
+    ))
+    .map((row) => ({ name: row.rfilename, size: typeof row.size === 'number' && row.size > 0 ? row.size : 0 }));
+  if (files.length === 0) throw new Error('weights');
+  return files;
 }
 
-async function downloadWeights(offer: VisionOffer, kind: WeightKind): Promise<void> {
+async function downloadWeights(
+  offer: VisionOffer,
+  kind: WeightKind,
+  onProgress?: (received: number, total: number) => void
+): Promise<void> {
   const dir = weightsDir(offer.id, kind);
   mkdirSync(dir, { recursive: true });
-  const names = kind === 'mlx' ? await mlxFileNames(offerRepo(offer, kind)) : [...ggufFiles(offer)];
+  const repo = offerRepo(offer, kind);
+  const listed = await repoFiles(repo);
+  const wanted = kind === 'mlx'
+    ? listed
+    : ggufFiles(offer).map((name) => listed.find((file) => file.name === name) ?? { name, size: 0 });
+  const planned = wanted.map((file) => file.size);
+  let completed = 0;
   const files: ListedFile[] = [];
-  for (const name of names) {
+  const publish = (extra: number): void => {
+    const total = planned.reduce((sum, size) => sum + size, 0);
+    onProgress?.(completed + extra, total);
+  };
+  publish(0);
+  for (let index = 0; index < wanted.length; index += 1) {
+    const name = wanted[index].name;
     const nested = join(dir, name);
     mkdirSync(join(nested, '..'), { recursive: true });
-    const size = await downloadTo(huggingfaceUrl(offerRepo(offer, kind), name), nested);
+    const size = await downloadTo(huggingfaceUrl(repo, name), nested, (written, fileTotal) => {
+      if (fileTotal > 0) planned[index] = fileTotal;
+      publish(written);
+    });
+    if (size > 0) planned[index] = size;
+    completed += size;
+    publish(0);
     files.push({ name, size });
   }
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ files }));
@@ -215,7 +262,10 @@ async function installEngine(kind: WeightKind): Promise<string> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     UV_PYTHON_INSTALL_DIR: join(dir, 'python'),
-    UV_CACHE_DIR: join(dir, 'cache')
+    UV_CACHE_DIR: join(dir, 'cache'),
+    // uv's bundled trust store rejected this machine's issuer, so Python never
+    // downloaded. The OS store is the one the rest of the app already uses.
+    UV_SYSTEM_CERTS: '1'
   };
   await run(uv, ['python', 'install', '3.12'], dir, env);
   const venv = join(dir, 'venv');
@@ -228,10 +278,20 @@ async function installEngine(kind: WeightKind): Promise<string> {
   return bin;
 }
 
-/** Download the engine when it is missing, then the weights for this offer. */
-export async function installLocalModel(offer: VisionOffer, kind: WeightKind): Promise<void> {
+/** Install the runtime for this computer. Apple Silicon gets MLX. Other machines get llama.cpp. */
+export async function installLocalEngine(kind: WeightKind): Promise<void> {
+  if (!engineArchive(kind, process.platform, process.arch)) throw new Error('unsupported');
   if (!engineReady(kind)) await installEngine(kind);
-  if (!weightsReady(offer.id, kind)) await downloadWeights(offer, kind);
+}
+
+/** Download the engine when it is missing, then the weights for this offer. */
+export async function installLocalModel(
+  offer: VisionOffer,
+  kind: WeightKind,
+  onProgress?: (received: number, total: number) => void
+): Promise<void> {
+  if (!engineReady(kind)) await installLocalEngine(kind);
+  if (!weightsReady(offer.id, kind)) await downloadWeights(offer, kind, onProgress);
 }
 
 export function weightsPath(id: string, kind: WeightKind): string {

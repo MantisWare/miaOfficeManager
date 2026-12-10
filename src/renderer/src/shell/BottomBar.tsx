@@ -5,6 +5,7 @@ import { useStore } from '@/store/store';
 import { useResolvedGodName } from '@/hooks/useResolvedGodName';
 import { useMissions } from '@/components/triggers/ScheduleList';
 import { nextRunAt } from '@shared/missions';
+import { pullPercent } from '@shared/localCatalog';
 import { isComposingKey } from '@shared/imeGuard';
 import { GrowingTextarea } from '@/components/GrowingTextarea';
 import { attachmentsFromPaste } from '@/components/pasteAttachments';
@@ -414,32 +415,47 @@ function LocalModelChip() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<Awaited<ReturnType<typeof window.cth.localStatus>> | null>(null);
   const [open, setOpen] = useState(false);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
   const armStart = useRef(false);
+  const hurry = useRef(false);
   const refresh = (): void => {
-    void window.cth.localStatus().then((next) => {
-      setStatus(next);
-      if (!armStart.current || next.pull === 'pulling') return;
-      const installed = next.offers.some((row) => row.installed);
-      armStart.current = false;
-      if (next.pull === 'done' && installed && next.phase !== 'off') {
-        void window.cth.localCommand('start').then(() => {
-          void window.cth.localStatus().then(setStatus).catch(() => setStatus(null));
-        });
-      }
-    }).catch(() => setStatus(null));
+    void window.cth.localStatus().then(setStatus).catch(() => setStatus(null));
   };
   useEffect(() => {
-    refresh();
-    const timer = setInterval(refresh, 8000);
-    return () => clearInterval(timer);
+    let stopped = false;
+    let timer = 0;
+    const tick = (): void => {
+      void window.cth.localStatus().then((next) => {
+        if (stopped) return;
+        setStatus(next);
+        if (armStart.current && next.pull !== 'pulling') {
+          const installed = next.offers.some((row) => row.installed);
+          armStart.current = false;
+          if (next.pull === 'done' && installed && next.phase !== 'off') {
+            void window.cth.localCommand('start').then(() => {
+              void window.cth.localStatus().then((started) => { if (!stopped) setStatus(started); }).catch(() => { if (!stopped) setStatus(null); });
+            });
+          }
+        }
+        const soon = next.pull === 'pulling' || next.phase === 'starting' || next.phase === 'ready' || hurry.current;
+        timer = window.setTimeout(tick, soon ? 1000 : 8000);
+      }).catch(() => { if (!stopped) setStatus(null); });
+    };
+    tick();
+    return () => { stopped = true; window.clearTimeout(timer); };
   }, []);
   if (!status) return null;
-  const offer = status.offers.find((row) => row.id === (status.selectedId ?? status.suggestedId));
+  const installed = status.offers.filter((row) => row.installed);
+  const shownId = loadingId ?? status.selectedId ?? status.suggestedId;
+  const offer = status.offers.find((row) => row.id === shownId);
   const name = offer?.label ?? '';
   const actions = status.actions;
-  const noneInstalled = !status.offers.some((row) => row.installed);
+  const several = installed.length > 1;
+  const noneInstalled = installed.length === 0;
   const pulling = status.pull === 'pulling';
-  const showDownload = noneInstalled && status.phase !== 'off';
+  const showDownload = noneInstalled && status.phase !== 'off' && status.engineReady;
+  const loading = loadingId !== null || status.phase === 'starting';
+  const activeId = status.model ?? status.selectedId;
   const download = (): void => {
     const id = status.selectedId ?? status.suggestedId;
     if (!id) return;
@@ -450,37 +466,119 @@ function LocalModelChip() {
         refresh();
       });
   };
+  const openLocalSettings = (): void => {
+    setOpen(false);
+    window.dispatchEvent(new CustomEvent('cth:open-settings', { detail: { section: 'Local model' } }));
+  };
+  const loadModel = (id: string): void => {
+    setOpen(false);
+    setLoadingId(id);
+    hurry.current = true;
+    void window.cth.localSetModel(id).then((result) => {
+      if (result.ok !== true) return;
+      return window.cth.localCommand('start');
+    }).finally(() => {
+      hurry.current = false;
+      setLoadingId(null);
+      refresh();
+    });
+  };
+  const percent = pulling ? pullPercent(status.pullReceived, status.pullTotal) : null;
+  const downloadTip = percent !== null
+    ? t('shell.localModel.downloadingPercent', { percent })
+    : pulling
+      ? t('shell.localModel.preparing')
+      : t('shell.localModel.downloadTip');
   return (
     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8 }}>
-      <button
-        type="button"
-        onClick={() => { if (actions.length > 0) setOpen((value) => !value); }}
-        style={{
-          height: 32, padding: '0 12px', display: 'inline-flex', alignItems: 'center',
-          border: 'none', borderRadius: 10, cursor: actions.length > 0 ? 'pointer' : 'default',
-          background: 'var(--cth-card)', boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-sm)',
-          fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink)'
-        }}
-      >{t(`shell.localModel.${status.phase}`, { model: name })}</button>
+      <div style={{
+        height: 32, padding: '0 10px 0 4px', display: 'inline-flex', alignItems: 'center', gap: 2,
+        borderRadius: 10, background: 'var(--cth-card)', boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-sm)'
+      }}>
+        <button
+          type="button"
+          onClick={openLocalSettings}
+          aria-label={t('shell.localModel.openSettings')}
+          title={t('shell.localModel.openSettings')}
+          style={{
+            width: 26, height: 26, padding: 0, border: 'none', borderRadius: '50%', cursor: 'pointer',
+            display: 'grid', placeItems: 'center', background: 'transparent', color: 'var(--cth-ink-2)'
+          }}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="5" y="8" width="14" height="11" rx="3" />
+            <path d="M12 8V5" />
+            <circle cx="12" cy="4" r="1" fill="currentColor" stroke="none" />
+            <circle cx="9.5" cy="13" r="1" fill="currentColor" stroke="none" />
+            <circle cx="14.5" cy="13" r="1" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          onClick={() => { if (several || actions.length > 0) setOpen((value) => !value); else openLocalSettings(); }}
+          title={several ? t('shell.localModel.choose') : loading ? t('shell.localModel.loading') : undefined}
+          style={{
+            height: 32, padding: '0 4px 0 2px', display: 'inline-flex', alignItems: 'center', gap: 6,
+            border: 'none', borderRadius: 8, cursor: 'pointer', background: 'transparent',
+            fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink)'
+          }}
+        >
+          {loading && (
+            <svg className="cth-st-spin" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" aria-hidden="true">
+              <path d="M12 3a9 9 0 1 0 9 9" />
+            </svg>
+          )}
+          {status.phase === 'running' && !loading && (
+            <span title={t('shell.localModel.active')} aria-label={t('shell.localModel.active')} style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--cth-green)', flex: '0 0 auto' }} />
+          )}
+          {t(`shell.localModel.${status.phase}`, { model: name })}
+        </button>
+      </div>
       {showDownload && (
         <button
           type="button"
           disabled={pulling}
           onClick={download}
+          aria-label={downloadTip}
+          title={downloadTip}
           style={{
-            height: 32, padding: '0 12px', border: 'none', borderRadius: 10,
+            height: 32, minWidth: 32, padding: percent !== null ? '0 8px' : 0, border: 'none', borderRadius: 999,
+            display: 'grid', placeItems: 'center',
             cursor: pulling ? 'default' : 'pointer',
             background: 'var(--cth-indigo)', color: 'var(--cth-on-indigo)',
-            fontFamily: 'var(--cth-font-ui)', fontSize: 12, fontWeight: 600
+            fontFamily: 'var(--cth-font-ui)', fontSize: 11, fontWeight: 700
           }}
-        >{t(pulling ? 'shell.localModel.downloading' : 'shell.localModel.download')}</button>
+        >
+          {percent !== null ? `${percent}%` : (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 4v10" />
+              <path d="M8 10l4 4 4-4" />
+              <path d="M5 19h14" />
+            </svg>
+          )}
+        </button>
       )}
-      {open && actions.length > 0 && (
+      {open && (several || actions.length > 0) && (
         <div style={{
           position: 'absolute', right: 0, bottom: 40, display: 'flex', flexDirection: 'column', gap: 4,
-          padding: 6, borderRadius: 10, background: 'var(--cth-card)',
+          padding: 6, borderRadius: 10, background: 'var(--cth-card)', minWidth: 160,
           boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-sm)'
         }}>
+          {several && installed.map((row) => (
+            <button
+              key={row.id}
+              type="button"
+              onClick={() => loadModel(row.id)}
+              style={{
+                border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left',
+                display: 'flex', alignItems: 'center', gap: 6,
+                fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink)', padding: '4px 8px'
+              }}
+            >
+              <span style={{ width: 8, height: 8, borderRadius: '50%', flex: '0 0 auto', background: row.id === activeId && status.phase === 'running' ? 'var(--cth-green)' : 'transparent', boxShadow: row.id === activeId ? 'inset 0 0 0 1.5px var(--cth-green)' : 'inset 0 0 0 1.5px var(--cth-line-2)' }} />
+              {row.label}
+            </button>
+          ))}
           {actions.map((action) => (
             <button
               key={action}

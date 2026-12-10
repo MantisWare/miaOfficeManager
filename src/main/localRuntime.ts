@@ -8,14 +8,14 @@ import { createServer } from 'node:net';
 import { freemem } from 'node:os';
 import { join } from 'node:path';
 import { readConfig, writeConfig } from './config';
-import { engineBin, installLocalModel, setLocalDataDir, weightsPath, weightsReady } from './localDisk';
+import { engineBin, installLocalEngine, installLocalModel, setLocalDataDir, weightsPath, weightsReady } from './localDisk';
 import { hardKillTree } from './procKill';
 import { chatPath, openAiChatBody, readChatText, type LocalTurn } from '../shared/localChat';
 import {
   chooseLocalModel, engineArchive, serverLaunch, suggestVisionModel, VISION_OFFERS, visionOffer, weightKind,
   type LocalAiMode, type WeightKind
 } from '../shared/localCatalog';
-import { applyLocalAction, localActions, localPhase, localReady, type LocalAction, type LocalHold, type LocalPhase } from '../shared/localControl';
+import { applyLocalAction, localActions, localPhase, localReady, shouldBootLocal, type LocalAction, type LocalHold, type LocalPhase } from '../shared/localControl';
 
 const TEXT_MS = 8_000;
 const VISION_MS = 20_000;
@@ -34,6 +34,12 @@ export interface LocalStatus {
   pull: 'idle' | 'pulling' | 'done' | 'error';
   pullingId: string | null;
   pullError: string | null;
+  pullReceived: number;
+  pullTotal: number;
+  /** What the current pull is doing. Null when nothing is installing. */
+  pullTarget: 'engine' | 'model' | null;
+  engineReady: boolean;
+  engineSupported: boolean;
   freeBytes: number;
   suggestedId: string;
   selectedId: string | null;
@@ -56,6 +62,9 @@ let child: { pid: number; port: number; modelId: string; modelPath: string; proc
 let pullState: LocalStatus['pull'] = 'idle';
 let pullingId: string | null = null;
 let pullError: string | null = null;
+let pullReceived = 0;
+let pullTotal = 0;
+let pullTarget: LocalStatus['pullTarget'] = null;
 let boot: Promise<boolean> | null = null;
 /** After a failed call kills the sidecar, the next start is skipped so cloud
  *  is not blocked behind a fresh 120s ping. */
@@ -145,6 +154,11 @@ export function localStatus(): LocalStatus {
     pull: pullState,
     pullingId,
     pullError,
+    pullReceived,
+    pullTotal,
+    pullTarget,
+    engineReady: engineBin(current) !== null,
+    engineSupported: engineArchive(current, process.platform, process.arch) !== null,
     freeBytes,
     suggestedId: suggested.id,
     selectedId: chosen,
@@ -260,6 +274,18 @@ async function startIfAllowed(): Promise<boolean> {
   }
 }
 
+/** After a restart, bring the selected model up when the engine is already installed. */
+export function bootLocal(): void {
+  const chosen = selectedId();
+  if (!shouldBootLocal({
+    mode: modeOf(),
+    engineReady: engineBin(kind()) !== null,
+    selectedId: chosen,
+    installed: installedIds()
+  })) return;
+  void ensureStarted();
+}
+
 /** Start the server when a task is allowed to use it. Status polls do not start it. */
 export async function localPrepare(): Promise<LocalStatus> {
   await ensureStarted();
@@ -294,23 +320,57 @@ export async function localComplete(prompt: string, images?: string[]): Promise<
   }
 }
 
+function failPull(error: unknown): void {
+  pullState = 'error';
+  pullTarget = null;
+  const message = error instanceof Error ? error.message : '';
+  const stderr = error && typeof error === 'object' && 'stderr' in error
+    ? String((error as { stderr?: unknown }).stderr ?? '')
+    : '';
+  console.error('[local] install failed', message, stderr.slice(0, 600));
+  pullError = message === 'weights' || message === 'unsupported' ? message : 'engine';
+}
+
+/** Install only the runtime. Model weights stay on the Download button. */
+export function startLocalEngine(): { ok: boolean; error?: string } {
+  const current = kind();
+  if (!engineArchive(current, process.platform, process.arch)) return { ok: false, error: 'unsupported' };
+  if (pullState === 'pulling') return { ok: true };
+  if (engineBin(current)) return { ok: true };
+  pullState = 'pulling';
+  pullingId = null;
+  pullTarget = 'engine';
+  pullError = null;
+  pullReceived = 0;
+  pullTotal = 0;
+  void installLocalEngine(current).then(() => {
+    pullState = 'done';
+    pullTarget = null;
+  }).catch(failPull);
+  return { ok: true };
+}
+
 export function startLocalPull(id: string): { ok: boolean; model: string | null; error?: string } {
   const offer = visionOffer(id);
   if (!offer) return { ok: false, model: null, error: 'unknown' };
   if (pullState === 'pulling') return { ok: true, model: pullingId };
   const current = kind();
   if (!engineArchive(current, process.platform, process.arch)) return { ok: false, model: offer.id, error: 'unsupported' };
+  if (!engineBin(current)) return { ok: false, model: offer.id, error: 'engine' };
   pullState = 'pulling';
   pullingId = offer.id;
+  pullTarget = 'model';
   pullError = null;
-  void installLocalModel(offer, current).then(() => {
+  pullReceived = 0;
+  pullTotal = 0;
+  void installLocalModel(offer, current, (received, total) => {
+    pullReceived = received;
+    pullTotal = total;
+  }).then(() => {
     pullState = 'done';
     pullingId = null;
-  }).catch((error: unknown) => {
-    pullState = 'error';
-    const message = error instanceof Error ? error.message : '';
-    pullError = message === 'weights' || message === 'unsupported' ? message : 'engine';
-  });
+    pullTarget = null;
+  }).catch(failPull);
   return { ok: true, model: offer.id };
 }
 

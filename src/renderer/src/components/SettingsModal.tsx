@@ -29,6 +29,7 @@ import { SettingsHeroCard } from './SettingsHeroCard';
 import { AboutSettings } from './AboutSettings';
 import { CompanyProfileSettings, type CompanyProfileDraft } from './CompanyProfileSettings';
 import { cityLine, cleanCompanyProfile, mergeEditedProfile } from '@shared/companyProfile';
+import { pullPercent } from '@shared/localCatalog';
 import { SetupPanel } from './SetupPanel';
 import { ClaudeSignInSettings } from './ClaudeSignInSettings';
 import { Icon } from './Icon';
@@ -155,6 +156,29 @@ const LocalModelSettings = ({
                 : t('settings.localModel.failed'))}
           </span>
         )}
+        {localState?.engineSupported === true && localState.engineReady === false && (
+          <>
+            <span style={hint}>{t(localState.format === 'MLX' ? 'settings.localModel.engineMlx' : 'settings.localModel.engineLlama')}</span>
+            <PixelButton
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                if (localState.pull === 'pulling') return;
+                void window.cth.localInstallEngine().then((result) => {
+                  if (result.error === 'unsupported') setPullNote(t('settings.localModel.unsupported'));
+                  else setPullNote(null);
+                  refresh();
+                });
+              }}
+            >
+              {localState.pull === 'pulling'
+                ? t('settings.localModel.preparing')
+                : localState.pullError === 'engine'
+                  ? t('settings.localModel.engineRetry')
+                  : t('settings.localModel.engineInstall')}
+            </PixelButton>
+          </>
+        )}
         <span style={hint}>
           {localState?.ready
             ? t('settings.localModel.ready', { model: localState.model ?? '' })
@@ -167,6 +191,7 @@ const LocalModelSettings = ({
       {(localState?.offers ?? []).map((offer) => {
         const pulling = localState?.pull === 'pulling' && localState.pullingId === offer.id;
         const failed = localState?.pull === 'error' && localState.pullingId === offer.id;
+        const percent = localState && pulling ? pullPercent(localState.pullReceived, localState.pullTotal) : null;
         const recommended = offer.suggested === true;
         return (
           <div key={offer.id} style={{
@@ -191,25 +216,49 @@ const LocalModelSettings = ({
               <span style={hint}>{t('settings.localModel.inUse')}</span>
             )}
             {offer.installed && !offer.selected && (
-              <PixelButton variant="secondary" size="sm" onClick={() => { void window.cth.localSetModel(offer.id).then(refresh); }}>
+              <PixelButton variant="secondary" size="sm" onClick={() => {
+                void window.cth.localSetModel(offer.id).then((result) => {
+                  if (result.ok !== true) return;
+                  return window.cth.localCommand('start');
+                }).then(refresh);
+              }}>
                 {t('settings.localModel.use')}
               </PixelButton>
+            )}
+            {pulling && percent !== null && (
+              <div style={{ height: 6, borderRadius: 999, background: 'var(--cth-line)', overflow: 'hidden' }}>
+                <div style={{ width: `${percent}%`, height: '100%', borderRadius: 999, background: 'var(--cth-indigo)' }} />
+              </div>
             )}
             {!offer.installed && (
               <PixelButton
                 variant="secondary"
                 size="sm"
+                disabled={localState?.engineReady !== true}
+                title={localState?.engineReady !== true
+                  ? t('settings.localModel.needEngine')
+                  : percent !== null
+                    ? t('settings.localModel.downloadingPercent', { percent })
+                    : pulling
+                      ? t('settings.localModel.preparing')
+                      : t('settings.localModel.download')}
                 onClick={() => {
+                  if (localState?.engineReady !== true || localState.pull === 'pulling') return;
                   void window.cth.localSetModel(offer.id)
                     .then(() => window.cth.localPull(offer.id))
                     .then((result) => {
                       if (result.error === 'unsupported') setPullNote(t('settings.localModel.unsupported'));
+                      else if (result.error === 'engine') setPullNote(t('settings.localModel.needEngine'));
                       else setPullNote(null);
                       refresh();
                     });
                 }}
               >
-                {pulling ? t('settings.localModel.downloading') : t('settings.localModel.download')}
+                {percent !== null
+                  ? t('settings.localModel.downloadingPercent', { percent })
+                  : pulling
+                    ? t('settings.localModel.preparing')
+                    : t('settings.localModel.download')}
               </PixelButton>
             )}
           </div>
@@ -377,7 +426,7 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
       void window.cth.localRoutes().then((s) => { if (alive) setLocalRoutes(s); }).catch(() => { if (alive) setLocalRoutes(null); });
     };
     load();
-    const timer = setInterval(load, 8000);
+    const timer = setInterval(load, 1000);
     return () => { alive = false; clearInterval(timer); };
   }, [activeSection]);
   const saveDefaultModel = (id: string): void => {

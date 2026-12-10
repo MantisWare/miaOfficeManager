@@ -147,6 +147,15 @@ export function resumeRange(haveBytes: number): string | null {
   return haveBytes > 0 ? `bytes=${haveBytes}-` : null;
 }
 
+/** Whole percent of a download, or null until the total size is known. */
+export function pullPercent(received: number, total: number): number | null {
+  if (!(total > 0)) return null;
+  const percent = Math.round((received * 100) / total);
+  if (percent < 0) return 0;
+  if (percent > 100) return 100;
+  return percent;
+}
+
 /** True when every wanted file is on disk at the size the manifest recorded. */
 export function filesReady(onDisk: readonly ListedFile[], wanted: readonly ListedFile[]): boolean {
   return wanted.length > 0 && wanted.every((file) => onDisk.some((have) => have.name === file.name && have.size === file.size && file.size > 0));

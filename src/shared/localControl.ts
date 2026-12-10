@@ -36,6 +36,17 @@ export function localReady(phase: LocalPhase): boolean {
   return phase === 'running';
 }
 
+/** App launch starts the engine only when the owner already picked an installed model. */
+export function shouldBootLocal(input: {
+  mode: LocalAiMode;
+  engineReady: boolean;
+  selectedId: string | null;
+  installed: readonly string[];
+}): boolean {
+  if (input.mode === 'off' || !input.engineReady || !input.selectedId) return false;
+  return input.installed.includes(input.selectedId);
+}
+
 /** What a footer action or a quit does to the session. Quit kills and does not stay stopped. */
 export function applyLocalAction(action: LocalAction | 'shutdown'): { hold: LocalHold; kill: boolean; start: boolean } {
   if (action === 'pause') return { hold: 'paused', kill: false, start: false };
