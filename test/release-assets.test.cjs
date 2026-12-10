@@ -10,7 +10,13 @@ const path = require('node:path');
 const { selectAssets, filterSums, releaseNotes, windowsSection } = require('../tools/release-assets.cjs');
 
 const mac = ['MiaOfficeManager-0.1.1-mac-universal.dmg', 'MiaOfficeManager-0.1.1-mac-universal.zip', 'MiaOfficeManager-0.1.1-mac-universal.zip.blockmap', 'latest-mac.yml'];
-const win = ['MiaOfficeManager-0.1.1-win-x64-setup.exe', 'MiaOfficeManager-0.1.1-win-x64-setup.exe.blockmap', 'latest.yml'];
+const win = [
+  'MiaOfficeManager-0.1.1-win-x64-setup.exe',
+  'MiaOfficeManager-0.1.1-win-x64-setup.exe.blockmap',
+  'MiaOfficeManager-0.1.1-win-arm64-setup.exe',
+  'MiaOfficeManager-0.1.1-win-arm64-setup.exe.blockmap',
+  'latest.yml'
+];
 const junk = ['SHA256SUMS-macos-latest.txt', 'builder-debug.yml'];
 
 test('Windows ships on rc tags, and on clean tags only with the switch on', () => {
@@ -38,19 +44,21 @@ test('checksums and notes match what was published', () => {
   const md = 'Mac\n<!-- windows -->\nWindows row\n<!-- /windows -->\nLinux will follow.\n';
   assert.equal(releaseNotes(md, false), 'Mac\nLinux will follow.\n');
   assert.equal(releaseNotes(md, true), md);
-  assert.match(fs.readFileSync(path.resolve(__dirname, '../docs/RELEASE.md'), 'utf8'), /<!-- windows -->[\s\S]+win-x64-setup\.exe[\s\S]+<!-- \/windows -->/, 'RELEASE.md keeps its Windows section between the markers');
+  assert.match(fs.readFileSync(path.resolve(__dirname, '../docs/RELEASE.md'), 'utf8'), /<!-- windows -->[\s\S]+win-x64-setup\.exe[\s\S]+win-arm64-setup\.exe[\s\S]+<!-- \/windows -->/, 'RELEASE.md keeps both Windows arches between the markers');
 });
 
-test('the release workflow builds Windows as a beta leg and publishes through the gate', () => {
+test('the release workflow dry-builds Windows as a beta leg; local scripts publish', () => {
   const wf = fs.readFileSync(path.resolve(__dirname, '../.github/workflows/release.yml'), 'utf8');
-  assert.match(wf, /- os: windows-2022\n\s+args: --win/);
+  assert.match(wf, /workflow_dispatch:/);
+  assert.doesNotMatch(wf, /softprops\/action-gh-release/);
+  assert.match(wf, /- os: windows-2022\n\s+args: --win --x64 --arm64/);
   assert.match(wf, /continue-on-error: \$\{\{ matrix\.os == 'windows-2022' \}\}/, 'only the Windows leg may fail (R1)');
   assert.match(wf, /- name: Package installers\n\s+shell: bash/, 'bash on the pwsh default Windows runner');
-  assert.match(wf, /node tools\/release-assets\.cjs artifacts release docs\/RELEASE\.md release-notes\.md/);
-  assert.match(wf, /WINDOWS_RELEASE: \$\{\{ vars\.WINDOWS_RELEASE \}\}/);
-  assert.match(wf, /body_path: release-notes\.md/);
   const builder = fs.readFileSync(path.resolve(__dirname, '../electron-builder.yml'), 'utf8');
   assert.doesNotMatch(builder, /target: portable/, 'installer only (R2)');
+  assert.match(builder, /artifactName: MiaOfficeManager-\$\{version\}-win-\$\{arch\}-setup\.exe/);
+  assert.ok(fs.existsSync(path.resolve(__dirname, '../publish-mac.sh')));
+  assert.ok(fs.existsSync(path.resolve(__dirname, '../publish-win.ps1')));
 });
 
 test('the publish step copies only the gated files from both build legs, with one merged checksum file and matching notes', (t) => {

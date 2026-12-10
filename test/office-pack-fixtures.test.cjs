@@ -135,6 +135,38 @@ test('every shipped agent names the folder it will work in (Decision 47)', () =>
   }
 });
 
+test('featured templates lead the picker and ship a real reporting line', () => {
+  const { orderPacksForPicker, FEATURED_BUSINESS_TYPES } = loadTs('src/shared/officePack.ts');
+  const { validateOrgTree } = loadTs('src/shared/orgTree.ts');
+  const core = validateOfficePack(readPack('core.json'), 'bundled').pack;
+  const business = packFiles()
+    .filter((f) => f !== 'core.json')
+    .map((file) => validateOfficePack(readPack(file), 'bundled').pack);
+  const ordered = orderPacksForPicker(business);
+  FEATURED_BUSINESS_TYPES.forEach((id, index) => {
+    assert.equal(ordered[index].businessType, id, `picker slot ${index}`);
+  });
+  for (const id of FEATURED_BUSINESS_TYPES) {
+    const pack = business.find((p) => p.businessType === id);
+    assert.ok(pack, id);
+    const merged = mergeWithCore(pack, core);
+    assert.deepEqual(validateOrgTree(merged.agents), [], id);
+    assert.ok(merged.agents.some((a) => a.reportsTo), `${id} has no reportsTo`);
+    assert.ok(pack.defaultPicks.length >= 6 && pack.defaultPicks.length <= 9, `${id} recommended cast`);
+    for (const pick of pack.defaultPicks) assert.ok(merged.defaultPicks.includes(pick), `${id} dropped ${pick}`);
+  }
+});
+
+test('every merged pack is a valid reporting tree', () => {
+  const { validateOrgTree } = loadTs('src/shared/orgTree.ts');
+  const core = validateOfficePack(readPack('core.json'), 'bundled').pack;
+  for (const file of packFiles().filter((f) => f !== 'core.json')) {
+    const business = validateOfficePack(readPack(file), 'bundled').pack;
+    assert.deepEqual(validateOrgTree(mergeWithCore(business, core).agents), [], file);
+  }
+  assert.deepEqual(validateOrgTree(core.agents), []);
+});
+
 test('every character keeps the same job in every business type (the owner\'s rule)', () => {
   // Oscar is always finance, Dwight always sales, Kelly always customer support…
   // A business type picks WHICH characters join and how each job reads for that

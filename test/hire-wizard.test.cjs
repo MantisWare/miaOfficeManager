@@ -103,8 +103,8 @@ test('every wizard string exists in all three languages, without dashes', () => 
 });
 
 test('the model list starts on the default for agents from Settings, marked default', () => {
-  assert.match(modal, /const defaultModel = isClaudeProvider\(provider\) \? config\.defaultModel : config\.providerDefaultModels\?\.\[provider\];/);
-  assert.match(modal, /m\.id === defaultModel \? tr\('addAgent\.wizard\.modelDefault', \{ model: m\.label \}\) : m\.label/);
+  assert.match(modal, /const defaultModel = engineDefaultModel\(config, provider, \{ role: title \}\);/);
+  assert.match(modal, /setCustomModel\(v && v !== defaultModel \? v : undefined\)/);
   assert.doesNotMatch(modal, /'best' \| 'fast'/, 'no Best or Fast');
 });
 

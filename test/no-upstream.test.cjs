@@ -42,11 +42,15 @@ test('updates come from this repo, with installers named for this app', () => {
   assert.equal(REPO, 'MantisWare/miaOfficeManager');
   assert.equal(installerUrl('1.0.0', 'darwin', 'arm64'),
     'https://github.com/MantisWare/miaOfficeManager/releases/download/v1.0.0/MiaOfficeManager-1.0.0-mac-universal.dmg', 'Mac releases ship one universal dmg');
+  assert.equal(installerUrl('1.0.0', 'win32', 'x64'),
+    'https://github.com/MantisWare/miaOfficeManager/releases/download/v1.0.0/MiaOfficeManager-1.0.0-win-x64-setup.exe');
+  assert.equal(installerUrl('1.0.0', 'win32', 'arm64'),
+    'https://github.com/MantisWare/miaOfficeManager/releases/download/v1.0.0/MiaOfficeManager-1.0.0-win-arm64-setup.exe');
   assert.match(read('src/main/updater.ts'), /import \{[^}]*\bREPO\b[^}]*\} from '\.\.\/shared\/updateState';/, 'one REPO, shared');
   const builder = read('electron-builder.yml');
   assert.match(builder, /publish:\n\s+provider: github\n\s+owner: MantisWare\n\s+repo: miaOfficeManager/);
   // The file names the build produces are the ones installerUrl() links to.
-  for (const name of ['MiaOfficeManager-${version}-mac-${arch}.${ext}', 'MiaOfficeManager-${version}-win-x64-setup.exe', 'MiaOfficeManager-${version}-linux-x86_64.AppImage']) {
+  for (const name of ['MiaOfficeManager-${version}-mac-${arch}.${ext}', 'MiaOfficeManager-${version}-win-${arch}-setup.exe', 'MiaOfficeManager-${version}-linux-x86_64.AppImage']) {
     assert.ok(builder.includes(`artifactName: ${name}`), name);
   }
 });

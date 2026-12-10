@@ -43,7 +43,20 @@ test('the rerouted message tells Mia who asked whom', () => {
   assert.equal(m.to, 'god');
   assert.equal(m.from, 'pam');
   assert.match(m.subject, /^\[handoff: Pam asked Erin\] Sort support mail$/);
-  assert.match(m.body, /Only you assign work/);
+  assert.match(m.body, /Only you assign work outside a manager's own team/);
+});
+
+test('a manager may assign inside their own team, and not above it', () => {
+  const tree = {
+    god: { name: 'Mia', isGod: true },
+    nick: { name: 'Evan' },
+    creed: { name: 'Jonah', reportsTo: 'nick' },
+    lila: { name: 'Lila' }
+  };
+  assert.equal(R.isPeerAssignment({ from: 'nick', to: 'creed', act: 'request' }, tree, 'god', 'creed'), false);
+  assert.equal(R.isPeerAssignment({ from: 'creed', to: 'nick', act: 'request' }, tree, 'god', 'nick'), true);
+  assert.equal(R.isPeerAssignment({ from: 'nick', to: 'lila', act: 'propose' }, tree, 'god', 'lila'), true);
+  assert.equal(R.isPeerAssignment({ from: 'nick', to: 'creed', act: 'query' }, tree, 'god', 'creed'), false);
 });
 
 test('a dropped runaway message is reported to Mia, with no dashes', () => {
@@ -56,9 +69,9 @@ test('the router applies the rule and tells Mia about hop drops; instructions sa
   const hive = fs.readFileSync(path.resolve(__dirname, '..', 'src/main/hive.ts'), 'utf8');
   assert.match(hive, /if \(isPeerAssignment\(msg, reg\.agents, godId, resolveTo\(msg\.to\)\)\) \{[\s\S]{0,900}msg = rerouteToMia\(msg, reg\.agents, godId\);/);
   assert.match(hive, /hopDropNotice\(msg, r\.agents\)/);
-  assert.match(hive, /`Only \$\{mia\} assigns work\./);
-  assert.match(hive, /You are the only one who assigns work/);
-  assert.match(hive, /Only Mia assigns work: a \\`request\\` from one team member to another is delivered to Mia/);
+  assert.match(hive, /Mia assigns work across the office\./);
+  assert.match(hive, /you are the only one who assigns work that crosses teams/);
+  assert.match(hive, /Any other \\`request\\` from one team member to another is delivered to Mia/);
 });
 
 test('the asker hears that its request went to Mia (pre-landing review, 2026-09-27)', () => {

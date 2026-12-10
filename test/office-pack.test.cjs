@@ -235,10 +235,10 @@ test('agent problems are refused and point at the offending agent', () => {
   assert.equal(dup.ok, false);
   assert.match(dup.errors.join(' '), /duplicate ids/);
 
-  const many = Array.from({ length: 13 }, (_, i) => agent(`a${i}`));
+  const many = Array.from({ length: 17 }, (_, i) => agent(`a${i}`));
   const tooMany = validateOfficePack(pack({ agents: many, defaultPicks: [] }), 'bundled');
   assert.equal(tooMany.ok, false);
-  assert.match(tooMany.errors.join(' '), /at most 12/);
+  assert.match(tooMany.errors.join(' '), /at most 16/);
 });
 
 test('office hours reject a non-object, an unknown day and a malformed pause', () => {

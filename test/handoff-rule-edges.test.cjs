@@ -36,7 +36,7 @@ test('a request that resolves to Mia (by name) goes through as sent', () => {
 test('a broadcast request reads as asking the whole team; a blank name falls back to the id', () => {
   const b = R.rerouteToMia({ from: 'pam', to: 'broadcast', subject: 'Help', body: 'x' }, agents, 'god');
   assert.equal(b.subject, '[handoff: Pam asked the whole team] Help');
-  assert.match(b.body, /^Pam asked the whole team to do this\. Only you assign work: hand it to the right teammate, or answer Pam yourself\.\n\nx$/);
+  assert.match(b.body, /^Pam asked the whole team to do this\. Only you assign work outside a manager's own team: hand it to the right teammate, or answer Pam yourself\.\n\nx$/);
   const e = R.rerouteToMia({ from: 'erin', to: 'pam', subject: 'S', body: 'b', extra: 1 }, agents, 'god');
   assert.equal(e.subject, '[handoff: erin asked Pam] S');
   assert.equal(e.extra, 1, 'other fields are kept');

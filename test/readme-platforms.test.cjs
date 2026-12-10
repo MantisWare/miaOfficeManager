@@ -49,10 +49,10 @@ test('Install has Windows steps, not just the .dmg', () => {
   const install = section('### Install');
   assert.match(install, /\.dmg/);
   // The installer name comes from the build config, so a rename there fails here.
-  const win = read('electron-builder.yml').match(/artifactName: \S*\$\{version\}(-win-\S+\.exe)/);
-  assert.ok(win, 'electron-builder.yml names the Windows installer');
-  assert.ok(!win[1].includes('${'), `installer suffix is fixed text, not ${win[1]}`);
-  assert.ok(install.includes(win[1]), `Install names ${win[1]}`);
+  const win = read('electron-builder.yml').match(/artifactName: \S*\$\{version\}(-win-\$\{arch\}-setup\.exe)/);
+  assert.ok(win, 'electron-builder.yml names the Windows installer with ${arch}');
+  assert.match(install, /-win-x64-setup\.exe/);
+  assert.match(install, /-win-arm64-setup\.exe/);
   assert.match(install, /Run anyway/);
 });
 
