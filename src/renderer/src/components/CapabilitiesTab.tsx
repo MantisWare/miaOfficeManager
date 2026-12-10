@@ -14,6 +14,9 @@ import { connectorGranted, connectorOn, isGitHubKey, isQuickBooksKey } from '@sh
 import { addRepoRow, cleanGitHubCapability, isGitHubConnectorUrl, type GitHubCapability, type GitHubMode, type ListedRepo } from '@shared/github';
 import { VisibilityBadge } from './GitHubHeldCards';
 import { authTypeNeedsSecret, integrationLevel, type IntegrationLevel } from '@shared/integrations';
+import { dataConnectionsClient } from '@/dataConnections/registryClient';
+import { dataConnectionGrantable, dataConnectionLevel, providerIsLive, type DataConnectionLevel, type DataConnectionRecordView } from '@shared/dataConnections';
+import { DataConnectionIcon } from './dataConnectionIcons';
 import { integrationsClient, type IntegrationRecordView } from '@/integrations/registryClient';
 import { useResolvedGodName } from '@/hooks/useResolvedGodName';
 import { InfoTip } from './InfoTip';
@@ -75,7 +78,7 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
   const { missions } = useMissions();
   const mine = missionsFor(missions, agent.id, godId);
   const schedulesOn = mine.filter((m) => m.enabled).length;
-  const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({ email: true, connectors: true, integrations: true, schedules: true });
+  const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({ email: true, connectors: true, integrations: true, 'data-connections': true, schedules: true });
   // "Change on Access" from Edit agent or the Profile tab: On a schedule
   // opens unfolded and in view, once (edit-agent-scheduled-jobs.md, SJ3).
   const schedulesRequest = useStore((s) => s.schedulesRequest);
@@ -90,6 +93,7 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
   const emailRef = useRef<HTMLDivElement>(null);
   const connectorsRef = useRef<HTMLDivElement>(null);
   const integrationsRef = useRef<HTMLDivElement>(null);
+  const dataConnectionsRef = useRef<HTMLDivElement>(null);
   const [scrollToSection, setScrollToSection] = useState<AccessSection | null>(null);
   useEffect(() => {
     if (!accessRequest || accessRequest.agentId !== agent.id) return;
@@ -102,7 +106,7 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
   }, [accessRequest?.seq, agent.id]);
   useEffect(() => {
     if (!scrollToSection) return;
-    const ref = { email: emailRef, connectors: connectorsRef, integrations: integrationsRef, schedules: schedulesRef }[scrollToSection];
+    const ref = { email: emailRef, connectors: connectorsRef, integrations: integrationsRef, 'data-connections': dataConnectionsRef, schedules: schedulesRef }[scrollToSection];
     if (!ref.current) return;
     setScrollToSection(null);
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -128,12 +132,19 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
   const booksDefault = booksAnswer?.id === agent.id ? booksAnswer.on : undefined;
   // Read again when Settings changes the list, redacted by main.
   const [integrationList, setIntegrationList] = useState<IntegrationRecordView[]>([]);
+  const [dataList, setDataList] = useState<DataConnectionRecordView[]>([]);
   const savedIntegrations = config?.integrations;
+  const savedData = config?.dataConnections;
   useEffect(() => {
     let alive = true;
     void integrationsClient.list().then((l) => { if (alive) setIntegrationList(l); }).catch(() => {});
     return () => { alive = false; };
   }, [savedIntegrations]);
+  useEffect(() => {
+    let alive = true;
+    void dataConnectionsClient.list().then((l) => { if (alive) setDataList(l); }).catch(() => {});
+    return () => { alive = false; };
+  }, [savedData]);
   const setFold = (key: SectionKey, open: boolean): void => setCollapsed({ ...collapsed, [key]: !open });
 
   // The group exists only once the config has loaded.
@@ -287,6 +298,9 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
   const integrationsHeld = integrationRows.filter((r) => levelOf(r.id)).length;
   // The tools attach only on Claude's engine for now (TODOS, issue #109).
   const onClaude = (agent.provider ?? 'claude') === 'claude';
+  // Data Connections attach on the same engines as Integrations & MCP: Claude,
+  // Codex, and OpenRouter (2026-12-09 data-connections design).
+  const dataToolsOk = onClaude || agent.provider === 'codex' || agent.provider === 'openrouter';
   const setIntegration = async (id: string, level: IntegrationLevel | null): Promise<void> => {
     setFailed(false);
     try {
@@ -295,9 +309,21 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
       if (res.restartNeeded && agent.ptyId && onClaude) useStore.getState().setPendingRestart(agent.id, { at: Date.now(), reason: 'integrations' });
     } catch { setFailed(true); }
   };
+  const dataRows = [...dataList].sort((a, b) => a.label.localeCompare(b.label));
+  const dataLevelOf = (id: string): DataConnectionLevel | undefined => dataConnectionLevel(config, agent.id, id);
+  const dataHeld = dataRows.filter((r) => dataLevelOf(r.id) && providerIsLive(r.provider)).length;
+  const setData = async (id: string, level: DataConnectionLevel | null): Promise<void> => {
+    setFailed(false);
+    try {
+      const res = await dataConnectionsClient.setAccess(agent.id, id, level);
+      if (!res.ok) { setFailed(true); return; }
+      if (res.restartNeeded && agent.ptyId && dataToolsOk) useStore.getState().setPendingRestart(agent.id, { at: Date.now(), reason: 'dataConnections' });
+    } catch { setFailed(true); }
+  };
   const restartNow = (): void => { if (pending) useStore.getState().setPendingRestart(agent.id, { ...pending, now: true, failed: false }); };
 
   const openSettings = (): void => { window.dispatchEvent(new CustomEvent('cth:open-settings', { detail: { section: 'Connections' } })); };
+  const openDataSettings = (): void => { window.dispatchEvent(new CustomEvent('cth:open-settings', { detail: { section: 'Connections', group: 'data-connections' } })); };
 
   // Research holds no office data (issue #230): no mailbox, connector or
   // schedule can be given to it, so its tab shows none of them.
@@ -582,6 +608,56 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
 
         </div>
 
+        <div ref={dataConnectionsRef} data-data-connections-group style={{ scrollMarginTop: 8 }}>
+        <TriggerCard
+          title={t('capabilities.dataConnections')}
+          blurb={t('capabilities.dataConnectionsBlurb', { name })}
+          summary={dataRows.length ? t('capabilities.connectorsSummary', { granted: dataHeld, total: dataRows.length }) : undefined}
+          open={!collapsed['data-connections']}
+          onToggle={(open) => setFold('data-connections', open)}
+        >
+          {dataRows.length === 0 ? (
+            <div style={hint}>
+              {t('capabilities.dataConnectionsNone')}{' '}
+              <button type="button" onClick={openDataSettings} style={link}>{t('capabilities.dataConnectionsAdd')}</button>
+            </div>
+          ) : (<>
+            {!dataToolsOk && <div style={{ ...hint, marginBottom: 6 }}>{t('capabilities.dataConnectionsEngineOnly', { name })}</div>}
+            <div role="list">
+              {dataRows.map((r, i) => {
+                const level = dataLevelOf(r.id);
+                const soon = !providerIsLive(r.provider);
+                const cannot = soon
+                  ? t('capabilities.dataConnectionsSoon')
+                  : !dataConnectionGrantable(r)
+                    ? (!r.enabled ? t('capabilities.integrationOff') : t('capabilities.integrationNeedsKey'))
+                    : '';
+                return (
+                  <div key={r.id} role="listitem" style={{ ...row, flexWrap: 'wrap', borderTop: i === 0 ? 'none' : row.borderTop }}>
+                    <span style={{ flex: 1, minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, opacity: cannot ? 0.55 : 1 }}>
+                      <DataConnectionIcon id={r.provider} size={22} />
+                      <span style={{ overflowWrap: 'anywhere' }}>{r.label}</span>
+                    </span>
+                    {cannot && <span style={hint}>{cannot}</span>}
+                    <RadioRows
+                      inline
+                      label={t('capabilities.integrationAccess', { name, integration: r.label })}
+                      value={level ?? 'off'}
+                      options={[
+                        { value: 'off', label: t('capabilities.integrationNone') },
+                        { value: 'read', label: t('capabilities.booksReadOnly') },
+                        { value: 'change', label: t('capabilities.integrationCanChange') }
+                      ]}
+                      onChange={(v) => { if (!cannot && v !== (level ?? 'off')) void setData(r.id, v === 'off' ? null : v as DataConnectionLevel); }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </>)}
+        </TriggerCard>
+        </div>
+
         <div ref={schedulesRef} data-schedules-group style={{ scrollMarginTop: 8 }}>
         <TriggerCard
           title={t('capabilities.schedules')}
@@ -596,12 +672,12 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
 
         {/* Outside the sections, so a closed Email section still shows them. */}
         <div aria-live="polite">
-          {pending && (pending.reason === 'connectors' || pending.reason === 'integrations' || pending.reason === 'desktop' || email.enabled || !!grant) && (
+          {pending && (pending.reason === 'connectors' || pending.reason === 'integrations' || pending.reason === 'dataConnections' || pending.reason === 'desktop' || email.enabled || !!grant) && (
             <div style={{ ...notice, background: 'var(--cth-amber-soft)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ flex: 1 }}>
                 {pending.failed ? t('capabilities.restartFailed', { name })
                   : pending.now ? t('capabilities.restarting', { name })
-                  : pending.reason === 'connectors' || pending.reason === 'integrations' || pending.reason === 'desktop' ? t('capabilities.connectorsPending', { name }) : t('capabilities.pending', { name })}
+                  : pending.reason === 'connectors' || pending.reason === 'integrations' || pending.reason === 'dataConnections' || pending.reason === 'desktop' ? t('capabilities.connectorsPending', { name }) : t('capabilities.pending', { name })}
               </span>
               {!pending.now && <MiniButton onClick={restartNow}>{t('capabilities.restartNow')}</MiniButton>}
             </div>

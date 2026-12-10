@@ -172,7 +172,7 @@ export function isMissingChannelFile(err: unknown): boolean {
 
 /** The one asset in a release that installs on THIS machine, by the names
  *  electron-builder.yml produces: mac-{arch}.dmg (falling back to the
- *  mac-universal.dmg releases actually ship), win-x64-setup.exe,
+ *  mac-universal.dmg releases actually ship), win-{arch}-setup.exe,
  *  linux-x86_64.AppImage. Null when the release has no matching asset, and the
  *  caller falls back to the releases page. Download URLs live under
  *  github.com/REPO/releases/download/, so the openRelease prefix guard already
@@ -183,9 +183,10 @@ export function pickDownloadAsset(
   arch: string = process.arch
 ): string | null {
   if (!Array.isArray(assets)) return null;
+  const winArch = arch === 'arm64' ? 'arm64' : 'x64';
   // Releases ship one universal Mac dmg; a per-arch one wins when present.
   const wants = platform === 'darwin' ? [new RegExp(`-mac-${arch}\\.dmg$`), /-mac-universal\.dmg$/]
-    : platform === 'win32' ? [/-win-x64-setup\.exe$/]
+    : platform === 'win32' ? [new RegExp(`-win-${winArch}-setup\\.exe$`)]
     : platform === 'linux' ? [/-linux-x86_64\.AppImage$/]
     : [];
   for (const want of wants) {

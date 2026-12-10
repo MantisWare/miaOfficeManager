@@ -42,7 +42,9 @@ export type TelemetryKind =
   | 'running'
   // The account's weekly usage meter from a status line, in percent, with
   // when its window resets in attrs.r (owner, 2026-10-29: the plan's rate).
-  | 'meter';
+  | 'meter'
+  // Local model versus cloud for one attempt. No prompt text.
+  | 'route';
 
 export interface TelemetryEvent {
   agentId: string | null;

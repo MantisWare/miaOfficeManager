@@ -170,12 +170,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   const initialProvider = officeEngine(config);
   const [provider, setProvider] = useState<AgentProvider>(pendingHire?.provider && BUILD_ENGINES.includes(pendingHire.provider) ? pendingHire.provider : initialProvider);
   const [readiness, setReadiness] = useState<EngineReadiness | null>(null);
-  // The model starts on the default for agents set in Settings, and the owner
-  // can pick any other from the same list (owner, 2026-09-27: Best or Fast told
-  // them nothing).
-  const defaultModel = engineDefaultModel(config, provider);
   const [customModel, setCustomModel] = useState<string | undefined>(pendingHire?.model);
-  const model = customModel ?? defaultModel;
   const [modelOk, setModelOk] = useState(true);
   const hireCommand = (m: HireManifest): string => {
     const prov: AgentProvider = m.provider ?? initialProvider;
@@ -183,7 +178,6 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
     return m.commandFlags?.length ? `${base} ${m.commandFlags.join(' ')}` : base;
   };
   const [commandEdit, setCommandEdit] = useState<string | undefined>(pendingHire ? hireCommand(pendingHire) : undefined);
-  const command = commandEdit ?? buildSpawnCommand(config, model, provider);
 
   // ── Who ──
   // People already on the team, Mia included: their tiles are greyed with
@@ -263,6 +257,10 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   // ── Review fields; filled from the chosen job each time the job or the name
   //    changes, so edits survive going back and forth otherwise ──
   const [title, setTitle] = useState(() => splitAgentRole(pendingHire?.description).role);
+  // Claude hires follow the role ladder (Haiku for narrow roles, Sonnet otherwise).
+  const defaultModel = engineDefaultModel(config, provider, { role: title });
+  const model = customModel ?? defaultModel;
+  const command = commandEdit ?? buildSpawnCommand(config, model, provider);
   const [routing, setRouting] = useState(() => splitAgentRole(pendingHire?.description).roleDescription);
   // The job (work-style-change-request.md, D2): the owner never types a Work
   // style. A new job is described once ("What will Jordan do?") and written by

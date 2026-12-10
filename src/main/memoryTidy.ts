@@ -319,13 +319,14 @@ export class MemoryTidy {
       settingSources: 'user',
       settingsJson: JSON.stringify({ disableAllHooks: true }),
       env: this.getEnv(),
-      timeoutMs: TIMEOUT_MS
+      timeoutMs: TIMEOUT_MS,
+      acceptLocal: (text) => tidyOpsPresent(extractJson(text))
     });
     if (!result.ok || !result.text) throw new Error(result.error ?? 'no response');
     const json = extractJson(result.text);
     // Keep the start of the reply: an expired sign-in or a refusal answers in
     // plain text, and the abort log should say which.
-    if (json === undefined) throw new Error(`no JSON in the response: ${result.text.trim().slice(0, 160)}`);
+    if (!tidyOpsPresent(json)) throw new Error(`no JSON in the response: ${result.text.trim().slice(0, 160)}`);
     return json;
   }
 }
@@ -336,6 +337,11 @@ export function extractJson(text: string): unknown {
   const end = text.lastIndexOf('}');
   if (start < 0 || end <= start) return undefined;
   try { return JSON.parse(text.slice(start, end + 1)); } catch { return undefined; }
+}
+
+/** A tidy reply must carry an ops list, even when empty means "keep nothing". */
+export function tidyOpsPresent(raw: unknown): boolean {
+  return !!(raw && typeof raw === 'object' && Array.isArray((raw as { ops?: unknown }).ops));
 }
 
 /** A file's text, '' when there is no file, null when it can't be read or is

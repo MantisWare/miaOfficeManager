@@ -29,6 +29,7 @@ import {
   type OfficePack,
   type PackOrigin
 } from '../shared/officePack';
+import { validateOrgTree } from '../shared/orgTree';
 
 /** The core pack's file name and business type; it supplies agents every pack inherits. */
 export const CORE_PACK_ID = 'core';
@@ -102,8 +103,11 @@ export function loadBundledPacks(deps: PackLoaderDeps): PackLoadResult {
       problems.push({ file: coreFile, reason: read.error });
     } else {
       const res = validateOfficePack(read.value, 'bundled');
-      if (res.ok && res.pack) core = res.pack;
-      else problems.push({ file: coreFile, reason: res.errors.join('; ') });
+      if (res.ok && res.pack) {
+        const org = validateOrgTree(res.pack.agents);
+        if (org.length) problems.push({ file: coreFile, reason: org.join('; ') });
+        else core = res.pack;
+      } else problems.push({ file: coreFile, reason: res.errors.join('; ') });
     }
   } else {
     problems.push({ file: coreFile, reason: 'core pack is missing from this build' });
@@ -122,7 +126,13 @@ export function loadBundledPacks(deps: PackLoaderDeps): PackLoadResult {
       problems.push({ file, reason: res.errors.join('; ') });
       continue;
     }
-    packs.push({ pack: core ? mergeWithCore(res.pack, core) : res.pack, origin: 'bundled' });
+    const merged = core ? mergeWithCore(res.pack, core) : res.pack;
+    const org = validateOrgTree(merged.agents);
+    if (org.length) {
+      problems.push({ file, reason: org.join('; ') });
+      continue;
+    }
+    packs.push({ pack: merged, origin: 'bundled' });
   }
 
   return { packs, problems, ...(core ? { core } : {}) };

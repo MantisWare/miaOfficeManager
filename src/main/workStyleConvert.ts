@@ -87,7 +87,13 @@ export async function convertWorkStyle(req: ConvertRequest, deps: ConvertDeps): 
       settingSources: 'user',
       settingsJson: JSON.stringify({ disableAllHooks: true }),
       env: deps.env,
-      timeoutMs: TIMEOUT_MS
+      timeoutMs: TIMEOUT_MS,
+      acceptLocal: (raw) => {
+        const cleaned = cleanAnswer(raw);
+        if (!cleaned) return false;
+        if (req.to !== 'instructions') return true;
+        return cleaned.includes(instructionsOpening(req.ctx.business));
+      }
     });
     let text = result.ok && result.text ? cleanAnswer(result.text) : '';
     // Instructions must start with the house opening line: a refusal or a
@@ -270,7 +276,13 @@ export async function reviseWorkStyle(
       thinking: false,
       onPromptSent: () => progress({ stage: 'reading' }),
       onScreenText: (text) => progress({ stage: 'writing', preview: revisePreview(text) }),
-      signal
+      signal,
+      acceptLocal: (text) => {
+        const read = readRevise(text, req.ctx, req.lead, {
+          askHome: req.askHome, teammates: req.teammates, handoffList: req.handoffList, update: req.update
+        });
+        return !!(read && 'answer' in read && read.answer?.kind === 'ok');
+      }
     });
     if (result.error === 'cancelled' || signal?.aborted) return { kind: 'error', reason: 'cancelled' };
     const read = result.ok && result.text
@@ -367,7 +379,8 @@ export async function checkFocusArea(req: FocusCheckRequest, deps: ConvertDeps):
       // A quick judgment, like the hire check: no extended thinking.
       thinking: false,
       env: deps.env,
-      timeoutMs: TIMEOUT_MS
+      timeoutMs: TIMEOUT_MS,
+      acceptLocal: (text) => parseFocusCheck(text) !== null
     });
     const verdict = result.ok && result.text ? parseFocusCheck(result.text) : null;
     if (verdict) return verdict.ok ? { checked: true } : { checked: true, conflict: verdict.conflict };

@@ -1,0 +1,341 @@
+/**
+ * The local model is a process this app starts. Apple Silicon runs MLX.
+ * Windows and Intel Macs run llama.cpp. Quit stops the process tree.
+ */
+import { spawn, type ChildProcess } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { freemem } from 'node:os';
+import { join } from 'node:path';
+import { readConfig, writeConfig } from './config';
+import { engineBin, installLocalModel, setLocalDataDir, weightsPath, weightsReady } from './localDisk';
+import { hardKillTree } from './procKill';
+import { chatPath, openAiChatBody, readChatText, type LocalTurn } from '../shared/localChat';
+import {
+  chooseLocalModel, engineArchive, serverLaunch, suggestVisionModel, VISION_OFFERS, visionOffer, weightKind,
+  type LocalAiMode, type WeightKind
+} from '../shared/localCatalog';
+import { applyLocalAction, localActions, localPhase, localReady, type LocalAction, type LocalHold, type LocalPhase } from '../shared/localControl';
+
+const TEXT_MS = 8_000;
+const VISION_MS = 20_000;
+const STARTUP_MS = 120_000;
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+export interface LocalStatus {
+  mode: LocalAiMode;
+  ready: boolean;
+  vision: boolean;
+  model: string | null;
+  reason: string;
+  phase: LocalPhase;
+  actions: LocalAction[];
+  format: 'MLX' | 'GGUF';
+  pull: 'idle' | 'pulling' | 'done' | 'error';
+  pullingId: string | null;
+  pullError: string | null;
+  freeBytes: number;
+  suggestedId: string;
+  selectedId: string | null;
+  offers: Array<{
+    id: string;
+    label: string;
+    repo: string;
+    format: 'MLX' | 'GGUF';
+    minFreeGb: number;
+    suggested: boolean;
+    installed: boolean;
+    selected: boolean;
+    fits: boolean;
+  }>;
+}
+
+let hold: LocalHold = 'run';
+let starting = false;
+let child: { pid: number; port: number; modelId: string; modelPath: string; proc: ChildProcess } | null = null;
+let pullState: LocalStatus['pull'] = 'idle';
+let pullingId: string | null = null;
+let pullError: string | null = null;
+let boot: Promise<boolean> | null = null;
+/** After a failed call kills the sidecar, the next start is skipped so cloud
+ *  is not blocked behind a fresh 120s ping. */
+let skipNextStart = false;
+let startGen = 0;
+
+export { setLocalDataDir };
+
+function kind(): WeightKind {
+  return weightKind(process.platform, process.arch);
+}
+
+function formatLabel(): LocalStatus['format'] {
+  return kind() === 'mlx' ? 'MLX' : 'GGUF';
+}
+
+function modeOf(): LocalAiMode {
+  try {
+    const mode = readConfig().localAi?.mode;
+    if (mode === 'off' || mode === 'on' || mode === 'auto') return mode;
+  } catch { /* config not ready */ }
+  return 'auto';
+}
+
+function selectedId(): string | null {
+  try {
+    const id = readConfig().localAi?.model;
+    return visionOffer(id) ? id ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
+function installedIds(): string[] {
+  const current = kind();
+  const engine = engineBin(current) !== null;
+  if (!engine) return [];
+  return VISION_OFFERS.filter((offer) => weightsReady(offer.id, current)).map((offer) => offer.id);
+}
+
+function alive(): boolean {
+  if (!child) return false;
+  try {
+    process.kill(child.pid, 0);
+    return true;
+  } catch {
+    child = null;
+    return false;
+  }
+}
+
+function killChild(): void {
+  startGen += 1;
+  boot = null;
+  const pid = child?.pid;
+  child = null;
+  if (pid) hardKillTree(pid);
+}
+
+function killChildFromFailure(): void {
+  killChild();
+  skipNextStart = true;
+}
+
+function phaseNow(installed: boolean): LocalPhase {
+  return localPhase({ mode: modeOf(), hold, starting, alive: alive(), installed });
+}
+
+export function localStatus(): LocalStatus {
+  const freeBytes = freemem();
+  const suggested = suggestVisionModel(freeBytes);
+  const chosen = selectedId();
+  const installed = installedIds();
+  const current = kind();
+  const pick = chooseLocalModel(freeBytes, installed, chosen ?? undefined);
+  const phase = phaseNow(pick !== null);
+  const running = phase === 'running' ? child?.modelId ?? null : null;
+  return {
+    mode: modeOf(),
+    ready: localReady(phase) && running !== null,
+    vision: localReady(phase) && running !== null,
+    model: running,
+    reason: phase,
+    phase,
+    actions: localActions(phase, pick !== null || phase === 'running' || phase === 'paused'),
+    format: formatLabel(),
+    pull: pullState,
+    pullingId,
+    pullError,
+    freeBytes,
+    suggestedId: suggested.id,
+    selectedId: chosen,
+    offers: VISION_OFFERS.map((offer) => ({
+      id: offer.id,
+      label: offer.label,
+      repo: current === 'mlx' ? offer.mlxRepo : offer.ggufRepo,
+      format: formatLabel(),
+      minFreeGb: Math.round(offer.minFreeBytes / (1024 * 1024 * 1024)),
+      suggested: offer.id === suggested.id,
+      installed: installed.includes(offer.id),
+      selected: offer.id === chosen,
+      fits: freeBytes >= offer.minFreeBytes
+    }))
+  };
+}
+
+export function setLocalMode(mode: LocalAiMode): LocalAiMode {
+  const current = readConfig().localAi ?? {};
+  writeConfig({ localAi: { ...current, mode } });
+  if (mode === 'off') killChild();
+  return mode;
+}
+
+/** Remember which vision model the owner picked. A different choice stops the running process. */
+export function setLocalModel(id: string): boolean {
+  const offer = visionOffer(id);
+  if (!offer) return false;
+  const previous = selectedId();
+  const current = readConfig().localAi ?? {};
+  writeConfig({ localAi: { ...current, model: id } });
+  if (previous !== id) killChild();
+  return true;
+}
+
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      const port = address && typeof address === 'object' ? address.port : 0;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function ping(port: number, model: string): Promise<boolean> {
+  const messages: LocalTurn[] = [{ role: 'user', content: 'Reply with the single word pong.' }];
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}${chatPath()}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: openAiChatBody(model, messages, 16),
+      signal: AbortSignal.timeout(STARTUP_MS)
+    });
+    if (!res.ok) return false;
+    return readChatText(await res.json(), 'openai').length > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function ensureStarted(): Promise<boolean> {
+  if (skipNextStart) {
+    skipNextStart = false;
+    return false;
+  }
+  if (boot) return boot;
+  const gen = (startGen += 1);
+  boot = (async () => {
+    const ok = await startIfAllowed();
+    return gen === startGen ? ok : false;
+  })().finally(() => { if (gen === startGen) boot = null; });
+  return boot;
+}
+
+async function startIfAllowed(): Promise<boolean> {
+  const mode = modeOf();
+  if (mode === 'off' || hold !== 'run') return false;
+  const freeBytes = freemem();
+  const installed = installedIds();
+  const pick = chooseLocalModel(freeBytes, installed, selectedId() ?? undefined);
+  if (!pick) return false;
+  if (alive() && child?.modelId === pick.id) return true;
+  killChild();
+  const current = kind();
+  const bin = engineBin(current);
+  const offer = visionOffer(pick.id);
+  if (!bin || !offer) return false;
+  const weightsDir = weightsPath(pick.id, current);
+  starting = true;
+  try {
+    const port = await freePort();
+    if (port <= 0) return false;
+    const launch = serverLaunch(current, {
+      port,
+      bin,
+      weightsDir,
+      gguf: join(weightsDir, offer.ggufFile),
+      mmproj: join(weightsDir, offer.mmprojFile)
+    });
+    const proc = spawn(launch.command, launch.args, { stdio: 'ignore', windowsHide: true });
+    const pid = proc.pid;
+    if (!pid) { proc.kill(); return false; }
+    child = { pid, port, modelId: pick.id, modelPath: weightsDir, proc };
+    proc.once('exit', () => { if (child?.pid === pid) child = null; });
+    const ok = await ping(port, weightsDir);
+    if (!ok || !alive()) { killChild(); return false; }
+    return true;
+  } finally {
+    starting = false;
+  }
+}
+
+/** Start the server when a task is allowed to use it. Status polls do not start it. */
+export async function localPrepare(): Promise<LocalStatus> {
+  await ensureStarted();
+  return localStatus();
+}
+
+export async function localComplete(prompt: string, images?: string[]): Promise<string | null> {
+  const started = await ensureStarted();
+  if (!started || !child) return null;
+  const port = child.port;
+  const model = child.modelPath;
+  const messages: LocalTurn[] = [{
+    role: 'user',
+    content: prompt,
+    ...(images && images.length > 0 ? { images } : {})
+  }];
+  const ms = images && images.length > 0 ? VISION_MS : TEXT_MS;
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}${chatPath()}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: openAiChatBody(model, messages, 400),
+      signal: AbortSignal.timeout(ms)
+    });
+    if (!res.ok) { killChildFromFailure(); return null; }
+    const text = readChatText(await res.json(), 'openai');
+    if (!text) { killChildFromFailure(); return null; }
+    return text;
+  } catch {
+    killChildFromFailure();
+    return null;
+  }
+}
+
+export function startLocalPull(id: string): { ok: boolean; model: string | null; error?: string } {
+  const offer = visionOffer(id);
+  if (!offer) return { ok: false, model: null, error: 'unknown' };
+  if (pullState === 'pulling') return { ok: true, model: pullingId };
+  const current = kind();
+  if (!engineArchive(current, process.platform, process.arch)) return { ok: false, model: offer.id, error: 'unsupported' };
+  pullState = 'pulling';
+  pullingId = offer.id;
+  pullError = null;
+  void installLocalModel(offer, current).then(() => {
+    pullState = 'done';
+    pullingId = null;
+  }).catch((error: unknown) => {
+    pullState = 'error';
+    const message = error instanceof Error ? error.message : '';
+    pullError = message === 'weights' || message === 'unsupported' ? message : 'engine';
+  });
+  return { ok: true, model: offer.id };
+}
+
+export async function localCommand(action: LocalAction): Promise<{ ok: boolean }> {
+  const next = applyLocalAction(action);
+  hold = next.hold;
+  // Owner Start/Restart must not be swallowed by a post-failure skip.
+  if (next.start) skipNextStart = false;
+  if (next.kill) killChild();
+  if (next.start) await ensureStarted();
+  return { ok: true };
+}
+
+/** Quit. Safe to call more than once. The next launch follows Settings again. */
+export function shutdownLocal(): void {
+  applyLocalAction('shutdown');
+  killChild();
+}
+
+export function readImageBase64(file: string): string | null {
+  try {
+    const buf = readFileSync(file);
+    if (buf.length === 0 || buf.length > MAX_IMAGE_BYTES) return null;
+    return buf.toString('base64');
+  } catch {
+    return null;
+  }
+}

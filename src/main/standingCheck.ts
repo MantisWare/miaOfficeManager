@@ -33,7 +33,8 @@ export function standingFitCheck(deps: { cwd: () => string; command: () => strin
         // and the check uses an empty settings folder so it does not land
         // in the owner's Claude history. The sign-in stays the owner's.
         dropTranscript: true,
-        isolateConfig: true
+        isolateConfig: true,
+        acceptLocal: (text) => parseStandingFit(text) !== null
       });
       const verdict = result.ok && result.text ? parseStandingFit(result.text) : null;
       if (!verdict) deps.log?.({ kind: 'standing-check-unread', reason: result.ok ? 'unreadable' : (result.error ?? 'failed') });

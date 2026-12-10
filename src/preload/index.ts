@@ -35,6 +35,8 @@ import type { HireManifest } from '../shared/hire';
 export type { HireManifest } from '../shared/hire';
 import type { IntegrationRecord, IntegrationTemplate } from '../shared/integrations';
 export type { IntegrationRecord, IntegrationTemplate } from '../shared/integrations';
+import type { DataConnectionRecord, DataConnectionRecordView, DataConnectionTemplate } from '../shared/dataConnections';
+export type { DataConnectionRecord, DataConnectionRecordView, DataConnectionTemplate } from '../shared/dataConnections';
 import type { UpdateStatus } from '../shared/updateState';
 import type { CliUpdateStatus } from '../shared/cliUpdate';
 import type { OfficeBreakView } from '../shared/officeBreak';
@@ -84,6 +86,8 @@ export interface HiveAgentMeta {
   isGod?: boolean;
   /** Mia's prep assistant — send-only; enriches prompts and forwards them. */
   isAssistant?: boolean;
+  /** Who this person reports to. Absent means Mia. */
+  reportsTo?: string;
 }
 
 export interface HiveMessage {
@@ -259,7 +263,7 @@ export interface HarnessConfig {
   officeFolder?: string;
   /** The starter team picked during onboarding, each with the ABSOLUTE folder it
    *  works in (Decisions 44, 47). The running office starts agents from this. */
-  businessTeam?: Array<{ agentId: string; folder: string }>;
+  businessTeam?: Array<{ agentId: string; folder: string; reportsTo?: string }>;
   /** Set once the onboarding team has been started, so it is started once. */
   businessTeamStarted?: boolean;
   /** Research, the one team member on the internet (shared/research.ts). */
@@ -288,6 +292,8 @@ export interface HarnessConfig {
   autoMode: boolean;
   defaultCommand: string;
   defaultModel?: string;
+  /** On-device model for small tasks. Mirrors src/main/config.ts. */
+  localAi?: { mode?: 'off' | 'auto' | 'on'; model?: string; baseUrl?: string };
   /** Which provider+model powers the GOD orchestrator ("Mia"). Default
    *  'claude' / 'claude-opus-5-5'. Mirrors src/main/config.ts. */
   godProvider?: AgentProvider;
@@ -832,6 +838,8 @@ const api = {
   /** Persist a hire/job role to hive registry.json + identity.md (no respawn). */
   hivePatchAgentRole: (id: string, role: string): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('hive:patchAgentRole', id, role),
+  hivePatchReportsTo: (id: string, reportsTo: string | null): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('hive:patchReportsTo', id, reportsTo),
   /** A hire's first task: its card, and a request to Mia to hand it out.
    *  Once per hire; `sent` is false when there was nothing to send, and `ok`
    *  is false when the card could not go on the board, so the words are kept. With
@@ -861,6 +869,26 @@ const api = {
   hiveMemoryDetail: (id: string): Promise<{ index: string; waiting: number }> => ipcRenderer.invoke('hive:memoryDetail', id),
   hiveProcedure: (id: string, slug: string): Promise<string | null> => ipcRenderer.invoke('hive:procedure', id, slug),
   hiveInbox: (id: string): Promise<HiveMessage[]> => ipcRenderer.invoke('hive:inbox', id),
+  /** On-device vision model this app starts and stops itself. */
+  localStatus: (): Promise<{
+    mode: 'off' | 'auto' | 'on'; ready: boolean; vision: boolean; model: string | null;
+    reason: string; phase: 'off' | 'ready' | 'starting' | 'running' | 'paused' | 'stopped';
+    actions: Array<'start' | 'pause' | 'resume' | 'stop' | 'restart'>;
+    format: 'MLX' | 'GGUF';
+    pull: 'idle' | 'pulling' | 'done' | 'error'; pullingId: string | null; pullError: string | null;
+    freeBytes: number; suggestedId: string; selectedId: string | null;
+    offers: Array<{
+      id: string; label: string; repo: string; format: 'MLX' | 'GGUF'; minFreeGb: number;
+      suggested: boolean; installed: boolean; selected: boolean; fits: boolean;
+    }>;
+  }> => ipcRenderer.invoke('local:status'),
+  localSetMode: (mode: 'off' | 'auto' | 'on'): Promise<{ ok: boolean }> => ipcRenderer.invoke('local:setMode', mode),
+  localSetModel: (id: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('local:setModel', id),
+  localPull: (id: string): Promise<{ ok: boolean; model: string | null; error?: string }> => ipcRenderer.invoke('local:pull', id),
+  localCommand: (action: 'start' | 'pause' | 'resume' | 'stop' | 'restart'): Promise<{ ok: boolean }> => ipcRenderer.invoke('local:command', action),
+  localRoutes: (): Promise<{ local: number; cloud: number; fallback: number }> => ipcRenderer.invoke('local:routes'),
+  /** Answer a simple inbox on the local model before a cloud wake. */
+  localTryInbox: (id: string): Promise<'handled' | 'cloud' | 'busy'> => ipcRenderer.invoke('local:tryInbox', id),
   // Mailboxes and Capabilities (docs/designs/multi-mailbox.md). A password
   // crosses the bridge only once, to be tested and stored in main.
   mailSave: (input: { id?: string; provider: MailProvider; address: string; password: string; imap?: MailServer; smtp?: MailServer }): Promise<{ ok: true; record: MailboxRecord } | { ok: false; kind: string; reason: string }> =>
@@ -1531,6 +1559,22 @@ const api = {
     ipcRenderer.invoke('integrations:remove', req),
   integrationsTest: (req: { id: string; path?: string }): Promise<{ ok: boolean; status?: number; error?: string }> =>
     ipcRenderer.invoke('integrations:test', req),
+  dataConnectionsList: (): Promise<DataConnectionRecordView[]> =>
+    ipcRenderer.invoke('dataConnections:list'),
+  dataConnectionsTemplates: (): Promise<DataConnectionTemplate[]> =>
+    ipcRenderer.invoke('dataConnections:templates'),
+  dataConnectionsUpsert: (record: DataConnectionRecord, opts?: { isNew?: boolean }): Promise<{ ok: true; record: DataConnectionRecord } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('dataConnections:upsert', record, opts),
+  dataConnectionsCanStoreSecrets: (): Promise<{ ok: true } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('dataConnections:canStoreSecrets'),
+  dataConnectionsSetSecret: (req: { id: string; secret: string }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('dataConnections:setSecret', req),
+  dataConnectionsSetAccess: (agentId: string, id: string, level: 'read' | 'change' | null): Promise<{ ok: boolean; restartNeeded: boolean }> =>
+    ipcRenderer.invoke('dataConnections:setAccess', agentId, id, level),
+  dataConnectionsRemove: (req: { id: string }): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('dataConnections:remove', req),
+  dataConnectionsTest: (req: { id: string }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('dataConnections:test', req),
   /** The app version, and whether this is an installed build (Settings → Updates). */
   appInfo: (): Promise<{ version: string; packaged?: boolean }> =>
     ipcRenderer.invoke('app:info'),

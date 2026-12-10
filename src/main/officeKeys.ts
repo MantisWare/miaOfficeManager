@@ -31,7 +31,7 @@ export const BUSINESS_KEYS = [
   // owner messages
   'ownerAnswerKeys', 'ownerDockKeys',
   // integrations and budget
-  'integrations', 'costCapTokens', 'costCapUsd',
+  'integrations', 'dataConnections', 'costCapTokens', 'costCapUsd',
   // the one time notice after the move (D11)
   'setupNoticePending'
 ] as const satisfies readonly (keyof HarnessConfig)[];
@@ -41,7 +41,7 @@ export const BUSINESS_KEYS = [
 export const INSTALL_KEYS = [
   'harnessHome', 'recentHives', 'offices', 'officesMigrated', 'audience', 'autoMode', 'maxTurns', 'circuitBreaker', 'notifications',
   'strongKeepalive', 'autoUpdate', 'terminalTheme', 'tvShowOffices',
-  'godProvider', 'godModel', 'defaultModel', 'defaultCommand', 'providerDefaultModels'
+  'godProvider', 'godModel', 'defaultModel', 'defaultCommand', 'providerDefaultModels', 'localAi'
 ] as const satisfies readonly (keyof HarnessConfig)[];
 
 export type BusinessKey = (typeof BUSINESS_KEYS)[number];
