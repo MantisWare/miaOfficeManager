@@ -304,6 +304,23 @@
       "title": "Claude sign in",
       "tip": "How your team on Claude signs in: your Claude account, on your Claude plan, or an Anthropic API key, billed to your Anthropic account."
     },
+    "accounts": {
+      "title": "Accounts",
+      "add": "Add an account",
+      "addTitle": "Add an account",
+      "choose": "Choose Claude Code, Codex, or an OpenRouter API key.",
+      "hint": "These accounts are what the team uses. Add one, then choose the model Mia runs on.",
+      "modelsAfterSignIn": "Mia's model appears after this account is signed in.",
+      "modelsLoading": "Loading models from this account.",
+      "modelsFailed": "The model list did not load.",
+      "modelsEmpty": "This account did not return any models.",
+      "codexTip": "Codex uses your ChatGPT account on this computer.",
+      "codexSaved": "Signed in with ChatGPT.",
+      "codexMissing": "Codex is not installed on this computer.",
+      "codexSignIn": "Sign in",
+      "codexAgain": "Sign in again",
+      "codexWaiting": "Finish signing in in your browser."
+    },
     "localModel": {
       "title": "On this computer",
       "desc": "Small tasks try the model you pick here first. Every model reads text and pictures. Hard work, and anything this model cannot finish, still uses the cloud. Nothing is downloaded until you ask.",
@@ -1928,7 +1945,7 @@
       "zoomOut": "Smaller text",
       "zoomIn": "Larger text",
       "resize": "Drag to resize",
-      "rate": "{{n}} /s",
+      "rate": "{{n}} t/s",
       "rateTip": "Average tokens per second"
     },
     "localModel": {

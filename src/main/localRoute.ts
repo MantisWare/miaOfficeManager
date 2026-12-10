@@ -46,6 +46,13 @@ export function routeSummary(): { local: number; cloud: number; fallback: number
   return { local, cloud, fallback, recent: recent.slice(-8) };
 }
 
+function inboxCloudLine(reason: string): string {
+  if (reason === 'local-not-ready') return 'The local model was not ready, so this inbox stayed on the cloud.';
+  if (reason === 'mia') return 'Mail for Mia stayed on the cloud.';
+  if (reason === 'too-many') return 'Too many messages for the local model, so this inbox stayed on the cloud.';
+  return `Inbox stayed on the cloud (${reason}).`;
+}
+
 function triedLocal(reason: string, verdict: InboxVerdict): boolean {
   return verdict === 'handled' || reason === 'local-failed' || reason === 'bad-json';
 }
@@ -106,7 +113,7 @@ export async function tryLocalInbox(input: {
     const preview = gradeBatch({ isGod: input.isGod, ready: true, vision: true, messages: input.messages });
     if (!preview.ok) {
       note({ ts: Date.now(), route: 'cloud', reason: preview.reason, model: null, agentId: input.agentId });
-      noteConsole('local', 'status', `Inbox stayed on the cloud (${preview.reason}).`);
+      noteConsole('local', 'status', inboxCloudLine(preview.reason));
       return { verdict: 'cloud', reason: preview.reason, replies: [] };
     }
     const status = await localPrepare();
@@ -120,7 +127,7 @@ export async function tryLocalInbox(input: {
     });
     const route = settled.verdict === 'handled' ? 'local' : triedLocal(settled.reason, settled.verdict) ? 'local-cloud' : 'cloud';
     note({ ts: Date.now(), route, reason: settled.reason, model: status.model, agentId: input.agentId });
-    if (settled.verdict !== 'handled') noteConsole('local', 'status', `Inbox stayed on the cloud (${settled.reason}).`);
+    if (settled.verdict !== 'handled') noteConsole('local', 'status', inboxCloudLine(settled.reason));
     return settled;
   } catch {
     note({ ts: Date.now(), route: 'local-cloud', reason: 'local-failed', model: null, agentId: input.agentId });

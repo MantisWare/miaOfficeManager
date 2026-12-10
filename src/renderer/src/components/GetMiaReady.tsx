@@ -78,10 +78,19 @@ export function GetMiaReady({ provider, onReadyChange, fix, manage }: {
 
   const signIn = useCallback(async () => {
     setSignInStuck(false);
+    const current = status?.signedIn === true ? status : await read();
+    // The CLI is already signed in. Starting another login only waits at
+    // "Paste code here", which never finishes.
+    if (current?.signedIn === true) {
+      setBrowser(false);
+      setSignedInAgain(true);
+      setSwitching(false);
+      return;
+    }
     const res = await window.cth.engineSetupSignIn().catch(() => ({ ok: false }));
     setBrowser(res.ok);
     if (!res.ok) setSignInStuck(true);
-  }, []);
+  }, [read, status]);
 
   const saveKey = useCallback(async () => {
     if (!keyDraft.trim() || keyBusy) return;
@@ -153,6 +162,18 @@ export function GetMiaReady({ provider, onReadyChange, fix, manage }: {
     }, SIGNIN_POLL_MS);
     return () => clearInterval(iv);
   }, [browser, read]);
+
+  // A login that is already done (the CLI works) ends the browser wait, including
+  // a stop card that asked for a fresh sign in. The paste prompt is not required.
+  useEffect(() => {
+    if (status?.signedIn !== true) return;
+    if (!browser && !switching && !(fix === 'signin' && !signedInAgain)) return;
+    setBrowser(false);
+    setSignInStuck(false);
+    setSignedInAgain(true);
+    setSwitching(false);
+    void window.cth.killPty(ENGINE_SIGNIN_PTY).catch(() => undefined);
+  }, [status?.signedIn, browser, switching, fix, signedInAgain]);
 
   const phase = engineSetupPhase(status, { installing, installFailed, browser, statusFailed });
   // From a stop card, ready means the fix is done too: a new key saved, or a

@@ -1037,6 +1037,11 @@ const api = {
   enginesReadiness: (): Promise<EngineReadiness> => ipcRenderer.invoke('engines:readiness'),
   /** Which engines are in working order for avatar / floor status dots. */
   enginesDots: (): Promise<EngineReadiness> => ipcRenderer.invoke('engines:dots'),
+  /** OpenRouter key and Codex login, for the Accounts list in Settings. */
+  enginesAccounts: (): Promise<{ openrouter: boolean; codexInstalled: boolean; codexSignedIn: boolean }> =>
+    ipcRenderer.invoke('engines:accounts'),
+  /** Run `codex login` (opens the browser) in the `engine-setup-codex` terminal. */
+  engineSetupCodexSignIn: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('engineSetup:codexSignIn'),
   /** Run Claude's standalone installer in the `engine-setup-install` terminal. */
   engineSetupInstall: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('engineSetup:install'),
   /** Run `claude auth login` (opens the browser) in the `engine-setup-signin` terminal. */
@@ -1067,6 +1072,10 @@ const api = {
   openRouterModels: (force?: boolean): Promise<{
     models: Array<{ id: string; label: string }>; fetchedAt: number; stale: boolean;
   }> => ipcRenderer.invoke('models:openRouter', force),
+  /** Models the signed-in Claude, Codex, or OpenRouter account can run. */
+  accountModels: (provider: 'claude' | 'codex' | 'openrouter'): Promise<{
+    models: Array<{ id: string; label: string }>; failed?: boolean;
+  }> => ipcRenderer.invoke('models:account', provider),
 
   // ─── Enterprise Knowledge Graph (multimodal context for agents) ───────────
   kgStatus: (): Promise<KnowledgeStatus> => ipcRenderer.invoke('kg:status'),

@@ -9,10 +9,7 @@ import { fieldLabel, groupName, hint, panelStyle } from './fieldText';
 import { useDialog } from '@/shell/useDialog';
 import { useBackdropClose } from '@/hooks/useBackdropClose';
 import { useTranslation } from 'react-i18next';
-import { modelsForProvider, officeEngine, type HarnessConfig } from '@/store/config';
-import { providerPreset } from '@shared/agentProvider';
-import { OpenRouterKeyForm } from './GetMiaReady';
-import { ModelChoice } from './ModelChoice';
+import { officeEngine, teamDefaultsFromMia, type HarnessConfig } from '@/store/config';
 import { useStore } from '@/store/store';
 import { clearLocalState, restoreLocalState, snapshotLocalState } from '@/store/localState';
 import { plainReasonKey } from '@/store/plainReason';
@@ -31,7 +28,7 @@ import { CompanyProfileSettings, type CompanyProfileDraft } from './CompanyProfi
 import { cityLine, cleanCompanyProfile, mergeEditedProfile } from '@shared/companyProfile';
 import { pullPercent } from '@shared/localCatalog';
 import { SetupPanel } from './SetupPanel';
-import { ClaudeSignInSettings } from './ClaudeSignInSettings';
+import { EngineAccounts } from './EngineAccounts';
 import { Icon } from './Icon';
 import { IntegrationsRegistry } from './IntegrationsRegistry';
 import { DataConnectionsRegistry } from './DataConnectionsRegistry';
@@ -412,10 +409,15 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
     stage({ autoMode: next } as Partial<HarnessConfig>);
   };
   const office = officeEngine(cfgX);
-  // Office model is Mia's model for every engine (2026-12-09 hybrid design).
-  const savedOfficeModel = cfgX.godModel ?? '';
-  const [defaultModelSel, setDefaultModelSel] = useState<string>(savedOfficeModel);
-  useEffect(() => { setDefaultModelSel(savedOfficeModel); }, [savedOfficeModel]);
+  const saveMiaModel = (provider: 'claude' | 'codex' | 'openrouter', model: string): void => {
+    setPending((prev) => ({
+      ...prev,
+      ...teamDefaultsFromMia({ ...cfgX, ...prev }, provider, model),
+      godProvider: provider,
+      godModel: model,
+      providerDefaultModels: { ...(cfgX.providerDefaultModels ?? {}), ...(prev.providerDefaultModels ?? {}), [provider]: model }
+    }));
+  };
   const [localState, setLocalState] = useState<Awaited<ReturnType<typeof window.cth.localStatus>> | null>(null);
   const [localRoutes, setLocalRoutes] = useState<{ local: number; cloud: number; fallback: number } | null>(null);
   useEffect(() => {
@@ -429,12 +431,6 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
     const timer = setInterval(load, 1000);
     return () => { alive = false; clearInterval(timer); };
   }, [activeSection]);
-  const saveDefaultModel = (id: string): void => {
-    setDefaultModelSel(id);
-    // Office model is Mia's model only (2026-12-09 hybrid design). Workers use
-    // the role ladder or their own pick — never inherit this control.
-    stage({ godModel: id, godProvider: office });
-  };
   const [maxTurnsVal, setMaxTurnsVal] = useState<string>(cfgX.maxTurns != null ? String(cfgX.maxTurns) : '');
   // The Claude plan's price a month, for Pulse's split by share of the work.
   // Blank uses the plan found in the owner's Claude account.
@@ -1073,44 +1069,7 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
                   {/* AGENTS: the model, autonomy, and the limits that stop them. */}
                   {activeSection === 'Agents' && (
                     <>
-                      <ClaudeSignInSettings />
-                      <OpenRouterKeyForm />
-
-                      <div style={group}>
-                        <h3 style={groupName}>
-                          {t('settings.agentsModels.defaultModel')}
-                        </h3>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          <span style={hint}>
-                            {providerPreset(office).label}. {t('settings.agentsModels.defaultModelDesc', { godName })}
-                          </span>
-                          {office === 'openrouter' ? (
-                            <ModelChoice
-                              provider="openrouter"
-                              model={defaultModelSel || undefined}
-                              ariaLabel={t('settings.agentsModels.defaultModel')}
-                              onModel={(id) => { if (id) saveDefaultModel(id); }}
-                              style={{ ...fieldInputStyle, width: 'min(100%, 360px)' }}
-                            />
-                          ) : (
-                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                              {modelsForProvider(office).map((m) => (
-                                <button
-                                  key={m.label}
-                                  onClick={() => { if (m.id) void saveDefaultModel(m.id); }}
-                                  style={{
-                                    borderRadius: 'var(--cth-r-md)',
-                                    padding: '3px 8px 1px', border: 'none', cursor: 'pointer',
-                                    fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-900)',
-                                    background: defaultModelSel === m.id ? 'var(--cth-sky-light)' : 'var(--cth-cream-100)',
-                                    boxShadow: defaultModelSel === m.id ? 'inset 0 0 0 1.5px var(--cth-indigo)' : 'inset 0 0 0 1px var(--cth-ink-100)'
-                                  }}
-                                >{m.label}</button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                      <EngineAccounts miaProvider={office} miaModel={cfgX.godModel} onMiaModel={saveMiaModel} />
 
                       {/* The Claude plan's price (owner, 2026-10-15): Pulse splits it
                           across the team by share of the work. Not on an API key. */}

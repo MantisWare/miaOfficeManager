@@ -12,8 +12,8 @@
  */
 import { providerPreset } from '../shared/agentProvider';
 import { existsSync, readdirSync } from 'node:fs';
-import { engineSetupNeeded, ENGINE_INSTALL_PTY, ENGINE_SIGNIN_PTY, isEngineSetupPty, type EngineSetupStatus } from '../shared/engineSetup';
-export { engineSetupNeeded, ENGINE_INSTALL_PTY, ENGINE_SIGNIN_PTY, isEngineSetupPty, type EngineSetupStatus };
+import { engineSetupNeeded, ENGINE_CODEX_PTY, ENGINE_INSTALL_PTY, ENGINE_SIGNIN_PTY, isEngineSetupPty, type EngineSetupStatus } from '../shared/engineSetup';
+export { engineSetupNeeded, ENGINE_CODEX_PTY, ENGINE_INSTALL_PTY, ENGINE_SIGNIN_PTY, isEngineSetupPty, type EngineSetupStatus };
 
 /** Where Claude is, without launching a shell. The PTY's lookup runs a login
  *  shell (`which`, about a second on the main thread) on every miss and never

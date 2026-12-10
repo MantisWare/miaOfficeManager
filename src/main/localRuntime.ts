@@ -11,18 +11,22 @@ import { join } from 'node:path';
 import { readConfig, writeConfig } from './config';
 import { engineBin, installLocalEngine, installLocalModel, setLocalDataDir, weightsPath, weightsReady } from './localDisk';
 import { hardKillTree } from './procKill';
-import { chatPath, openAiChatBody, readChatText, readChatUsage, startupStillLoading, type LocalTurn } from '../shared/localChat';
+import { chatPath, openAiChatBody, readChatText, readGenerationSpeed, startupStillLoading, type LocalTurn } from '../shared/localChat';
 import {
   chooseLocalModel, engineArchive, serverLaunch, suggestVisionModel, VISION_OFFERS, visionOffer, weightKind,
   type LocalAiMode, type WeightKind
 } from '../shared/localCatalog';
 import { applyLocalAction, localActions, localPhase, localReady, shouldBootLocal, type LocalAction, type LocalHold, type LocalPhase } from '../shared/localControl';
-import { localTraceInput, tokensPerSecond, type ConsoleLine, type LocalTraceKind, type LocalTraceLine } from '../shared/localTrace';
+import { decodeTokensPerSecond, localTraceInput, tokensPerSecond, type ConsoleLine, type LocalTraceKind, type LocalTraceLine } from '../shared/localTrace';
 import { consoleSnapshot, noteConsole } from './consoleFeed';
 
 const TEXT_MS = 8_000;
+const VISION_MS = 20_000;
+const CPU_TEXT_MS = 60_000;
+const CPU_VISION_MS = 90_000;
 /** Qwen3.5's single token conv eval crashes Metal, and the GPU stays failed
- *  until the Mac restarts. The ordinary convolution does the same step. */
+ *  until the Mac restarts. The ordinary convolution does the same step. When
+ *  Metal is already dead, the process runs on the CPU instead. */
 const QWEN35_CONV_PATCH = [
   'try:',
   '    import mlx_vlm.models.qwen3_5.language as language',
@@ -32,7 +36,11 @@ const QWEN35_CONV_PATCH = [
   'from mlx_vlm.server import main',
   'raise SystemExit(main())'
 ].join('\n');
-const VISION_MS = 20_000;
+const QWEN35_CPU_PATCH = [
+  'import mlx.core as mx',
+  'mx.set_default_device(mx.cpu)',
+  QWEN35_CONV_PATCH
+].join('\n');
 const STARTUP_MS = 120_000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
@@ -84,6 +92,8 @@ let boot: Promise<boolean> | null = null;
  *  is not blocked behind a fresh 120s ping. */
 let skipNextStart = false;
 let startGen = 0;
+/** Metal rejected a tiny command, so the running model is on the CPU. */
+let metalDown = false;
 export function localTrace(): LocalTraceLine[] {
   return consoleSnapshot().lines.flatMap((line) => localLine(line));
 }
@@ -98,9 +108,10 @@ function trace(kind: LocalTraceKind, text: string, rate: number | null = null): 
 }
 
 function replyRate(raw: unknown, started: number): number | null {
-  const tokens = readChatUsage(raw);
-  if (tokens === null) return null;
-  return tokensPerSecond(tokens, Date.now() - started);
+  const speed = readGenerationSpeed(raw);
+  if (speed.perSecond !== null) return speed.perSecond;
+  if (speed.tokens === null) return null;
+  return tokensPerSecond(speed.tokens, Date.now() - started);
 }
 
 function watchEngine(stream: Readable | null): void {
@@ -111,7 +122,11 @@ function watchEngine(stream: Readable | null): void {
     pending += chunk;
     const parts = pending.split('\n');
     pending = parts.pop() ?? '';
-    for (const line of parts) noteConsole('system', 'engine', line);
+    for (const line of parts) {
+      noteConsole('system', 'engine', line);
+      const speed = decodeTokensPerSecond(line);
+      if (speed !== null) noteConsole('local', 'status', '', speed);
+    }
   });
 }
 
@@ -256,10 +271,24 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** True when a tiny Metal command succeeds. A dead GPU fails this and stays dead until restart. */
+function metalAlive(python: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const proc = spawn(python, ['-c', 'import mlx.core as mx\nmx.eval(mx.ones((2, 2)))\n'], {
+      stdio: ['ignore', 'ignore', 'ignore'],
+      windowsHide: true,
+      env: { ...process.env, PYTHONUNBUFFERED: '1' }
+    });
+    const timer = setTimeout(() => { proc.kill(); resolve(false); }, 15_000);
+    proc.once('error', () => { clearTimeout(timer); resolve(false); });
+    proc.once('exit', (code) => { clearTimeout(timer); resolve(code === 0); });
+  });
+}
+
 async function ping(port: number, model: string): Promise<boolean> {
   const prompt = 'Reply with the single word pong.';
   const messages: LocalTurn[] = [{ role: 'user', content: prompt }];
-  const deadline = Date.now() + STARTUP_MS;
+  const deadline = Date.now() + (metalDown ? 180_000 : STARTUP_MS);
   let noted = false;
   let heard = false;
   while (Date.now() < deadline) {
@@ -270,7 +299,7 @@ async function ping(port: number, model: string): Promise<boolean> {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: openAiChatBody(model, messages, 16),
-        signal: AbortSignal.timeout(15_000)
+        signal: AbortSignal.timeout(metalDown ? CPU_TEXT_MS : 15_000)
       });
       if (startupStillLoading(res.status)) {
         heard = true;
@@ -346,10 +375,13 @@ async function startIfAllowed(): Promise<boolean> {
       gguf: join(weightsDir, offer.ggufFile),
       mmproj: join(weightsDir, offer.mmprojFile)
     });
+    const python = join(launch.command, '..', 'python');
     const mlx = current === 'mlx';
+    metalDown = mlx ? !(await metalAlive(python)) : false;
+    if (metalDown) trace('status', 'Metal is not responding. This model is running on the CPU until the Mac is restarted.');
     const proc = spawn(
-      mlx ? join(launch.command, '..', 'python') : launch.command,
-      mlx ? ['-c', QWEN35_CONV_PATCH, ...launch.args] : launch.args,
+      mlx ? python : launch.command,
+      mlx ? ['-c', metalDown ? QWEN35_CPU_PATCH : QWEN35_CONV_PATCH, ...launch.args] : launch.args,
       {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
@@ -407,7 +439,9 @@ export async function localComplete(prompt: string, images?: string[]): Promise<
     content: prompt,
     ...(images && images.length > 0 ? { images } : {})
   }];
-  const ms = images && images.length > 0 ? VISION_MS : TEXT_MS;
+  const ms = images && images.length > 0
+    ? (metalDown ? CPU_VISION_MS : VISION_MS)
+    : (metalDown ? CPU_TEXT_MS : TEXT_MS);
   trace('in', localTraceInput(prompt, images?.length ?? 0));
   const sentAt = Date.now();
   try {

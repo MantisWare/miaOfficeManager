@@ -1,0 +1,301 @@
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { AgentProvider } from '@shared/agentProvider';
+import { ENGINE_CODEX_PTY, type EngineSetupStatus } from '@shared/engineSetup';
+import { useResolvedGodName } from '@/hooks/useResolvedGodName';
+import { modelsForProvider } from '@/store/config';
+import { ProviderModelSearch } from './ModelChoice';
+import { useNeedsYou } from '@/shell/useNeedsYou';
+import { Dialog } from '@/shell/Dialog';
+import { ClaudeSignInSettings } from './ClaudeSignInSettings';
+import { GetMiaReady, OpenRouterKeyForm } from './GetMiaReady';
+import { Icon } from './Icon';
+import { InfoTip } from './InfoTip';
+import { ModelChoice } from './ModelChoice';
+import { PixelButton } from './PixelButton';
+import { PtyTerminalView } from './PtyTerminalView';
+import { hint, Panel } from './fieldText';
+
+type AccountId = 'claude' | 'codex' | 'openrouter';
+
+interface AccountFacts {
+  openrouter: boolean;
+  codexInstalled: boolean;
+  codexSignedIn: boolean;
+}
+
+const ORDER: AccountId[] = ['claude', 'codex', 'openrouter'];
+
+/**
+ * Settings, Agents: the accounts the office can use, and nothing else.
+ * Plus opens a modal to add Claude Code, Codex, or an OpenRouter key, and
+ * to choose the model Mia runs on for that account.
+ */
+export function EngineAccounts({ miaProvider, miaModel, onMiaModel }: {
+  miaProvider: AgentProvider;
+  miaModel?: string;
+  onMiaModel: (provider: AccountId, model: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { engineSetup } = useNeedsYou();
+  const [facts, setFacts] = useState<AccountFacts | null>(null);
+  const [editing, setEditing] = useState<AccountId | 'pick' | null>(null);
+  const [fromAdd, setFromAdd] = useState(false);
+
+  const read = useCallback(() => {
+    void window.cth.enginesAccounts().then(setFacts).catch(() => undefined);
+  }, []);
+  useEffect(() => { read(); }, [read]);
+  useEffect(() => window.cth.onEngineSetupChanged(() => { read(); }), [read]);
+
+  const ready: Record<AccountId, boolean> = {
+    claude: engineSetup?.applies === true && engineSetup.installed === true,
+    codex: facts?.codexSignedIn === true,
+    openrouter: facts?.openrouter === true
+  };
+  const signedIn: Record<AccountId, boolean> = {
+    claude: engineSetup?.signedIn === true,
+    codex: facts?.codexSignedIn === true,
+    openrouter: facts?.openrouter === true
+  };
+  const listed = ORDER.filter((id) => ready[id]);
+
+  return (
+    <Panel
+      title={t('settings.accounts.title')}
+      info={t('settings.accounts.hint')}
+      action={(
+        <button type="button" aria-label={t('settings.accounts.add')} onClick={() => { setFromAdd(true); setEditing('pick'); }} style={plus}>
+          <Icon name="plus" size={0.9} />
+        </button>
+      )}
+    >
+      {listed.map((id) => (
+        <button key={id} type="button" onClick={() => { setFromAdd(false); setEditing(id); }} style={row}>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cth-ink)' }}>{accountName(id, t)}</span>
+            <span style={hint}>{accountStatus(id, t, engineSetup, facts)}</span>
+          </span>
+          {miaProvider === id && miaModel && (
+            <span style={{ ...hint, flex: 'none' }}>{modelName(id, miaModel)}</span>
+          )}
+        </button>
+      ))}
+      {editing !== null && (
+        <AccountDialog
+          editing={editing}
+          ready={ready}
+          facts={facts}
+          signedIn={signedIn}
+          miaProvider={miaProvider}
+          miaModel={miaModel}
+          fromAdd={fromAdd}
+          onPick={(id) => setEditing(id)}
+          onBack={() => setEditing('pick')}
+          onMiaModel={onMiaModel}
+          onClose={() => { setFromAdd(false); setEditing(null); }}
+          onSaved={read}
+        />
+      )}
+    </Panel>
+  );
+}
+
+function AccountDialog({ editing, fromAdd, ready, facts, signedIn, miaProvider, miaModel, onPick, onBack, onMiaModel, onClose, onSaved }: {
+  editing: AccountId | 'pick';
+  fromAdd: boolean;
+  ready: Record<AccountId, boolean>;
+  facts: AccountFacts | null;
+  signedIn: Record<AccountId, boolean>;
+  miaProvider: AgentProvider;
+  miaModel?: string;
+  onPick: (id: AccountId) => void;
+  onBack: () => void;
+  onMiaModel: (provider: AccountId, model: string) => void;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation();
+  const godName = useResolvedGodName();
+  const provider = editing === 'pick' ? null : editing;
+  const title = provider === null ? t('settings.accounts.addTitle') : accountName(provider, t);
+  return (
+    <Dialog title={title} onClose={onClose} zIndex={400} width={560} footer={(
+      <>
+        {provider !== null && fromAdd && (
+          <PixelButton variant="secondary" size="md" onClick={onBack} style={{ marginInlineEnd: 'auto' }}>{t('common.back')}</PixelButton>
+        )}
+        <PixelButton variant="primary" size="md" onClick={onClose}>{t('common.close')}</PixelButton>
+      </>
+    )}>
+      {provider === null ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={hint}>{t('settings.accounts.choose')}</span>
+          {ORDER.map((id) => (
+            <button key={id} type="button" onClick={() => onPick(id)} style={choice}>
+              {accountName(id, t)}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {provider === 'claude' && (ready.claude ? <ClaudeSignInSettings embedded /> : <GetMiaReady manage />)}
+          {provider === 'codex' && (
+            <CodexAccount installed={facts?.codexInstalled === true} signedIn={facts?.codexSignedIn === true} onChange={onSaved} />
+          )}
+          {provider === 'openrouter' && <OpenRouterKeyForm saved={facts?.openrouter === true} onSaved={onSaved} />}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--cth-ink)' }}>
+              {t('settings.agentsModels.defaultModel')}
+              <InfoTip text={t('settings.agentsModels.defaultModelDesc', { godName })} />
+            </span>
+            {signedIn[provider] ? (
+              <MiaModelPicker
+                provider={provider}
+                selected={miaProvider === provider ? miaModel : undefined}
+                onPick={(id) => onMiaModel(provider, id)}
+              />
+            ) : (
+              <span style={hint}>{t('settings.accounts.modelsAfterSignIn')}</span>
+            )}
+          </div>
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+function MiaModelPicker({ provider, selected, onPick }: {
+  provider: AccountId;
+  selected?: string;
+  onPick: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [models, setModels] = useState<{ id: string; label: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setLoading(true);
+    setFailed(false);
+    void window.cth.accountModels(provider).then((res) => {
+      setModels(res.models);
+      setFailed(res.failed === true);
+      setLoading(false);
+    }).catch(() => {
+      setModels([]);
+      setFailed(true);
+      setLoading(false);
+    });
+  }, [provider]);
+  useEffect(() => { load(); }, [load]);
+  return (
+    <ProviderModelSearch
+      models={models}
+      model={selected}
+      ariaLabel={t('settings.agentsModels.defaultModel')}
+      loading={loading}
+      failed={failed}
+      onRetry={load}
+      onModel={onPick}
+      style={{ width: '100%' }}
+    />
+  );
+}
+
+function CodexAccount({ installed, signedIn, onChange }: { installed: boolean; signedIn: boolean; onChange: () => void }) {
+  const { t } = useTranslation();
+  const [waiting, setWaiting] = useState(false);
+  const [details, setDetails] = useState(false);
+  useEffect(() => window.cth.onEngineSetupChanged((e) => {
+    if (e.id !== ENGINE_CODEX_PTY) return;
+    setWaiting(false);
+    setDetails(false);
+    onChange();
+  }), [onChange]);
+  useEffect(() => {
+    if (!waiting) return;
+    const iv = setInterval(onChange, 2000);
+    return () => clearInterval(iv);
+  }, [waiting, onChange]);
+  const signIn = async () => {
+    setWaiting(true);
+    const res = await window.cth.engineSetupCodexSignIn().catch(() => ({ ok: false as const }));
+    if (!res.ok) setWaiting(false);
+  };
+  const status = !installed
+    ? t('settings.accounts.codexMissing')
+    : waiting
+      ? t('settings.accounts.codexWaiting')
+      : signedIn
+        ? t('settings.accounts.codexSaved')
+        : t('settings.accounts.codexTip');
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <span style={hint}>{status}</span>
+      {installed && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <PixelButton variant={signedIn ? 'secondary' : 'primary'} size="sm" onClick={() => void signIn()}>
+            {signedIn ? t('settings.accounts.codexAgain') : t('settings.accounts.codexSignIn')}
+          </PixelButton>
+          {waiting && (
+            <button type="button" onClick={() => setDetails((d) => !d)} style={link}>
+              {details ? t('engineSetup.hideDetails') : t('engineSetup.showDetails')}
+            </button>
+          )}
+        </div>
+      )}
+      {waiting && details && (
+        <div style={{ height: 168, borderRadius: 'var(--cth-r-md)', overflow: 'hidden', boxShadow: 'inset 0 0 0 1px var(--cth-line)' }}>
+          <PtyTerminalView key={ENGINE_CODEX_PTY} ptyId={ENGINE_CODEX_PTY} embedded />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function accountName(id: AccountId, t: (key: string) => string): string {
+  if (id === 'claude') return t('engineSetup.claude');
+  if (id === 'codex') return 'Codex';
+  return t('engineSetup.openRouter');
+}
+
+function accountStatus(
+  id: AccountId,
+  t: (key: string, opts?: Record<string, string>) => string,
+  engineSetup: EngineSetupStatus | null | undefined,
+  facts: AccountFacts | null
+): string {
+  if (id === 'claude') {
+    if (engineSetup?.method === 'apiKey' && engineSetup.signedIn === true) return t('engineSetup.usingApiKey');
+    if (engineSetup?.email) return t('engineSetup.signedInAs', { email: engineSetup.email });
+    if (engineSetup?.signedIn === true) return t('engineSetup.signedIn');
+    return t('engineSetup.cardSignedOut');
+  }
+  if (id === 'codex') return t('settings.accounts.codexSaved');
+  return facts?.openrouter === true ? t('engineSetup.openRouterSaved') : '';
+}
+
+function modelName(provider: AccountId, id: string): string {
+  return modelsForProvider(provider).find((m) => m.id === id)?.label ?? id;
+}
+
+const plus: CSSProperties = {
+  width: 28, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+  border: 'none', borderRadius: 999, cursor: 'pointer', padding: 0,
+  background: 'var(--cth-cream-100)', color: 'var(--cth-ink)'
+};
+const row: CSSProperties = {
+  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+  width: '100%', textAlign: 'start', border: 'none', cursor: 'pointer',
+  padding: '8px 10px', borderRadius: 'var(--cth-r-md)', background: 'var(--cth-card)', color: 'var(--cth-ink)'
+};
+const choice: CSSProperties = {
+  textAlign: 'start', border: 'none', cursor: 'pointer',
+  borderRadius: 'var(--cth-r-md)', padding: '10px 12px',
+  background: 'var(--cth-cream-100)', color: 'var(--cth-ink)',
+  fontFamily: 'var(--cth-font-ui)', fontSize: 14, fontWeight: 600
+};
+const link: CSSProperties = {
+  minHeight: 28, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer',
+  fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-2)', textDecoration: 'underline'
+};

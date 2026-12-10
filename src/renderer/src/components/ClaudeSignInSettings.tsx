@@ -12,10 +12,11 @@ import { InfoTip } from './InfoTip';
  * showed it. Shown once Claude Code is here and in use: a missing Claude has
  * its own Needs you card, and opening Settings never starts an install.
  */
-export function ClaudeSignInSettings() {
+export function ClaudeSignInSettings({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const { engineSetup } = useNeedsYou();
   if (!engineSetup?.applies || !engineSetup.installed) return null;
+  if (embedded) return <div data-claude-sign-in=""><GetMiaReady manage /></div>;
   return (
     <div data-claude-sign-in="" style={group}>
       <h3 style={{ ...groupName, display: 'flex', gap: 6, alignItems: 'center' }}>

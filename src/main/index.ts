@@ -31,7 +31,7 @@ import { departmentOf, type DepartmentSource } from '../shared/officeRoles';
 import { loungeResearchOf } from '../shared/lounge';
 import type { LoungePickAgent } from '../shared/loungeJobs';
 import {
-  apiKeyShapeOk, checkAnthropicKey, claudeInstallScript, claudeMissingScript, ENGINE_INSTALL_PTY, ENGINE_SIGNIN_PTY,
+  apiKeyShapeOk, checkAnthropicKey, claudeInstallScript, claudeMissingScript, ENGINE_CODEX_PTY, ENGINE_INSTALL_PTY, ENGINE_SIGNIN_PTY,
   claudeAuthStatusCommand, findClaudeFast, isEngineSetupPty, makeClaudeAuthReader, makeNoticeCoalescer, readEngineSetupStatus,
   shouldStartInstall, type EngineSetupStatus, type KeyCheckFetch
 } from './engineSetup';
@@ -197,6 +197,7 @@ import { toolCatalog, type ToolStatus } from '../shared/toolCatalog';
 import { loadHero } from './hero';
 import { loadModelCatalog } from './modelCatalog';
 import { loadOpenRouterModels, setOpenRouterModelsKey } from './openRouterModels';
+import { claudeOauthToken, codexModelsJson, listAnthropicModels, parseCodexModelsJson } from './accountModels';
 import { exitLine, type StoppedMember } from '../shared/agentExit';
 import { claudeCliFlags, claudeCliVersion, lastClaudeCliVersion } from './claudeCliVersion';
 import { AUTO_FAILURE_REPORTS } from '../shared/buildFeatures';
@@ -275,6 +276,12 @@ try {
     mkdirSync(ownClaude, { recursive: true });
     process.env.CLAUDE_CONFIG_DIR = ownClaude;
     console.log('[offices] this business uses its own Claude login');
+  } else {
+    // A shared login is the one `claude` uses in a normal terminal. A config
+    // folder inherited from the session that started the app has no login, so
+    // auth status says signed out and Get Mia ready waits on a browser code.
+    delete process.env.CLAUDE_CONFIG_DIR;
+    delete process.env.CLAUDE_SECURESTORAGE_CONFIG_DIR;
   }
 } catch (e) { console.error('[offices] own Claude login:', e); }
 
@@ -6180,6 +6187,42 @@ ipcMain.handle('models:catalog', async (_evt, force: unknown) =>
 const OPENROUTER_MODELS_CACHE = () => join(app.getPath('userData'), 'openrouter-models.json');
 ipcMain.handle('models:openRouter', async (_evt, force: unknown) =>
   loadOpenRouterModels(OPENROUTER_MODELS_CACHE(), { force: force === true }));
+/** Models this signed-in account can run. Empty until the key or login is there. */
+ipcMain.handle('models:account', async (_evt, provider: unknown): Promise<{ models: { id: string; label: string }[]; failed?: boolean }> => {
+  try {
+    if (provider === 'openrouter') {
+      if (!integrations.hasSecret(OPENROUTER_SECRET)) return { models: [] };
+      const loaded = await loadOpenRouterModels(OPENROUTER_MODELS_CACHE(), { force: true });
+      return { models: loaded.models };
+    }
+    if (provider === 'codex') {
+      if (!existsSync(join(homedir(), '.codex', 'auth.json'))) return { models: [] };
+      const bin = ptyManager.commandPath('codex');
+      if (!bin) return { models: [], failed: true };
+      return { models: parseCodexModelsJson(await codexModelsJson(bin)) };
+    }
+    if (provider === 'claude') {
+      const fetchFn = net.fetch.bind(net) as typeof fetch;
+      const asJson = async (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => {
+        const res = await fetchFn(url, init);
+        return { ok: res.ok, json: () => res.json() as Promise<unknown> };
+      };
+      if (readConfig().claudeAuth === 'apiKey') {
+        const key = integrations.getSecret(providerKeyRef('anthropic'));
+        if (!key) return { models: [] };
+        return { models: await listAnthropicModels(key, 'apiKey', asJson) };
+      }
+      const token = claudeOauthToken(officeClaudeDir());
+      if (token) return { models: await listAnthropicModels(token, 'oauth', asJson) };
+      const key = integrations.getSecret(providerKeyRef('anthropic'));
+      if (key) return { models: await listAnthropicModels(key, 'apiKey', asJson) };
+      return { models: [] };
+    }
+    return { models: [] };
+  } catch {
+    return { models: [], failed: true };
+  }
+});
 
 /** The business types onboarding offers, each with its core agents merged in.
  *  A pack that fails to load is reported rather than thrown: onboarding's first
@@ -6432,6 +6475,12 @@ let accountSignInFromKey = false;
  *  (engineSetup.makeClaudeAuthReader). */
 const claudeAuth = makeClaudeAuthReader((path, done) => {
   const env = buildPtyEnv(process.env, process.platform === 'win32' ? (process.env.PATH || '') : userShellPath());
+  // Shared login: ask the same Claude a normal terminal uses, not a config
+  // folder left over from the session that launched the app.
+  if (!officeClaudeDir()) {
+    delete env.CLAUDE_CONFIG_DIR;
+    delete env.CLAUDE_SECURESTORAGE_CONFIG_DIR;
+  }
   const cmd = claudeAuthStatusCommand(process.platform, path, process.env.ComSpec);
   execFile(cmd.file, cmd.args, { timeout: 15_000, env, windowsVerbatimArguments: cmd.verbatim }, (err, stdout) => done(err, String(stdout ?? '')));
 });
@@ -6491,6 +6540,19 @@ async function readAgentEngineDots(): Promise<EngineReadiness> {
 
 ipcMain.handle('engines:readiness', (): Promise<EngineReadiness> => readEngineReadiness());
 ipcMain.handle('engines:dots', (): Promise<EngineReadiness> => readAgentEngineDots());
+/** Which accounts Settings can show before the owner adds another. */
+ipcMain.handle('engines:accounts', () => ({
+  openrouter: integrations.hasSecret(OPENROUTER_SECRET),
+  codexInstalled: ptyManager.isCommandAvailable('codex'),
+  codexSignedIn: existsSync(join(homedir(), '.codex', 'auth.json'))
+}));
+/** ChatGPT login for Codex. A setup terminal, not a team member. */
+ipcMain.handle('engineSetup:codexSignIn', (e): { ok: boolean; error?: string } => {
+  const bin = ptyManager.commandPath('codex');
+  if (!bin) return { ok: false, error: 'not installed' };
+  if (ptyManager.list().some((x) => x.id === ENGINE_CODEX_PTY)) ptyManager.kill(ENGINE_CODEX_PTY);
+  return ptyManager.spawn({ id: ENGINE_CODEX_PTY, cwd: homedir(), command: bin, args: ['login'], cols: 100, rows: 12 }, e.sender);
+});
 
 ipcMain.handle('engineSetup:status', async (_e, provider?: unknown): Promise<EngineSetupStatus> => {
   const cfg = readConfig();
