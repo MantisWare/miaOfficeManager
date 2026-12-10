@@ -239,7 +239,10 @@ export function parseCompare(json: unknown): { change: string; why: string } | n
     .filter(Boolean)
     .slice(0, 3);
   const why = typeof o.why === 'string' ? oneLine(o.why, WHY_MAX) : '';
-  return { change: changes.join(' ').slice(0, CHANGE_MAX), why };
+  const change = changes.join(' ').slice(0, CHANGE_MAX);
+  // Empty junk (`{changes:[]}`) is not a verdict — fall through to cloud.
+  if (!change && !why) return null;
+  return { change, why };
 }
 
 /** The owner's line, cleaned and capped. */

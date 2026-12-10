@@ -47,6 +47,7 @@ import {
 } from './agentDefinition';
 import { parseStarterSchedule } from './starterJobs';
 import { FOCUS_MAX } from './missions';
+import { validateOrgTree } from './orgTree';
 
 export const OFFICE_PACK_SPEC_V1 = 'miaofficemanager/office-pack@1';
 export const OFFICE_PACK_VERSION = 1;
@@ -58,6 +59,30 @@ export type PackOrigin = 'bundled' | 'imported';
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Business type id and glyph id: one lowercase token. */
 const SLUG_RE = /^[a-z][a-z0-9-]{0,39}$/;
+
+/** Shown first when an owner picks a kind of business. Older packs follow. */
+export const FEATURED_BUSINESS_TYPES: readonly string[] = [
+  'software-engineering',
+  'customer-support',
+  'marketing-growth',
+  'ecommerce-dtc',
+  'pro-services-firm'
+];
+
+/** Featured templates first, then every other pack in the order it was given. */
+export function orderPacksForPicker<T extends { businessType: string }>(packs: readonly T[]): T[] {
+  const rank = (businessType: string): number => {
+    const at = FEATURED_BUSINESS_TYPES.indexOf(businessType);
+    return at < 0 ? FEATURED_BUSINESS_TYPES.length : at;
+  };
+  return packs
+    .map((pack, index) => ({ pack, index }))
+    .sort((a, b) => {
+      const byFeature = rank(a.pack.businessType) - rank(b.pack.businessType);
+      return byFeature !== 0 ? byFeature : a.index - b.index;
+    })
+    .map((row) => row.pack);
+}
 
 export const WEEKDAYS: readonly string[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -248,8 +273,10 @@ export function validateOfficePack(
     else out.errors.push('"extends" must be "core" when present');
   }
 
+  // 16, not 12: a template keeps every hire-family card for its industry and
+  // still has room for reporting roles that are not in that family list.
   const agents =
-    boundedArray(o.agents, 12, 'agents', out, (v, i, errs) => {
+    boundedArray(o.agents, 16, 'agents', out, (v, i, errs) => {
       const res = validateAgentDefinition(v, strictness);
       if (!res.ok || !res.definition) {
         for (const e of res.errors) errs.errors.push(`agents[${i}]: ${e}`);
@@ -261,6 +288,16 @@ export function validateOfficePack(
 
   const ids = new Set(agents.map((a) => a.id));
   if (ids.size !== agents.length) out.errors.push('"agents" contains duplicate ids');
+  // A reportsTo that names nobody in this file may still name someone the
+  // core pack will merge in. The merged team is checked by validateOrgTree
+  // after that merge (loadBundledPacks). A loop inside this file is already
+  // an error, because merging cannot break it.
+  if (ids.size === agents.length) {
+    for (const err of validateOrgTree(agents)) {
+      if (err.includes('not on this team')) continue;
+      out.errors.push(err);
+    }
+  }
 
   const defaultPicks =
     boundedArray(o.defaultPicks, 12, 'defaultPicks', out, (v, i, errs) => {

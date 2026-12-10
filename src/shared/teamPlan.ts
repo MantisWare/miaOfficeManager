@@ -8,6 +8,7 @@
 
 import type { AgentDefinitionV2 } from './agentDefinition';
 import type { OfficePack } from './officePack';
+import { reparentPicks } from './orgTree';
 
 /**
  * Key for Mia's folder in the owner's override map. Mia's folder is the
@@ -103,8 +104,9 @@ export type TeamPlan =
     ok: true;
     /** Mia's folder, the business folder. */
     business: string;
-    /** Picked agents, each with the absolute folder it works in. */
-    team: Array<{ agentId: string; folder: string }>;
+    /** Picked agents, each with the absolute folder it works in.
+     *  `reportsTo` is set only when they report to a teammate, not to Mia. */
+    team: Array<{ agentId: string; folder: string; reportsTo?: string }>;
     /** Every folder to make sure exists, Mia's first, each listed once. */
     folders: string[];
   }
@@ -122,12 +124,18 @@ export function teamPlan(
 ): TeamPlan {
   const business = businessFolderFor(suggestions, overrides);
   if (!business) return { ok: false };
-  const team: Array<{ agentId: string; folder: string }> = [];
+  const seated = reparentPicks(
+    agents.map((a) => ({ id: a.id, ...(a.reportsTo !== undefined ? { reportsTo: a.reportsTo } : {}) })),
+    new Set(agents.filter((a) => picked[a.id]).map((a) => a.id))
+  );
+  const reports = new Map(seated.map((s) => [s.id, s.reportsTo]));
+  const team: Array<{ agentId: string; folder: string; reportsTo?: string }> = [];
   for (const a of agents) {
     if (!picked[a.id]) continue;
     const folder = folderFor(a, suggestions, overrides);
     if (!folder) return { ok: false };
-    team.push({ agentId: a.id, folder });
+    const reportsTo = reports.get(a.id);
+    team.push({ agentId: a.id, folder, ...(reportsTo !== undefined ? { reportsTo } : {}) });
   }
   return { ok: true, business, team, folders: [...new Set([business, ...team.map((t) => t.folder)])] };
 }

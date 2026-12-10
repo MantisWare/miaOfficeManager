@@ -48,10 +48,11 @@ export const REPO_RAW = `https://raw.githubusercontent.com/${REPO}/main`;
  *  names electron-builder.yml produces. Used when a status carries no
  *  `downloadUrl` of its own (the native updater path never does). Mac builds
  *  are universal, so the Mac name never carries the machine's arch. */
-export function installerUrl(version: string, platform: string, _arch: string): string {
+export function installerUrl(version: string, platform: string, arch: string): string {
   const v = version.replace(/^v/, '');
+  const winArch = arch === 'arm64' ? 'arm64' : 'x64';
   const file = platform === 'darwin' ? `MiaOfficeManager-${v}-mac-universal.dmg`
-    : platform === 'win32' ? `MiaOfficeManager-${v}-win-x64-setup.exe`
+    : platform === 'win32' ? `MiaOfficeManager-${v}-win-${winArch}-setup.exe`
     : `MiaOfficeManager-${v}-linux-x86_64.AppImage`;
   return `https://github.com/${REPO}/releases/download/v${v}/${file}`;
 }

@@ -16,6 +16,7 @@ export const PLACE_SECTIONS = {
   'company-profile': 'Company profile',
   'prerequisites': 'Prerequisites',
   'agents': 'Agents',
+  'local-model': 'Local model',
   'connections': 'Connections',
   'research-privacy': 'Research & privacy',
   'memory-knowledge': 'Memory & Knowledge',
@@ -27,10 +28,10 @@ export type PlaceSection = (typeof PLACE_SECTIONS)[PlaceSectionKey];
 
 /** Groups with an anchor inside a section. Only Mailboxes has a form to open. */
 export const PLACE_GROUPS = {
-  connections: { 'claude-connectors': 'Claude connectors', 'mailboxes': 'Mailboxes', 'whatsapp': 'WhatsApp' }
+  connections: { 'claude-connectors': 'Claude connectors', 'mailboxes': 'Mailboxes', 'whatsapp': 'WhatsApp', 'data-connections': 'Data Connections' }
 } as const satisfies Partial<Record<PlaceSectionKey, Record<string, string>>>;
 
-export type PlaceGroup = 'claude-connectors' | 'mailboxes' | 'whatsapp';
+export type PlaceGroup = 'claude-connectors' | 'mailboxes' | 'whatsapp' | 'data-connections';
 
 export type Place =
   | { kind: 'settings'; section: PlaceSection; group?: PlaceGroup; add?: true }
@@ -38,7 +39,7 @@ export type Place =
   | { kind: 'hire'; card?: string };
 
 /** The sections of a member's Access tab a link can open (CapabilitiesTab). */
-export const ACCESS_SECTIONS = ['email', 'connectors', 'integrations', 'schedules'] as const;
+export const ACCESS_SECTIONS = ['email', 'connectors', 'integrations', 'data-connections', 'schedules'] as const;
 export type AccessSection = (typeof ACCESS_SECTIONS)[number];
 /** What a member link opens: its Access tab ('access'), one section of it, or
  *  its job in Edit agent. */
@@ -130,5 +131,5 @@ export function placeLinkRule(): string {
   });
   return 'When you tell the owner to change something in Settings, write the place as a link that opens it, never steps to remember: '
     + '[Settings, Connections, Mailboxes](mia:settings/connections/mailboxes), or a section alone, [Settings, Agents](mia:settings/agents). '
-    + `The places: ${sections.join('; ')}. A member's Access tab is mia:member/<their id>/access, and one section of it mia:member/<their id>/access/<section>, the sections ${ACCESS_SECTIONS.join(', ')} (Email, Claude connectors, Integrations & MCP, On a schedule): link the section the owner acts in, such as mia:member/pam/access/connectors to give Pam a connector, not a Settings place; a connector not yet connected to Claude is connected first in Settings, Connections, Claude connectors, so link that too. A member's job in Edit agent is mia:member/<their id>/job. Add agent is mia:hire, or mia:hire/<card> with that cast card picked. The link's words may be in the owner's language.`;
+    + `The places: ${sections.join('; ')}. A member's Access tab is mia:member/<their id>/access, and one section of it mia:member/<their id>/access/<section>, the sections ${ACCESS_SECTIONS.join(', ')} (Email, Claude connectors, Integrations & MCP, Data Integrations, On a schedule): link the section the owner acts in, such as mia:member/pam/access/connectors to give Pam a connector, not a Settings place; a connector not yet connected to Claude is connected first in Settings, Connections, Claude connectors, so link that too. A data connection is connected first in Settings, Connections, Data Connections. A member's job in Edit agent is mia:member/<their id>/job. Add agent is mia:hire, or mia:hire/<card> with that cast card picked. The link's words may be in the owner's language.`;
 }

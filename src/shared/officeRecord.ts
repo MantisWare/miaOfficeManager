@@ -38,8 +38,9 @@ export interface OfficeRecord {
   /** Key facts about the business (src/shared/companyProfile.ts), kept with the
    *  office so setting it up again doesn't ask for them twice. */
   companyProfile?: CompanyProfile;
-  /** Each team member and the folder it works in. Mia is not listed. */
-  team: Array<{ agentId: string; folder: string }>;
+  /** Each team member and the folder it works in. Mia is not listed.
+   *  `reportsTo` is a teammate id; absent means Mia. */
+  team: Array<{ agentId: string; folder: string; reportsTo?: string }>;
 }
 
 /** The fields of the app config a record is built from. */
@@ -53,7 +54,7 @@ export interface OfficeConfigFields {
   /** Before 2026-09-25: the shared Office folder, inside Mia's. */
   officeFolder?: string;
   companyProfile?: CompanyProfile;
-  businessTeam?: Array<{ agentId: string; folder: string }>;
+  businessTeam?: Array<{ agentId: string; folder: string; reportsTo?: string }>;
 }
 
 /** The fields of a hive registry entry a record reads. Its `archived` flag is
@@ -61,6 +62,7 @@ export interface OfficeConfigFields {
 export interface RegistryAgentFields {
   id?: string;
   cwd?: string;
+  reportsTo?: string;
 }
 
 /** The god agent's registry id. It works in the hive, not in a business folder. */
@@ -89,16 +91,20 @@ export function legacyBusinessFolder(officeFolder: string | undefined): string |
   return at > 0 ? o.slice(0, at) : undefined;
 }
 
-function cleanTeam(v: unknown): Array<{ agentId: string; folder: string }> {
+const REPORTS_TO_RE = /^[a-z][a-z0-9-]{0,39}$/;
+
+function cleanTeam(v: unknown): Array<{ agentId: string; folder: string; reportsTo?: string }> {
   if (!Array.isArray(v)) return [];
-  const out: Array<{ agentId: string; folder: string }> = [];
+  const out: Array<{ agentId: string; folder: string; reportsTo?: string }> = [];
   const seen = new Set<string>();
   for (const m of v) {
     const agentId = str((m as { agentId?: unknown })?.agentId);
     const folder = str((m as { folder?: unknown })?.folder);
     if (!agentId || !folder || seen.has(agentId)) continue;
     seen.add(agentId);
-    out.push({ agentId, folder });
+    const raw = str((m as { reportsTo?: unknown })?.reportsTo);
+    const reportsTo = raw !== undefined && REPORTS_TO_RE.test(raw) && raw !== 'mia' && raw !== 'god' ? raw : undefined;
+    out.push({ agentId, folder, ...(reportsTo !== undefined ? { reportsTo } : {}) });
   }
   return out;
 }
@@ -191,12 +197,14 @@ function commonParent(paths: string[]): string | undefined {
 export function officeRecordFromRegistry(
   agents: Record<string, RegistryAgentFields> | undefined
 ): OfficeRecord | null {
-  const team: Array<{ agentId: string; folder: string }> = [];
+  const team: Array<{ agentId: string; folder: string; reportsTo?: string }> = [];
   for (const [key, a] of Object.entries(agents ?? {})) {
     const agentId = str(a?.id) ?? key;
     const folder = str(a?.cwd);
     if (agentId === GOD_ID || !folder) continue;
-    team.push({ agentId, folder });
+    const raw = str(a?.reportsTo);
+    const reportsTo = raw !== undefined && raw !== 'mia' && raw !== 'god' && raw !== GOD_ID ? raw : undefined;
+    team.push({ agentId, folder, ...(reportsTo !== undefined ? { reportsTo } : {}) });
   }
   if (team.length === 0) return null;
   const parent = commonParent(team.map((m) => m.folder));

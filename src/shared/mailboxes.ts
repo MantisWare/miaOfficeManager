@@ -12,6 +12,7 @@
  */
 
 import type { IntegrationGrants } from './integrations';
+import type { DataConnectionGrants } from './dataConnections';
 import type { WhatsAppCapability } from './whatsapp';
 import type { QuickBooksCapability } from './quickbooks';
 import type { GitHubCapability } from './github';
@@ -106,6 +107,8 @@ export interface AgentCapabilities {
   connectors?: string[];
   /** Integrations from Settings this agent may use (shared/integrations.ts). */
   integrations?: IntegrationGrants;
+  /** Data connections from Settings this agent may use (shared/dataConnections.ts). */
+  dataConnections?: DataConnectionGrants;
   /** GitHub repos and their modes, narrowing the GitHub connector grant
    *  (shared/github.ts, docs/designs/github-connector-modes.md). */
   github?: GitHubCapability;
