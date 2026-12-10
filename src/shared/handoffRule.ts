@@ -1,25 +1,36 @@
 /**
- * Only Mia assigns work (owner, 2026-09-27: "yes never break this promise.
- * only mia should be the assigner. agent should feel free to check other
- * agents without mia for extra info to do their job. if they still cant
- * then they should tell mia to hand off").
+ * Who may assign work.
  *
- * The router enforces it, so an agent that ignores its instructions still can't
- * hand a teammate a job: a `request` or `propose` from one team member to
- * another (or to everyone) is delivered to Mia instead, who decides who
- * does it. A `query` and its `inform` answer go straight through, because
- * asking for a fact does not move a job. `done` and `inform` are terminal and
- * pass as well. Nothing here touches messages from Mia, the owner, the
- * scheduler or the app.
+ * Mia assigns anyone. A teammate may assign (`request` or `propose`) only to
+ * someone in their own subtree: follow `reportsTo` on the roster upward, and
+ * the chain must reach the sender before Mia. Every other peer assignment,
+ * including a request to the whole team, is delivered to Mia instead. A
+ * `query` and its `inform` answer go straight through, because asking for a
+ * fact does not move a job. `done` and `inform` are terminal and pass as well.
+ * Nothing here touches messages from Mia, the owner, the scheduler or the app.
+ *
+ * A roster entry with no `reportsTo` reports to Mia, which is how offices
+ * created before reporting lines stay flat.
  *
  * No electron or node imports: hive.ts calls it, tests load it directly.
  */
 
+import { isInSubtree, type OrgMember } from './orgTree';
+
 export const ASSIGNING_ACTS: ReadonlySet<string> = new Set(['request', 'propose']);
 
-interface RosterEntry { name?: string; isGod?: boolean; isAssistant?: boolean }
+interface RosterEntry { name?: string; isGod?: boolean; isAssistant?: boolean; reportsTo?: string }
 
-/** True when `from` is handing `to` a job and only Mia may do that. */
+function rosterTree(agents: Record<string, RosterEntry | undefined>): OrgMember[] {
+  const out: OrgMember[] = [];
+  for (const [id, agent] of Object.entries(agents)) {
+    if (!agent || agent.isGod) continue;
+    out.push(agent.reportsTo !== undefined ? { id, reportsTo: agent.reportsTo } : { id });
+  }
+  return out;
+}
+
+/** True when `from` is handing `to` a job and neither Mia nor that person's manager may do that. */
 export function isPeerAssignment(
   msg: { from: string; to: string; act: string },
   agents: Record<string, RosterEntry | undefined>,
@@ -32,7 +43,9 @@ export function isPeerAssignment(
   if (msg.to === 'broadcast') return true;
   if (resolvedTo === godId || resolvedTo === msg.from) return false;
   const target = agents[resolvedTo];
-  return !!target && !target.isGod;
+  if (!target || target.isGod) return false;
+  if (isInSubtree(msg.from, resolvedTo, rosterTree(agents), godId)) return false;
+  return true;
 }
 
 /** The message as Mia receives it: who asked whom, and his choice. */
@@ -48,7 +61,7 @@ export function rerouteToMia<M extends { from: string; to: string; subject: stri
     ...msg,
     to: godId,
     subject: `[handoff: ${asker} asked ${target}] ${msg.subject}`.slice(0, 200),
-    body: `${asker} asked ${target} to do this. Only you assign work: hand it to the right teammate, or answer ${asker} yourself.\n\n${msg.body}`
+    body: `${asker} asked ${target} to do this. Only you assign work outside a manager's own team: hand it to the right teammate, or answer ${asker} yourself.\n\n${msg.body}`
   };
 }
 

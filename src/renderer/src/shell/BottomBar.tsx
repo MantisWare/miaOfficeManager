@@ -405,6 +405,61 @@ function HireButton() {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         {t('shell.hire')}
       </button>
+      <LocalModelChip />
+    </div>
+  );
+}
+
+function LocalModelChip() {
+  const { t } = useTranslation();
+  const [status, setStatus] = useState<Awaited<ReturnType<typeof window.cth.localStatus>> | null>(null);
+  const [open, setOpen] = useState(false);
+  const refresh = (): void => {
+    void window.cth.localStatus().then(setStatus).catch(() => setStatus(null));
+  };
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, 8000);
+    return () => clearInterval(timer);
+  }, []);
+  if (!status) return null;
+  const offer = status.offers.find((row) => row.id === (status.selectedId ?? status.suggestedId));
+  const name = offer?.label ?? '';
+  const actions = status.actions;
+  return (
+    <div style={{ position: 'relative' }}>
+      <button
+        type="button"
+        onClick={() => { if (actions.length > 0) setOpen((value) => !value); }}
+        style={{
+          height: 32, padding: '0 12px', display: 'inline-flex', alignItems: 'center',
+          border: 'none', borderRadius: 10, cursor: actions.length > 0 ? 'pointer' : 'default',
+          background: 'var(--cth-card)', boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-sm)',
+          fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink)'
+        }}
+      >{t(`shell.localModel.${status.phase}`, { model: name })}</button>
+      {open && actions.length > 0 && (
+        <div style={{
+          position: 'absolute', right: 0, bottom: 40, display: 'flex', flexDirection: 'column', gap: 4,
+          padding: 6, borderRadius: 10, background: 'var(--cth-card)',
+          boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-sm)'
+        }}>
+          {actions.map((action) => (
+            <button
+              key={action}
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                void window.cth.localCommand(action).then(refresh);
+              }}
+              style={{
+                border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left',
+                fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink)', padding: '4px 8px'
+              }}
+            >{t(`shell.localModel.${action}`)}</button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

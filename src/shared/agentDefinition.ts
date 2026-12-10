@@ -162,6 +162,12 @@ export interface AgentDefinitionV2 {
    * `{Business}` and `{City}` are filled at setup.
    */
   workStyle?: string;
+  /**
+   * Who this person reports to, by agent id. Omitted, `mia`, or `god` means
+   * Mia. A manager may assign work only to people whose reporting line leads
+   * to them (src/shared/orgTree.ts).
+   */
+  reportsTo?: string;
 }
 
 export interface AgentDefinitionValidation {
@@ -187,7 +193,8 @@ const KNOWN_KEYS: readonly string[] = [
   'firstTask',
   'folder',
   'routing',
-  'workStyle'
+  'workStyle',
+  'reportsTo'
 ];
 
 /** The level an agent has for a capability. Absent means `'off'` — default deny. */
@@ -280,6 +287,12 @@ export function validateAgentDefinition(
   }
   const routing = cappedString(o.routing, 500, 'routing', out);
   const workStyle = cappedString(o.workStyle, 3000, 'workStyle', out);
+  let reportsTo: string | undefined;
+  if (o.reportsTo !== undefined) {
+    const raw = shapedString(o.reportsTo, AGENT_ID_RE, 'reportsTo', out, 'an agent id, or mia');
+    if (raw === id) out.errors.push('"reportsTo" cannot be the agent itself');
+    else if (raw !== undefined && raw !== 'mia' && raw !== 'god') reportsTo = raw;
+  }
   // A folder name becomes a real path on the owner's disk, and packs can be
   // imported from anywhere: one plain name only. No slashes (so no `../`
   // escape), no leading dot (no hidden folders), none of the characters
@@ -347,7 +360,8 @@ export function validateAgentDefinition(
       ...(firstTask ? { firstTask } : {}),
       ...(folder ? { folder } : {}),
       ...(routing ? { routing } : {}),
-      ...(workStyle ? { workStyle } : {})
+      ...(workStyle ? { workStyle } : {}),
+      ...(reportsTo !== undefined ? { reportsTo } : {})
     }
   };
 }

@@ -5,6 +5,7 @@ import type { LoungeResearch } from '@shared/lounge';
 import type { DataClassId, DataClassSetting } from '@shared/dataClasses';
 import type { ClaudeConnectorsState } from '@shared/claudeConnectors';
 import type { IntegrationRecord } from '@shared/integrations';
+import type { DataConnectionRecord } from '@shared/dataConnections';
 import type { MailboxRecord, AgentCapabilities } from '@shared/mailboxes';
 import type { WhatsAppAccount } from '@shared/whatsapp';
 import type { CompanyProfile } from '@shared/companyProfile';
@@ -18,6 +19,8 @@ import {
   type AgentProviderPreset
 } from '@shared/agentProvider';
 import { isNewer } from '@shared/updateState';
+import { workerModelForRole } from '@shared/modelTiers';
+import type { LocalAiSettings } from '@shared/localCatalog';
 import modelCatalog from '@shared/modelCatalog.json';
 import type { CatalogModel, ModelCatalog } from '@shared/modelCatalogPayload';
 
@@ -81,7 +84,7 @@ export interface HarnessConfig {
   officeFolder?: string;
   /** The starter team picked during onboarding, each with the ABSOLUTE folder it
    *  works in (Decisions 44, 47). The running office starts agents from this. */
-  businessTeam?: Array<{ agentId: string; folder: string }>;
+  businessTeam?: Array<{ agentId: string; folder: string; reportsTo?: string }>;
   /** Set once the onboarding team has been started, so it is started once. */
   businessTeamStarted?: boolean;
   /** Research, the one team member on the internet (shared/research.ts). */
@@ -113,8 +116,10 @@ export interface HarnessConfig {
   registeredRepos: string[];
   autoMode: boolean;
   defaultCommand: string;
-  /** Default model for newly spawned agents (e.g. 'claude-sonnet-4-6[1m]'); unset = CLI default. */
+  /** Legacy. Claude workers use the role ladder, not this field. */
   defaultModel?: string;
+  /** On-device model for small tasks. Mirrors src/main/config.ts. */
+  localAi?: LocalAiSettings;
   /** Which provider+model powers the GOD orchestrator ("Mia"). Default
    *  'claude' / 'claude-opus-5-5'. Mirrors src/main/config.ts. */
   godProvider?: AgentProvider;
@@ -131,6 +136,8 @@ export interface HarnessConfig {
   whatsapp?: WhatsAppAccount;
   /** Saved integrations. The Access tab lists them through integrationsClient. */
   integrations?: IntegrationRecord[];
+  /** Saved data connections. The Access tab lists them through dataConnectionsClient. */
+  dataConnections?: DataConnectionRecord[];
   /** Per-agent Capabilities, keyed by agent id (Mia included). Missing means
    *  no capabilities: every agent starts with email off (MB-6). */
   agentCapabilities?: { [agentId: string]: AgentCapabilities };
@@ -392,24 +399,16 @@ export function onboardingEngineChoices(offered: readonly AgentProvider[] = BUIL
   return { eligible, workersOnly };
 }
 
-/** Setup asks for Mia's engine and model only, and the team follows it
- *  (owner, 2026-09-26). The config patch that makes his pick the team default:
- *  the engine's command (kept as is when it already runs that engine, so extra
- *  flags survive) and the model, in `defaultModel` for Claude or in
- *  `providerDefaultModels` for any other engine, the same fields the hire
- *  dialog and the starter team read. No model means the engine's own default,
- *  so nothing is written for it. */
+/** Setup asks for Mia's engine and model only. The team command follows the
+ *  engine; the model stays on Mia (2026-12-09 hybrid design). Workers pick the
+ *  role ladder or their own model at hire / edit. */
 export function teamDefaultsFromMia(
   config: Pick<HarnessConfig, 'defaultCommand' | 'providerDefaultModels'>,
   provider: AgentProvider,
-  model: string | undefined
+  _model: string | undefined
 ): Partial<Pick<HarnessConfig, 'defaultCommand' | 'defaultModel' | 'providerDefaultModels'>> {
   const patch: Partial<Pick<HarnessConfig, 'defaultCommand' | 'defaultModel' | 'providerDefaultModels'>> = {};
   if (inferAgentProvider(config.defaultCommand) !== provider) patch.defaultCommand = providerPreset(provider).defaultCommand;
-  if (model) {
-    if (isClaudeProvider(provider)) patch.defaultModel = model;
-    else patch.providerDefaultModels = { ...(config.providerDefaultModels ?? {}), [provider]: model };
-  }
   return patch;
 }
 
@@ -422,13 +421,15 @@ export function officeEngine(config: { godProvider?: AgentProvider; defaultComma
   return BUILD_ENGINES.includes(inferred) ? inferred : BUILD_ENGINES[0];
 }
 
-/** The model a new member on this engine starts with. OpenRouter has no CLI
- *  default, so an unset office model is GLM 5.3. */
+/** The model a new member on this engine starts with. Claude members use the
+ *  role ladder (Haiku for narrow roles, Sonnet otherwise), never Mia's model.
+ *  OpenRouter has no CLI default, so an unset office model is GLM 5.3. */
 export function engineDefaultModel(
   config: { defaultModel?: string; providerDefaultModels?: Partial<Record<AgentProvider, string>> },
-  provider: AgentProvider
+  provider: AgentProvider,
+  meta?: { role?: string; capabilities?: string[] }
 ): string | undefined {
-  if (isClaudeProvider(provider)) return config.defaultModel;
+  if (isClaudeProvider(provider)) return workerModelForRole(meta?.role, meta?.capabilities);
   const saved = config.providerDefaultModels?.[provider];
   if (saved) return saved;
   return provider === 'openrouter' ? providerPreset(provider).recommendedOrchestratorModel : undefined;

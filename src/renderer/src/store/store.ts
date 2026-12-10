@@ -45,7 +45,7 @@ export interface PendingRestart {
   /** engine: Claude Code was just set up (docs/designs/get-mia-ready.md).
    *  stuck: the session stopped on a prompt (hooks.ts stuckOnPrompt).
    *  silent: its engine stopped reporting to the app (issue #326). */
-  reason: 'email' | 'whatsapp' | 'connectors' | 'integrations' | 'engine' | 'stuck' | 'silent' | 'desktop';
+  reason: 'email' | 'whatsapp' | 'connectors' | 'integrations' | 'dataConnections' | 'engine' | 'stuck' | 'silent' | 'desktop';
   /** The owner pressed Restart now: do not wait for idle. */
   now?: boolean;
   /** The last restart attempt failed; it is tried again on the next tick. */
