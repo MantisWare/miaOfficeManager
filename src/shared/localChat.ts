@@ -49,6 +49,11 @@ export function chatPath(): string {
   return '/v1/chat/completions';
 }
 
+/** True while the server has not bound a port yet, or is still loading weights. */
+export function startupStillLoading(status: number | null): boolean {
+  return status === null || status === 503;
+}
+
 function textOf(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }

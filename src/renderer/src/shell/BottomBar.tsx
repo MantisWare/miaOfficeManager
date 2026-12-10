@@ -14,6 +14,7 @@ import type { DockPlace } from './useDockScroll';
 import { sendToMia } from './ownerSend';
 import { NO_FOLD, type DockFold } from './dockFold';
 import { DOCK_CENTER_ID, dockEscAction } from './wideCenter';
+import { setLocalConsoleOpen, useLocalConsoleOpen } from './localConsoleOpen';
 import { PANEL_MOVE_MS } from './Dialog';
 import { useDockCentered } from '@/hooks/useCenter';
 
@@ -393,6 +394,40 @@ function NextJobChip() {
 /** The Hire button, pushed right (opens the hire wizard). Which pack a job
  *  comes from shows on each job in the wizard, not here (owner, 2026-10-03:
  *  the pack caption beside Hire looked awkward). */
+function ConsoleButton() {
+  const { t } = useTranslation();
+  const open = useLocalConsoleOpen();
+  const toggle = (): void => {
+    const next = !open;
+    setLocalConsoleOpen(next);
+    if (!next) return;
+    const state = useStore.getState();
+    if (state.rightColumn === 'closed') state.setRightColumn('board');
+    else if (state.columnMinimized) state.setColumnMinimized(false);
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={open}
+      aria-label={t('shell.localModel.console')}
+      title={t('shell.localModel.console')}
+      style={{
+        width: 32, height: 32, padding: 0, border: 'none', borderRadius: '50%', cursor: 'pointer',
+        display: 'grid', placeItems: 'center',
+        background: open ? 'var(--cth-indigo)' : 'var(--cth-card)',
+        color: open ? 'var(--cth-on-indigo)' : 'var(--cth-ink-2)',
+        boxShadow: open ? 'none' : 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-sm)'
+      }}
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M7 9l3 3-3 3M13 15h4" />
+      </svg>
+    </button>
+  );
+}
+
 function HireButton() {
   const { t } = useTranslation();
   return (
@@ -407,6 +442,7 @@ function HireButton() {
         {t('shell.hire')}
       </button>
       <LocalModelChip />
+      <ConsoleButton />
     </div>
   );
 }

@@ -116,7 +116,7 @@ import { RUN_COMPARE_MODEL, RUN_COMPARE_TIMEOUT_MS, RunCompare } from './runComp
 import { runHiddenModel, setHiddenOpenRouterKey } from './hiddenModel';
 import { uncoupleWorkerModel } from '../shared/modelTiers';
 import { enableLocalRouter, routeSummary, setRouteRecorder, tryLocalInbox } from './localRoute';
-import { bootLocal, localCommand, localStatus, setLocalDataDir, setLocalMode, setLocalModel, shutdownLocal, startLocalEngine, startLocalPull } from './localRuntime';
+import { bootLocal, localCommand, localStatus, localTrace, setLocalDataDir, setLocalMode, setLocalModel, setLocalTraceListener, shutdownLocal, startLocalEngine, startLocalPull } from './localRuntime';
 import { CASE_DRAFT_TIMEOUT_MS, CaseStudyService, caseInput, savePaths } from './caseStudy';
 import { readSiteLogo } from './siteLogo';
 import type { CaseFont } from '../shared/caseStudy';
@@ -5277,6 +5277,7 @@ ipcMain.handle('local:setModel', (_evt, id: unknown) => {
 });
 ipcMain.handle('local:pull', (_evt, id: unknown) => startLocalPull(typeof id === 'string' ? id : ''));
 ipcMain.handle('local:installEngine', () => startLocalEngine());
+ipcMain.handle('local:trace', () => localTrace());
 ipcMain.handle('local:command', async (_evt, action: unknown) => {
   if (action !== 'start' && action !== 'pause' && action !== 'resume' && action !== 'stop' && action !== 'restart') {
     return { ok: false as const };
@@ -7782,6 +7783,9 @@ function bootstrapHiveServices(): void {
     else console.error('[telemetry] collector failed to start:', r.error);
   });
   setLocalDataDir(app.getPath('userData'));
+  setLocalTraceListener((line) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('local:trace', line);
+  });
   bootLocal();
   memory.start(); // init shared palace + mine loop (no-op without mempalace)
   memoryTidy.start(); // tidy agents' memory notes into their index in the background

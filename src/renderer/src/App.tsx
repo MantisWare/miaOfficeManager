@@ -43,6 +43,8 @@ import { columnAfterGoneHome } from '@/shell/closingFloor';
 import { watchReturningBindings } from '@/shell/releaseBindings';
 import { NEEDS_YOU_PILL_ID, columnEscAction, columnLocked, focusNeedsYouPill } from '@/shell/rightColumn';
 import { BottomBar } from '@/shell/BottomBar';
+import { LocalConsole } from '@/shell/LocalConsole';
+import { useLocalConsoleOpen } from '@/shell/localConsoleOpen';
 import { DOCK_CENTER_ID, panelCentered } from '@/shell/wideCenter';
 import { useDockCentered } from '@/hooks/useCenter';
 import { PANEL_MOVE_EVENT, PANEL_MOVE_MS } from '@/shell/Dialog';
@@ -340,6 +342,7 @@ export function App() {
   // the tab gets nearly the whole width. Never while a panel is wide (E4).
   const minimized = columnMinimized && !wide;
   const columnFull = columnShown && !minimized;
+  const localConsoleOpen = useLocalConsoleOpen();
   const columnW = minimized ? RAIL_W : sidebarWidth;
   // While wide the office and the bottom bar are out of reach (WD13). The
   // wide 1:1 leaves the right column live beside it (owner, 2026-10-17).
@@ -617,19 +620,22 @@ export function App() {
                   : { position: 'absolute', top: 4, bottom: 0, insetInlineEnd: 6 })
             }}
           >
-            {columnMode === 'lounge' ? (
-              <LoungePanel />
-            ) : columnMode === 'board' || !agent ? (
-              <NeedsYouBoard />
-            ) : (
-              <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 12px 0' }}>
-                <NeedsYouStrip />
-                <DesktopPreview agentId={agent.id} />
-                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-                  <AgentDetailPanel agent={agent} />
+            <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              {columnMode === 'lounge' ? (
+                <LoungePanel />
+              ) : columnMode === 'board' || !agent ? (
+                <NeedsYouBoard />
+              ) : (
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 12px 0' }}>
+                  <NeedsYouStrip />
+                  <DesktopPreview agentId={agent.id} />
+                  <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                    <AgentDetailPanel agent={agent} />
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+            {localConsoleOpen && <LocalConsole />}
           </div>
         )}
         {columnShown && minimized && <NeedsYouRail />}

@@ -1,0 +1,30 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const loadTs = require('./load-ts.cjs');
+const trace = loadTs('src/shared/localTrace.ts');
+
+test('local console lines keep the words and drop picture bytes', () => {
+  assert.equal(trace.localTraceInput('send the invoice', 0), 'send the invoice');
+  assert.equal(trace.localTraceInput('look at this', 1), 'look at this (1 picture)');
+  assert.equal(trace.localTraceInput('look at these', 2), 'look at these (2 pictures)');
+  assert.equal(trace.clipTraceText(''), '');
+  const long = 'a'.repeat(2001);
+  assert.equal(trace.clipTraceText(long).length, 2001);
+  const first = trace.pushLocalTrace([], 1, 'in', 'hello', 10);
+  assert.equal(first.line.text, 'hello');
+  assert.equal(first.id, 2);
+  const blank = trace.pushLocalTrace(first.lines, first.id, 'engine', '   ', 11);
+  assert.equal(blank.id, first.id);
+  assert.equal(blank.lines.length, 1);
+  let lines = [];
+  let id = 1;
+  for (let n = 0; n < trace.LOCAL_TRACE_LIMIT + 5; n += 1) {
+    const next = trace.pushLocalTrace(lines, id, 'status', `line ${n}`, n);
+    lines = next.lines;
+    id = next.id;
+  }
+  assert.equal(lines.length, trace.LOCAL_TRACE_LIMIT);
+  assert.equal(lines[0].text, 'line 5');
+});

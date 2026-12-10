@@ -4,18 +4,20 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import type { Readable } from 'node:stream';
 import { createServer } from 'node:net';
 import { freemem } from 'node:os';
 import { join } from 'node:path';
 import { readConfig, writeConfig } from './config';
 import { engineBin, installLocalEngine, installLocalModel, setLocalDataDir, weightsPath, weightsReady } from './localDisk';
 import { hardKillTree } from './procKill';
-import { chatPath, openAiChatBody, readChatText, type LocalTurn } from '../shared/localChat';
+import { chatPath, openAiChatBody, readChatText, startupStillLoading, type LocalTurn } from '../shared/localChat';
 import {
   chooseLocalModel, engineArchive, serverLaunch, suggestVisionModel, VISION_OFFERS, visionOffer, weightKind,
   type LocalAiMode, type WeightKind
 } from '../shared/localCatalog';
 import { applyLocalAction, localActions, localPhase, localReady, shouldBootLocal, type LocalAction, type LocalHold, type LocalPhase } from '../shared/localControl';
+import { localTraceInput, pushLocalTrace, type LocalTraceKind, type LocalTraceLine } from '../shared/localTrace';
 
 const TEXT_MS = 8_000;
 const VISION_MS = 20_000;
@@ -70,6 +72,37 @@ let boot: Promise<boolean> | null = null;
  *  is not blocked behind a fresh 120s ping. */
 let skipNextStart = false;
 let startGen = 0;
+let traceLines: LocalTraceLine[] = [];
+let traceId = 1;
+let onTrace: ((line: LocalTraceLine) => void) | null = null;
+
+export function setLocalTraceListener(fn: ((line: LocalTraceLine) => void) | null): void {
+  onTrace = fn;
+}
+
+export function localTrace(): LocalTraceLine[] {
+  return traceLines;
+}
+
+function trace(kind: LocalTraceKind, text: string): void {
+  const pushed = pushLocalTrace(traceLines, traceId, kind, text, Date.now());
+  traceLines = pushed.lines;
+  traceId = pushed.id;
+  if (!pushed.line.text) return;
+  try { onTrace?.(pushed.line); } catch { /* the window may already be gone */ }
+}
+
+function watchEngine(stream: Readable | null): void {
+  if (!stream) return;
+  let pending = '';
+  stream.setEncoding('utf8');
+  stream.on('data', (chunk: string) => {
+    pending += chunk;
+    const parts = pending.split('\n');
+    pending = parts.pop() ?? '';
+    for (const line of parts) trace('engine', line);
+  });
+}
 
 export { setLocalDataDir };
 
@@ -121,7 +154,9 @@ function killChild(): void {
   boot = null;
   const pid = child?.pid;
   child = null;
-  if (pid) hardKillTree(pid);
+  if (!pid) return;
+  trace('status', 'The model stopped.');
+  hardKillTree(pid);
 }
 
 function killChildFromFailure(): void {
@@ -206,20 +241,54 @@ function freePort(): Promise<number> {
   });
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function ping(port: number, model: string): Promise<boolean> {
-  const messages: LocalTurn[] = [{ role: 'user', content: 'Reply with the single word pong.' }];
-  try {
-    const res = await fetch(`http://127.0.0.1:${port}${chatPath()}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: openAiChatBody(model, messages, 16),
-      signal: AbortSignal.timeout(STARTUP_MS)
-    });
-    if (!res.ok) return false;
-    return readChatText(await res.json(), 'openai').length > 0;
-  } catch {
-    return false;
+  const prompt = 'Reply with the single word pong.';
+  const messages: LocalTurn[] = [{ role: 'user', content: prompt }];
+  const deadline = Date.now() + STARTUP_MS;
+  let noted = false;
+  let heard = false;
+  while (Date.now() < deadline) {
+    if (!alive()) return false;
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}${chatPath()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: openAiChatBody(model, messages, 16),
+        signal: AbortSignal.timeout(15_000)
+      });
+      if (startupStillLoading(res.status)) {
+        heard = true;
+        await res.arrayBuffer().catch(() => undefined);
+        if (!noted) {
+          trace('status', 'The model is still loading.');
+          noted = true;
+        }
+        await sleep(500);
+        continue;
+      }
+      trace('in', prompt);
+      if (!res.ok) {
+        trace('out', `The model did not answer (${res.status}).`);
+        return false;
+      }
+      const text = readChatText(await res.json(), 'openai');
+      trace('out', text.length > 0 ? text : 'The model sent an empty reply.');
+      return text.length > 0;
+    } catch {
+      if (!alive()) return false;
+      if (!noted) {
+        trace('status', 'Waiting for the model to load.');
+        noted = true;
+      }
+      await sleep(500);
+    }
   }
+  if (alive()) trace('out', heard ? 'The model took too long to load.' : 'The model was not listening.');
+  return false;
 }
 
 async function ensureStarted(): Promise<boolean> {
@@ -261,13 +330,28 @@ async function startIfAllowed(): Promise<boolean> {
       gguf: join(weightsDir, offer.ggufFile),
       mmproj: join(weightsDir, offer.mmprojFile)
     });
-    const proc = spawn(launch.command, launch.args, { stdio: 'ignore', windowsHide: true });
+    const proc = spawn(launch.command, launch.args, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+      env: { ...process.env, PYTHONUNBUFFERED: '1' }
+    });
     const pid = proc.pid;
     if (!pid) { proc.kill(); return false; }
     child = { pid, port, modelId: pick.id, modelPath: weightsDir, proc };
-    proc.once('exit', () => { if (child?.pid === pid) child = null; });
+    watchEngine(proc.stdout);
+    watchEngine(proc.stderr);
+    trace('status', `Starting ${offer.label}`);
+    proc.once('exit', () => {
+      if (child?.pid !== pid) return;
+      child = null;
+      trace('status', 'The model stopped.');
+    });
     const ok = await ping(port, weightsDir);
-    if (!ok || !alive()) { killChild(); return false; }
+    if (!ok || !alive()) {
+      killChild();
+      return false;
+    }
+    trace('status', `${offer.label} is running.`);
     return true;
   } finally {
     starting = false;
@@ -303,6 +387,7 @@ export async function localComplete(prompt: string, images?: string[]): Promise<
     ...(images && images.length > 0 ? { images } : {})
   }];
   const ms = images && images.length > 0 ? VISION_MS : TEXT_MS;
+  trace('in', localTraceInput(prompt, images?.length ?? 0));
   try {
     const res = await fetch(`http://127.0.0.1:${port}${chatPath()}`, {
       method: 'POST',
@@ -310,11 +395,21 @@ export async function localComplete(prompt: string, images?: string[]): Promise<
       body: openAiChatBody(model, messages, 400),
       signal: AbortSignal.timeout(ms)
     });
-    if (!res.ok) { killChildFromFailure(); return null; }
+    if (!res.ok) {
+      trace('out', 'The model did not answer.');
+      killChildFromFailure();
+      return null;
+    }
     const text = readChatText(await res.json(), 'openai');
-    if (!text) { killChildFromFailure(); return null; }
+    if (text.length === 0) {
+      trace('out', 'The model sent an empty reply.');
+      killChildFromFailure();
+      return null;
+    }
+    trace('out', text);
     return text;
   } catch {
+    trace('out', 'The model did not answer.');
     killChildFromFailure();
     return null;
   }

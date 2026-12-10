@@ -1912,6 +1912,15 @@
     "removeAttachment": "Remove {{name}}",
     "next": "Next:",
     "hire": "Hire",
+    "localConsole": {
+      "local": "Local",
+      "in": "In",
+      "out": "Out",
+      "status": "Status",
+      "engine": "Engine",
+      "empty": "Nothing from the local model yet.",
+      "close": "Close"
+    },
     "localModel": {
       "off": "Local off",
       "ready": "{{model}} ready",
@@ -1929,6 +1938,7 @@
       "choose": "Choose a downloaded model",
       "active": "Active",
       "loading": "Loading the model",
+      "console": "Local model console",
       "pause": "Pause",
       "resume": "Resume",
       "stop": "Stop",

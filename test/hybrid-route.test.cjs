@@ -89,6 +89,10 @@ test('the footer pauses without killing, and stop or quit kills', () => {
   const body = JSON.parse(chat.openAiChatBody('local', [{ role: 'user', content: 'look', images: ['aaaa'] }], 20));
   assert.equal(body.messages[0].content[1].type, 'image_url');
   assert.equal(chat.chatPath(), '/v1/chat/completions');
+  assert.equal(chat.startupStillLoading(null), true);
+  assert.equal(chat.startupStillLoading(503), true);
+  assert.equal(chat.startupStillLoading(200), false);
+  assert.equal(chat.startupStillLoading(400), false);
 });
 
 test('Ollama chat disables thinking and only a finished answer counts', () => {

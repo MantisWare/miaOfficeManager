@@ -23,6 +23,7 @@ import type { OpenAttachmentResult, OriginalResult } from '../shared/emailLink';
 import type { ClaudeConnectorsState } from '../shared/claudeConnectors';
 import type { ScheduledMission, ScheduleRequest } from '../shared/missions';
 import type { LoungeBriefing } from '../shared/loungeBriefings';
+import type { LocalTraceLine } from '../shared/localTrace';
 import type { DesktopInput, DesktopStatus, TeachStopResult } from '../shared/agentDesktop';
 import type { MailProposal, ProposalDecision, StandingApproval } from '../shared/mailProposals';
 import type { WhatsAppAccount } from '../shared/whatsapp';
@@ -889,6 +890,12 @@ const api = {
   localPull: (id: string): Promise<{ ok: boolean; model: string | null; error?: string }> => ipcRenderer.invoke('local:pull', id),
   localInstallEngine: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('local:installEngine'),
   localCommand: (action: 'start' | 'pause' | 'resume' | 'stop' | 'restart'): Promise<{ ok: boolean }> => ipcRenderer.invoke('local:command', action),
+  localTrace: (): Promise<LocalTraceLine[]> => ipcRenderer.invoke('local:trace'),
+  onLocalTrace: (cb: (line: LocalTraceLine) => void): (() => void) => {
+    const listener = (_e: IpcRendererEvent, line: LocalTraceLine): void => cb(line);
+    ipcRenderer.on('local:trace', listener);
+    return () => ipcRenderer.removeListener('local:trace', listener);
+  },
   localRoutes: (): Promise<{ local: number; cloud: number; fallback: number }> => ipcRenderer.invoke('local:routes'),
   /** Answer a simple inbox on the local model before a cloud wake. */
   localTryInbox: (id: string): Promise<'handled' | 'cloud' | 'busy'> => ipcRenderer.invoke('local:tryInbox', id),
