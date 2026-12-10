@@ -85,7 +85,8 @@ import { computerSpawnEnv, computerCliPaths } from './computerCli';
 import { ComputerService } from './computer/service';
 import { MicroSandbox } from './computer/msbProvider';
 import { registerComputerIpc } from './computer/register';
-import { MemoryTidy } from './memoryTidy';
+import { extractJson, MemoryTidy } from './memoryTidy';
+import { parseCompare } from '../shared/runCompare';
 import { checkDistinct, readCheckPhase, readDistinctMode, readJobProfile } from './hireCheck';
 import { checkFocusArea, convertWorkStyle, readConvertRequest, readFocusCheckRequest, readReviseRequest, reviseWorkStyle, REVISE_THREW } from './workStyleConvert';
 import { SafeClearer, type SafeClearDeps } from './safeClearer';
@@ -113,6 +114,9 @@ import { TelemetryCollector } from './telemetry';
 import { CostLedgerTotals } from './costLifetime';
 import { RUN_COMPARE_MODEL, RUN_COMPARE_TIMEOUT_MS, RunCompare } from './runCompare';
 import { runHiddenModel, setHiddenOpenRouterKey } from './hiddenModel';
+import { uncoupleWorkerModel } from '../shared/modelTiers';
+import { enableLocalRouter, routeSummary, setRouteRecorder, tryLocalInbox } from './localRoute';
+import { localCommand, localStatus, setLocalDataDir, setLocalMode, setLocalModel, shutdownLocal, startLocalPull } from './localRuntime';
 import { CASE_DRAFT_TIMEOUT_MS, CaseStudyService, caseInput, savePaths } from './caseStudy';
 import { readSiteLogo } from './siteLogo';
 import type { CaseFont } from '../shared/caseStudy';
@@ -144,11 +148,15 @@ import { terminalOverflowEvent } from '../shared/terminalOverflow';
 import { PROVIDER_PRESETS, grantPaused, hasMailTools, mailAccess, mailboxAddress, secretRefForMailbox, sendOnlyGrant, sendingFor, sendingMode, sendingWords, type SendingMode } from '../shared/mailboxes';
 import { levelFor } from '../shared/agentDefinition';
 import { claudeBinFor, readClaudeMcpList } from './claudeMcpList';
-import { GIT_MCP_SERVER, INTEGRATIONS_MCP_SERVER, WHATSAPP_MCP_SERVER, connectorCarryOver, emailCalendarAllowed, isEmailCalendarKey, isMailConnectorKey, isQuickBooksKey, renamedKeys, spawnConnectorPlan, usableConnectors, type SpawnConnectorPlan } from '../shared/claudeConnectors';
+import { GIT_MCP_SERVER, INTEGRATIONS_MCP_SERVER, DATA_MCP_SERVER, WHATSAPP_MCP_SERVER, connectorCarryOver, emailCalendarAllowed, isEmailCalendarKey, isMailConnectorKey, isQuickBooksKey, renamedKeys, spawnConnectorPlan, usableConnectors, type SpawnConnectorPlan } from '../shared/claudeConnectors';
 import { quickbooksAccessToSave } from '../shared/quickbooks';
 import { cleanGitHubCapability, githubAccess, isGitHubConnectorUrl, normalizeRepo, reposFromListing } from '../shared/github';
 import { GitHubHeldStore, RepoVisibilityCache, VISIBILITY_REFRESH_MS } from './githubConnector';
 import { agentIntegrations, fillSavedCall, mcpProbeRequest, hasIntegrationTools, integrationLevel, mcpIntegrationsFor, mcpServerName, validateBaseUrl, buildAuthHeaders, resolveUpstreamUrl, secretRefFor, withIntegrationLevel, withoutIntegration, INTEGRATION_TEMPLATES } from '../shared/integrations';
+import { DATA_CONNECTION_TEMPLATES, dataConnectionGrantable, dataConnectionLevel, dataRecordNeedsSecret, hasDataConnectionTools, providerIsLive, withDataConnectionLevel, withoutDataConnection } from '../shared/dataConnections';
+import * as dataConnections from './dataConnections';
+import { handleDataRequest } from './dataRuntime';
+import { runDriver } from './dataDrivers';
 import { RosterStore } from './roster';
 import { PASTE_KEEP_MS, savePaste, sweepOldPastes } from './pastes';
 import { CASE_STUDY_DIR, CHECK_FOLDERS, JOB_CHECK_DIR, RUN_COMPARE_DIR, STANDING_CHECK_DIR, TRUST_CHECK_DIR, businessDataFolder, eraseOfficeData } from './factoryReset';
@@ -1076,7 +1084,7 @@ function pulseModels(): Array<{ agentId: string; provider: string; model: string
     const o = a as { id?: unknown; provider?: unknown; model?: unknown };
     if (typeof o.id !== 'string') return [];
     const provider = typeof o.provider === 'string' ? o.provider : 'claude';
-    const model = typeof o.model === 'string' && o.model ? o.model : (o.id === godId ? cfg.godModel : cfg.defaultModel) ?? null;
+    const model = typeof o.model === 'string' && o.model ? o.model : (o.id === godId ? cfg.godModel : modelForRole({ isGod: false, role: '' }, cfg)) ?? null;
     return [{ agentId: o.id, provider, model }];
   });
 }
@@ -1672,7 +1680,13 @@ const integrationBroker = new IntegrationBroker({
     audit: (event) => { try { hive.appendLog(event); } catch { /* best-effort */ } },
     log: (line) => console.log(line)
   }, agentId, op, body) : undefined,
-  mail: SHOW_MAILBOXES ? (agentId, op, body) => handleMailRequest(mailService, { outgoing: outgoingFiles, memberFolder: attachmentFolder, documentText: attachmentText, getConfig: () => readConfig(), audit: (event) => { try { hive.appendLog(event); } catch { /* best-effort */ } }, organized: (moved) => hive.recordOrganized(moved), proposals: mailApprovals, fitCheck: standingFit, present: memberPresent, log: (line) => console.log(line), tellMia: (subject, text) => { if (hive.enabled()) hive.send({ to: hiveGodId(), act: 'inform', subject, body: text }, 'mail'); } }, agentId, op, body) : undefined
+  mail: SHOW_MAILBOXES ? (agentId, op, body) => handleMailRequest(mailService, { outgoing: outgoingFiles, memberFolder: attachmentFolder, documentText: attachmentText, getConfig: () => readConfig(), audit: (event) => { try { hive.appendLog(event); } catch { /* best-effort */ } }, organized: (moved) => hive.recordOrganized(moved), proposals: mailApprovals, fitCheck: standingFit, present: memberPresent, log: (line) => console.log(line), tellMia: (subject, text) => { if (hive.enabled()) hive.send({ to: hiveGodId(), act: 'inform', subject, body: text }, 'mail'); } }, agentId, op, body) : undefined,
+  data: (agentId, op, body) => handleDataRequest(agentId, op, body, {
+    getRecord: dataConnections.getRecord,
+    getSecret: dataConnections.readSecret,
+    level: (id, connectionId) => dataConnectionLevel(readConfig(), id, connectionId),
+    list: () => dataConnections.listRecordsRedacted()
+  })
 });
 
 /** Absolute path to the bundled md-git MCP server (same place as md-mail's). */
@@ -1695,6 +1709,10 @@ function mdMailScriptPath(): string {
 /** The same for the bundled md-integrations MCP server. */
 function mdIntegrationsScriptPath(): string {
   return app.isPackaged ? join(process.resourcesPath, 'md-integrations-mcp.cjs') : join(app.getAppPath(), 'resources', 'md-integrations-mcp.cjs');
+}
+
+function mdDataScriptPath(): string {
+  return app.isPackaged ? join(process.resourcesPath, 'md-data-mcp.cjs') : join(app.getAppPath(), 'resources', 'md-data-mcp.cjs');
 }
 
 /** Delete this agent's md-mail MCP file from the private dir and the legacy
@@ -4087,11 +4105,23 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
     // else the user's global defaultModel; else the role-based default tier. The
     // GOD is special-cased: it has its own engine config (godProvider/godModel), so
     // modelForRole resolves it and that wins over the worker-oriented defaultModel.
-    if (!args.includes('--model')) {
-      const m = opts.hive.isGod
-        ? modelForRole(opts.hive, cfg)
-        : cfg.defaultModel ?? modelForRole(opts.hive, cfg);
+    if (!args.includes('--model') && !args.some((a) => a.startsWith('--model='))) {
+      // Workers follow the role ladder. defaultModel used to copy Mia's Opus
+      // onto every desk; an explicit --model on the command still wins.
+      const m = modelForRole(opts.hive, cfg);
       if (m) args.push('--model', m);
+    }
+    if (!opts.hive.isGod) {
+      const at = args.findIndex((a) => a === '--model' || a.startsWith('--model='));
+      if (at >= 0) {
+        const requested = args[at] === '--model' ? args[at + 1] : args[at].slice('--model='.length);
+        const tier = uncoupleWorkerModel(requested, false, cfg.godModel, modelForRole(opts.hive, cfg));
+        if (tier && tier !== requested) {
+          if (args[at] === '--model') args[at + 1] = tier;
+          else args[at] = `--model=${tier}`;
+          console.warn(`[spawn] ${opts.hive.id}: ${requested} matches Mia's model; using ${tier}`);
+        }
+      }
     }
     // A model newer than the installed Claude Code (Opus 5.5 needs 2.1.280+)
     // would be rejected and the agent would never start. Swap it for the
@@ -4301,7 +4331,13 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
     const wantsGit = wantsLocalGit(agentId);
     // WhatsApp (docs/designs/whatsapp-channel.md): the member who holds it.
     const wantsWhatsApp = SHOW_WHATSAPP && hasWhatsAppTools(cfg.agentCapabilities?.[agentId]);
-    if (home && root && (wantsMail || wantsIntegrations || mcpIds.length > 0 || wantsGit || wantsWhatsApp)) {
+    const dataRecords = dataConnections.listRecordsRedacted();
+    const wantsData = hasDataConnectionTools(cfg, agentId)
+      && Object.keys(cfg.agentCapabilities?.[agentId]?.dataConnections ?? {}).some((id) => {
+        const rec = dataRecords.find((r) => r.id === id);
+        return !!rec && dataConnectionGrantable(rec);
+      });
+    if (home && root && (wantsMail || wantsIntegrations || mcpIds.length > 0 || wantsGit || wantsWhatsApp || wantsData)) {
       try {
         // Fresh token every spawn (#63 rotate on respawn); old path under agents/
         // is removed so siblings cannot read a leftover broker token.
@@ -4310,6 +4346,7 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
         const mcpServers = {
           ...(wantsMail ? { 'md-mail': { command: hive.nodeCommand(), args: [mdMailScriptPath()], env } } : {}),
           ...(wantsIntegrations ? { [INTEGRATIONS_MCP_SERVER]: { command: hive.nodeCommand(), args: [mdIntegrationsScriptPath()], env } } : {}),
+          ...(wantsData ? { [DATA_MCP_SERVER]: { command: hive.nodeCommand(), args: [mdDataScriptPath()], env } } : {}),
           ...(wantsGit ? { [GIT_MCP_SERVER]: { command: hive.nodeCommand(), args: [mdGitScriptPath()], env } } : {}),
           ...(wantsWhatsApp ? { [WHATSAPP_MCP_SERVER]: { command: hive.nodeCommand(), args: [mdWhatsAppScriptPath()], env } } : {}),
           ...Object.fromEntries(mcpIds.map((id) => [mcpServerName(id), { type: 'http', url: `${integrationBroker.url()}/mcp/${id}`, headers: { Authorization: `Bearer ${token}` } }]))
@@ -4560,6 +4597,50 @@ ipcMain.handle('integrations:test', async (_evt, payload: unknown) => {
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
+});
+
+ipcMain.handle('dataConnections:list', () => dataConnections.listRecordsRedacted());
+ipcMain.handle('dataConnections:templates', () => DATA_CONNECTION_TEMPLATES);
+ipcMain.handle('dataConnections:upsert', (_evt, record: unknown, opts: unknown) =>
+  dataConnections.upsertRecord(record, { isNew: (opts as { isNew?: unknown } | null | undefined)?.isNew === true }));
+ipcMain.handle('dataConnections:canStoreSecrets', () =>
+  integrations.canStoreSecrets() ? { ok: true as const } : { ok: false as const, error: cannotStoreReason() });
+ipcMain.handle('dataConnections:setSecret', (_evt, payload: unknown) => {
+  const p = (payload ?? {}) as { id?: unknown; secret?: unknown };
+  if (typeof p.id !== 'string' || !p.id) return { ok: false, error: 'id required' };
+  if (typeof p.secret !== 'string' || !p.secret) return { ok: false, error: 'secret required' };
+  if (!integrations.canStoreSecrets()) return { ok: false, error: cannotStoreReason() };
+  return dataConnections.saveSecret(p.id, p.secret);
+});
+ipcMain.handle('dataConnections:remove', (_evt, payload: unknown) => {
+  const p = (payload ?? {}) as { id?: unknown };
+  if (typeof p.id !== 'string' || !p.id) return { ok: false, error: 'id required' };
+  const res = dataConnections.removeRecord(p.id);
+  writeConfig({ agentCapabilities: withoutDataConnection(readConfig().agentCapabilities, p.id) });
+  return res;
+});
+ipcMain.handle('dataConnections:setAccess', (_evt, agentId: unknown, id: unknown, level: unknown) => {
+  if (typeof agentId !== 'string' || !agentId || agentId === RESEARCH_ID || typeof id !== 'string') return { ok: false, restartNeeded: false };
+  const rec = dataConnections.getRecord(id);
+  if (!rec || !providerIsLive(rec.provider)) return { ok: false, restartNeeded: false };
+  if (level !== 'read' && level !== 'change' && level !== null) return { ok: false, restartNeeded: false };
+  if (level === 'read' || level === 'change') {
+    const hasSecret = !dataRecordNeedsSecret(rec) || !!dataConnections.readSecret(rec.id);
+    if (!dataConnectionGrantable({ ...rec, hasSecret })) return { ok: false, restartNeeded: false };
+  }
+  const before = readConfig();
+  const agentCapabilities = withDataConnectionLevel(before.agentCapabilities, agentId, id, level);
+  writeConfig({ agentCapabilities });
+  return { ok: true, restartNeeded: !hasDataConnectionTools(before, agentId) && hasDataConnectionTools({ agentCapabilities }, agentId) };
+});
+ipcMain.handle('dataConnections:test', async (_evt, payload: unknown) => {
+  const p = (payload ?? {}) as { id?: unknown };
+  if (typeof p.id !== 'string' || !p.id) return { ok: false, error: 'id required' };
+  const rec = dataConnections.getRecord(p.id);
+  if (!rec) return { ok: false, error: 'unknown data connection' };
+  if (!providerIsLive(rec.provider)) return { ok: false, error: 'This provider is not connected yet.' };
+  const result = await runDriver('probe', { id: rec.id, label: rec.label, provider: rec.provider, params: rec.params, authType: rec.authType }, dataConnections.readSecret(rec.id), {});
+  return result.ok ? { ok: true as const } : { ok: false as const, error: result.error };
 });
 
 // ─── IPC: config ────────────────────────────────────────────────────────────
@@ -5183,6 +5264,53 @@ ipcMain.handle('hive:memoryDetail', (_evt, id: unknown) => (typeof id === 'strin
 ipcMain.handle('hive:procedure', (_evt, id: unknown, slug: unknown) =>
   (typeof id === 'string' && typeof slug === 'string' ? hive.procedure(id, slug) : null));
 ipcMain.handle('hive:inbox', (_evt, id: unknown) => (typeof id === 'string' ? hive.inbox(id) : []));
+ipcMain.handle('local:status', () => localStatus());
+ipcMain.handle('local:routes', () => routeSummary());
+ipcMain.handle('local:setMode', (_evt, mode: unknown) => {
+  if (mode !== 'off' && mode !== 'auto' && mode !== 'on') return { ok: false as const };
+  setLocalMode(mode);
+  return { ok: true as const };
+});
+ipcMain.handle('local:setModel', (_evt, id: unknown) => {
+  if (typeof id !== 'string' || !setLocalModel(id)) return { ok: false as const };
+  return { ok: true as const };
+});
+ipcMain.handle('local:pull', (_evt, id: unknown) => startLocalPull(typeof id === 'string' ? id : ''));
+ipcMain.handle('local:command', async (_evt, action: unknown) => {
+  if (action !== 'start' && action !== 'pause' && action !== 'resume' && action !== 'stop' && action !== 'restart') {
+    return { ok: false as const };
+  }
+  return localCommand(action);
+});
+ipcMain.handle('local:tryInbox', async (_evt, id: unknown) => {
+  if (typeof id !== 'string' || !id || !hive.enabled()) return 'cloud' as const;
+  const messages = hive.inbox(id);
+  let god = false;
+  try { god = id === hive.registry().godId; } catch { god = false; }
+  const settled = await tryLocalInbox({
+    agentId: id,
+    isGod: god,
+    messages: messages.map((m) => ({
+      id: m.id,
+      act: m.act,
+      subject: m.subject,
+      body: m.body,
+      needsHuman: m.needs_human,
+      requiresReply: m.requires_reply
+    }))
+  });
+  if (settled.verdict !== 'handled') return settled.verdict;
+  try {
+    for (const reply of settled.replies) {
+      hive.send({ to: reply.to, act: reply.act, subject: reply.subject, body: reply.body }, id);
+    }
+  } catch {
+    return 'cloud' as const;
+  }
+  const ids = messages.map((m) => m.id).filter((mid): mid is string => typeof mid === 'string' && mid.length > 0);
+  hive.settleInbox(id, ids);
+  return 'handled' as const;
+});
 
 // Mia hears when email becomes usable (docs/designs/settings-links-in-replies.md):
 // a new mailbox at once; a member given one once they have started with it.
@@ -6025,6 +6153,13 @@ ipcMain.handle('hive:patchAgentRole', (_evt, id: unknown, role: unknown) => {
   return hive.patchAgentRole(id, role);
 });
 
+ipcMain.handle('hive:patchReportsTo', (_evt, id: unknown, reportsTo: unknown) => {
+  if (typeof id !== 'string') return { ok: false, error: 'invalid id' };
+  if (reportsTo !== null && typeof reportsTo !== 'string') return { ok: false, error: 'invalid manager' };
+  if (!hive.enabled()) return { ok: false, error: 'hive disabled (no harnessHome)' };
+  return hive.patchAgentReportsTo(id, reportsTo);
+});
+
 // ─── IPC: Settings hero payload (remote data, cached) ───────────────────────
 /** Plan copy and sponsor, fetched from the repo so they can change without a
  *  release. Validated in shared/heroPayload before it reaches the renderer. */
@@ -6601,6 +6736,7 @@ function teardownAndQuit(): void {
   try { memoryTidy.stop(); } catch (e) { console.error('[quit] memoryTidy.stop:', e); }
   try { pulseTelemetry.runningPause(officeStopped()); pulseTelemetry.flush(); } catch (e) { console.error('[quit] pulse flush:', e); }
   try { persist.close(); } catch (e) { console.error('[quit] persist.close:', e); }
+  try { shutdownLocal(); } catch (e) { console.error('[quit] local model:', e); }
   try { ptyManager.killAll(); } catch (e) { console.error('[quit] killAll:', e); }
   app.quit();
 }
@@ -7040,7 +7176,11 @@ const runCompare = new RunCompare({
       isolateConfig: true,
       thinking: false,
       env: memory.env(),
-      timeoutMs: RUN_COMPARE_TIMEOUT_MS
+      timeoutMs: RUN_COMPARE_TIMEOUT_MS,
+      acceptLocal: (text) => {
+        const parsed = parseCompare(extractJson(text));
+        return !!(parsed && (parsed.change || parsed.why));
+      }
     });
   },
   memberName: (agentId) => { try { return hive.registry().agents[agentId]?.name?.trim() || agentId; } catch { return agentId; } },
@@ -7113,7 +7253,19 @@ const caseStudy = new CaseStudyService({
       engine: cfg.godProvider ?? 'claude', engineModel: cfg.godModel, model: RUN_COMPARE_MODEL, cwd,
       command: cfg.defaultCommand ?? 'claude', noTools: true, settingSources: 'user',
       settingsJson: JSON.stringify({ disableAllHooks: true }), dropTranscript: true, isolateConfig: true, thinking: false,
-      env: memory.env(), timeoutMs: CASE_DRAFT_TIMEOUT_MS
+      env: memory.env(), timeoutMs: CASE_DRAFT_TIMEOUT_MS,
+      acceptLocal: (text) => {
+        const start = text.indexOf('{');
+        const end = text.lastIndexOf('}');
+        if (start < 0 || end <= start) return false;
+        try {
+          const j = JSON.parse(text.slice(start, end + 1)) as Record<string, unknown>;
+          return !!(j && typeof j === 'object'
+            && typeof j.subtitle === 'string' && j.subtitle.trim()
+            && typeof j.about === 'string' && j.about.trim()
+            && typeof j.why === 'string' && j.why.trim());
+        } catch { return false; }
+      }
     });
   },
   readLogo: () => {
@@ -7389,7 +7541,20 @@ ipcMain.handle('agent:deleted', (_evt, id: unknown): { withdrawn: number; cards:
   delete agentCapabilities[id];
   writeConfig({ agentCapabilities });
   if (!hive.enabled()) return { withdrawn: 0, cards: 0 };
-  try { return hive.memberDeleted(id); } catch (e) { console.error('[hive] memberDeleted failed:', e); return { withdrawn: 0, cards: 0 }; }
+  try {
+    const result = hive.memberDeleted(id);
+    const reg = hive.registry();
+    const team = readConfig().businessTeam;
+    if (team) {
+      writeConfig({
+        businessTeam: team.filter((m) => m.agentId !== id).map((m) => {
+          const reportsTo = reg.agents[m.agentId]?.reportsTo;
+          return reportsTo !== undefined ? { agentId: m.agentId, folder: m.folder, reportsTo } : { agentId: m.agentId, folder: m.folder };
+        })
+      });
+    }
+    return result;
+  } catch (e) { console.error('[hive] memberDeleted failed:', e); return { withdrawn: 0, cards: 0 }; }
 });
 
 // ─── IPC: full-text search across hive files (board, tasks, memory) ──────────
@@ -7615,8 +7780,18 @@ function bootstrapHiveServices(): void {
     if (r.ok && r.endpoint) { hive.setOtelEndpoint(r.endpoint, (agentId) => telemetry.tokenFor(agentId)); console.log('[telemetry] collector listening', r.endpoint); }
     else console.error('[telemetry] collector failed to start:', r.error);
   });
+  setLocalDataDir(app.getPath('userData'));
   memory.start(); // init shared palace + mine loop (no-op without mempalace)
   memoryTidy.start(); // tidy agents' memory notes into their index in the background
+  enableLocalRouter();
+  setRouteRecorder((sample) => {
+    pulseTelemetry.record({
+      agentId: sample.agentId,
+      kind: 'route',
+      ts: sample.ts,
+      attrs: { route: sample.route, reason: sample.reason, model: sample.model ?? '' }
+    });
+  });
   if (SHOW_WHATSAPP) whatsappService.start(); // polls Bird only while an account and key exist
 
   armAlwaysOnBeats();
@@ -7698,6 +7873,7 @@ ipcMain.handle('desktop:set', async (_evt, agentId: unknown, on: unknown) => {
   return { ok: true, restartNeeded: !!ptyForAgent(agentId) };
 });
 registerComputerIpc(ipcMain, computerService);
+app.on('will-quit', () => { try { shutdownLocal(); } catch { /* already stopped */ } });
 app.on('will-quit', () => { void computerService.dispose(); });
 ipcMain.handle('lounge:list', () => loungeStore.list());
 ipcMain.handle('lounge:delete', (_evt, id: unknown) => {
@@ -7865,17 +8041,45 @@ function runWorkerWakeBeat(): void {
     console.log(`[worker-wake] ${w.agentId} has had mail for ${Math.round(w.waitedMs / 60_000)} min; last beat: ${w.reason}${screen}`);
   }
   for (const id of [...wakeReported.keys()]) if (!facts.some((f) => f.agentId === id && f.inboxIds.length)) wakeReported.delete(id);
-  for (const agentId of nudges) {
-    const ptyId = ptyForAgent(agentId);
-    if (!ptyId) continue;
-    // Re-read at delivery time, not from the facts snapshot: the agent may have
-    // drained the mail during the beat, and a nudge naming ids it already filed
-    // is the exact staleness #187 exists to stop.
-    const ids = hive.inbox(agentId).map((m) => m.id).filter(Boolean);
-    if (!ids.length) { console.log(`[worker-wake] ${agentId} drained before delivery, skipping`); continue; }
-    console.log(`[worker-wake] nudging ${agentId} on ${ptyId} (${ids.length} pending)`);
-    nudgeWorker(ptyId, ids);
+  for (const agentId of nudges) void deliverInbox(agentId);
+}
+
+/** Local model first for a simple inbox. Cloud nudge only when that does not finish the mail. */
+async function deliverInbox(agentId: string): Promise<void> {
+  const ptyId = ptyForAgent(agentId);
+  if (!ptyId) return;
+  const messages = hive.inbox(agentId);
+  const ids = messages.map((m) => m.id).filter((id): id is string => typeof id === 'string' && id.length > 0);
+  if (!ids.length) { console.log(`[worker-wake] ${agentId} drained before delivery, skipping`); return; }
+  let god = false;
+  try { god = agentId === hive.registry().godId; } catch { god = false; }
+  const settled = await tryLocalInbox({
+    agentId,
+    isGod: god,
+    messages: messages.map((m) => ({
+      id: m.id,
+      act: m.act,
+      subject: m.subject,
+      body: m.body,
+      needsHuman: m.needs_human,
+      requiresReply: m.requires_reply
+    }))
+  });
+  if (settled.verdict === 'busy') return;
+  if (settled.verdict === 'handled') {
+    let sent = true;
+    for (const reply of settled.replies) {
+      try { hive.send({ to: reply.to, act: reply.act, subject: reply.subject, body: reply.body }, agentId); }
+      catch (e) { sent = false; console.error('[local] reply failed', e); }
+    }
+    if (sent) {
+      hive.settleInbox(agentId, ids);
+      console.log(`[local] ${agentId} handled ${ids.length} inbox message(s) without a cloud wake`);
+      return;
+    }
   }
+  console.log(`[worker-wake] nudging ${agentId} on ${ptyId} (${ids.length} pending)`);
+  nudgeWorker(ptyId, ids);
 }
 
 /** The office is stopped (plan limit, no credit, sign in failed) until a

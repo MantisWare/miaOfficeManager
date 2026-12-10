@@ -107,6 +107,8 @@ export interface IntegrationBrokerDeps {
   git?: MailRouteHandler;
   /** md-whatsapp tool calls, `POST /whatsapp/<tool>` (docs/designs/whatsapp-channel.md). Same shape as mail. */
   whatsapp?: MailRouteHandler;
+  /** md-data tool calls, `POST /data/<tool>`. The handler checks the grant. */
+  data?: MailRouteHandler;
   /** A second check on each MCP tool call to an owner-added server (kind 'mcp'),
    *  for calls that skip the hook (Windows has no shell sandbox). Null allows. */
   mcpToolGate?: (agentId: string, integrationId: string, tool: string, args: unknown) => string | null;
@@ -294,6 +296,13 @@ export class IntegrationBroker {
       if (!this.deps.whatsapp || !cap.agentId) return IntegrationBroker.sendError(res, 404, 'not_found', 'WhatsApp is not available');
       if (req.method !== 'POST') return IntegrationBroker.sendError(res, 405, 'method', 'use POST');
       void this.mail(req, res, cap.agentId, waMatch[1], this.deps.whatsapp);
+      return;
+    }
+    const dataMatch = /^\/data\/([a-z_]{1,32})$/.exec(rawUrl);
+    if (dataMatch) {
+      if (!this.deps.data || !cap.agentId) return IntegrationBroker.sendError(res, 404, 'not_found', 'data connections are not available');
+      if (req.method !== 'POST') return IntegrationBroker.sendError(res, 405, 'method', 'use POST');
+      void this.mail(req, res, cap.agentId, dataMatch[1], this.deps.data);
       return;
     }
     // 3b) What this member was given, and the screen for what it reads back.
