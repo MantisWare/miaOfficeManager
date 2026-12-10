@@ -48,4 +48,8 @@ test('each console tab keeps its own lines, and speed is an average', () => {
   assert.equal(rated.line, null);
   assert.equal(trace.consoleRates(rated.state).local, 12);
   assert.equal(trace.consoleRates(rated.state).cloud, null);
+  assert.equal(trace.decodeTokensPerSecond('prefill=3.0 tok/s decode=18.4 tok/s'), 18.4);
+  assert.equal(trace.decodeTokensPerSecond('Decode completed: request=a generated_tokens=4 elapsed=0.200s rate=20.0 tok/s finish_reason=stop'), 20);
+  assert.equal(trace.decodeTokensPerSecond('Prefill completed: rate=400.0 tok/s'), null);
+  assert.equal(trace.decodeTokensPerSecond('decode=0.0 tok/s'), null);
 });

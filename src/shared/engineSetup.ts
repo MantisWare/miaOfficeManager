@@ -4,9 +4,10 @@
 /** The setup terminals main runs. Not agents: no hive record, no relaunch. */
 export const ENGINE_INSTALL_PTY = 'engine-setup-install';
 export const ENGINE_SIGNIN_PTY = 'engine-setup-signin';
+export const ENGINE_CODEX_PTY = 'engine-setup-codex';
 
 export function isEngineSetupPty(id: string): boolean {
-  return id === ENGINE_INSTALL_PTY || id === ENGINE_SIGNIN_PTY;
+  return id === ENGINE_INSTALL_PTY || id === ENGINE_SIGNIN_PTY || id === ENGINE_CODEX_PTY;
 }
 
 export interface EngineSetupStatus {

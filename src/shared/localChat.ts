@@ -60,11 +60,27 @@ function textOf(value: unknown): string {
 
 /** Completion tokens from an OpenAI-style body, or null when the server omitted them. */
 export function readChatUsage(raw: unknown): number | null {
-  if (raw === null || typeof raw !== 'object') return null;
-  const usage = (raw as { usage?: { completion_tokens?: unknown } }).usage;
-  const tokens = usage?.completion_tokens;
-  if (typeof tokens !== 'number' || !Number.isFinite(tokens) || !(tokens > 0)) return null;
-  return tokens;
+  const speed = readGenerationSpeed(raw);
+  return speed.tokens;
+}
+
+/** The server's own decode speed, plus completion tokens when it counted them. */
+export function readGenerationSpeed(raw: unknown): { perSecond: number | null; tokens: number | null } {
+  if (raw === null || typeof raw !== 'object') return { perSecond: null, tokens: null };
+  const rec = raw as {
+    usage?: { completion_tokens?: unknown; output_tokens?: unknown };
+    timings?: { predicted_per_second?: unknown };
+  };
+  const reported = rec.timings?.predicted_per_second;
+  const perSecond = typeof reported === 'number' && Number.isFinite(reported) && reported > 0 ? reported : null;
+  const completion = rec.usage?.completion_tokens;
+  const output = rec.usage?.output_tokens;
+  const tokens = typeof completion === 'number' && completion > 0
+    ? completion
+    : typeof output === 'number' && output > 0
+      ? output
+      : null;
+  return { perSecond, tokens };
 }
 
 /** Assistant text, or '' when the payload is not a finished answer. */

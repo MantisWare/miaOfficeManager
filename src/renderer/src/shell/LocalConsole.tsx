@@ -121,7 +121,7 @@ export function LocalConsole() {
             <span
               title={t('shell.localConsole.rateTip')}
               style={{ fontFamily: 'var(--cth-font-mono)', fontSize: 12, color: 'var(--cth-ink-2)' }}
-            >{t('shell.localConsole.rate', { n: rate })}</span>
+            >{t('shell.localConsole.rate', { n: rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10 })}</span>
           )}
           <button
             type="button"

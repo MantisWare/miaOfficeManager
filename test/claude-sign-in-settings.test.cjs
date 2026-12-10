@@ -22,7 +22,8 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 test('Settings > Agents shows how the team signs in to Claude, and never installs on its own', () => {
   // Value: protects=an office that skipped the wizard can still see and change its Claude sign in; fails_when=the group leaves Agents, shows before Claude is here, or opening Settings starts an install; why_new=new behavior; seam=none (source pins, no DOM harness)
   const settings = read('src/renderer/src/components/SettingsModal.tsx');
-  assert.match(settings, /\{activeSection === 'Agents' && \(\s*<>\s*<ClaudeSignInSettings \/>/);
+  assert.match(settings, /\{activeSection === 'Agents' && \(\s*<>\s*<EngineAccounts /);
+  assert.match(read('src/renderer/src/components/EngineAccounts.tsx'), /<ClaudeSignInSettings embedded \/>/);
   const group = read('src/renderer/src/components/ClaudeSignInSettings.tsx');
   assert.match(group, /if \(!engineSetup\?\.applies \|\| !engineSetup\.installed\) return null;/, 'a missing Claude keeps its own Needs you card');
   assert.match(group, /<GetMiaReady manage \/>/);

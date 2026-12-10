@@ -105,6 +105,9 @@ test('Ollama chat disables thinking and only a finished answer counts', () => {
   assert.equal(chat.readChatUsage({ usage: { completion_tokens: 12 } }), 12);
   assert.equal(chat.readChatUsage({ choices: [] }), null);
   assert.equal(chat.readChatUsage({ usage: { completion_tokens: 0 } }), null);
+  assert.equal(chat.readGenerationSpeed({ timings: { predicted_per_second: 18.4 }, usage: { completion_tokens: 4 } }).perSecond, 18.4);
+  assert.equal(chat.readGenerationSpeed({ usage: { output_tokens: 3 } }).tokens, 3);
+  assert.equal(chat.readGenerationSpeed({}).perSecond, null);
 });
 
 test('simple inbox mail can be answered locally; mail, Mia, and long work cannot', () => {

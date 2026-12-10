@@ -222,6 +222,7 @@ test('spawn reads the office key into the environment and does not start Codex R
   assert.match(main, /hive\.writeCodexMcp\(home, \[\]\)/);
   assert.match(read('src/renderer/src/components/AddAgentModal.tsx'), /<ModelChoice/);
   assert.match(read('src/renderer/src/components/EditAgentModal.tsx'), /<ModelChoice/);
-  assert.match(read('src/renderer/src/components/SettingsModal.tsx'), /<OpenRouterKeyForm/);
+  assert.match(read('src/renderer/src/components/EngineAccounts.tsx'), /<OpenRouterKeyForm/);
+  assert.match(read('src/main/index.ts'), /engineSetup:codexSignIn/);
   assert.match(read('src/renderer/src/components/GetMiaReady.tsx'), /provider === 'openrouter' \|\| s\?\.openRouter/);
 });

@@ -40,6 +40,16 @@ export function emptyConsole(): ConsoleMemory {
   return { lines: [], id: 1, localRates: [], cloudRates: [] };
 }
 
+/** Decode speed from an mlx-vlm log line, or null when the line is not one. */
+export function decodeTokensPerSecond(line: string): number | null {
+  const decode = /decode=(\d+(?:\.\d+)?) tok\/s/.exec(line);
+  const match = decode ?? (line.startsWith('Decode completed:') ? /rate=(\d+(?:\.\d+)?) tok\/s/.exec(line) : null);
+  if (!match) return null;
+  const rate = Number(match[1]);
+  if (!Number.isFinite(rate) || !(rate > 0)) return null;
+  return rate;
+}
+
 /** Completion tokens per second, or null when the call did not report both. */
 export function tokensPerSecond(tokens: number, elapsedMs: number): number | null {
   if (!(tokens > 0) || !(elapsedMs > 0)) return null;

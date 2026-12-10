@@ -49,10 +49,12 @@ test('Agents & Models and Autonomy & Budgets are one Agents tab (owner, 2026-10-
   const modal = fs.readFileSync(path.resolve(__dirname, '..', 'src/renderer/src/components/SettingsModal.tsx'), 'utf8');
   assert.match(modal, /const VISIBLE_SECTIONS: Section\[\] = \['General', 'Company profile', 'Prerequisites', 'Agents', 'Local model', 'Connections', 'Research & privacy', 'Memory & Knowledge', 'About'\];/);
   assert.doesNotMatch(modal, /'Autonomy & Budgets'|'Agents & Models'/);
-  // One tab, in this order: the model, autonomy, the circuit breaker, then max turns.
+  // One tab, in this order: accounts (Mia's model is chosen in that modal), autonomy, the circuit breaker, then max turns.
   const tab = modal.slice(modal.indexOf("{activeSection === 'Agents' && ("), modal.indexOf("{/* MEMORY & KNOWLEDGE */}"));
   const at = (k) => { const i = tab.indexOf(k); assert.ok(i > 0, k); return i; };
-  assert.ok(at("t('settings.agentsModels.defaultModel')") < at("t('settings.autonomy.autonomy')"));
+  assert.ok(at('<EngineAccounts') < at("t('settings.autonomy.autonomy')"));
+  assert.doesNotMatch(tab, /settings\.agentsModels\.defaultModel/, 'Mia\'s model is chosen in the account modal');
+  assert.match(fs.readFileSync(path.resolve(__dirname, '..', 'src/renderer/src/components/EngineAccounts.tsx'), 'utf8'), /settings\.agentsModels\.defaultModel/);
   assert.ok(at("t('settings.autonomy.autonomy')") < at("t('settings.autonomy.breaker')"));
   assert.ok(at("t('settings.autonomy.breaker')") < at("t('settings.agentsModels.maxTurns')"));
   for (const loc of ['en']) {

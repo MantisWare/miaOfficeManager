@@ -136,6 +136,7 @@ test('the setup terminals are not agents: their exit only tells the step to look
   assert.match(head, /if \(isEngineSetupPty\(id\)\) \{[\s\S]*?send\('engineSetup:changed'[\s\S]*?return;/);
   assert.equal(setup.isEngineSetupPty('engine-setup-install'), true);
   assert.equal(setup.isEngineSetupPty('engine-setup-signin'), true);
+  assert.equal(setup.isEngineSetupPty('engine-setup-codex'), true);
   assert.equal(setup.isEngineSetupPty('god'), false);
 });
 
@@ -225,7 +226,7 @@ test('main, the bridge and the step agree on the setup channels, terminal names 
   const preload = read('src/preload/index.ts');
   const ready = read('src/renderer/src/components/GetMiaReady.tsx');
   const invoked = [...preload.matchAll(/ipcRenderer\.invoke\('(engineSetup:[A-Za-z]+)'/g)].map((m) => m[1]).sort();
-  assert.deepEqual(invoked, ['engineSetup:install', 'engineSetup:saveOpenRouterKey', 'engineSetup:signIn', 'engineSetup:status', 'engineSetup:useApiKey']);
+  assert.deepEqual(invoked, ['engineSetup:codexSignIn', 'engineSetup:install', 'engineSetup:saveOpenRouterKey', 'engineSetup:signIn', 'engineSetup:status', 'engineSetup:useApiKey']);
   for (const ch of invoked) assert.ok(main.includes(`ipcMain.handle('${ch}'`), `main handles ${ch}`);
   const heard = [...preload.matchAll(/ipcRenderer\.on\('(engineSetup:[A-Za-z]+)'/g)].map((m) => m[1]);
   assert.deepEqual(heard, ['engineSetup:changed']);
@@ -235,6 +236,8 @@ test('main, the bridge and the step agree on the setup channels, terminal names 
   const shared = loadTs('src/shared/engineSetup.ts');
   assert.equal(setup.ENGINE_INSTALL_PTY, shared.ENGINE_INSTALL_PTY);
   assert.equal(setup.ENGINE_SIGNIN_PTY, shared.ENGINE_SIGNIN_PTY);
+  assert.equal(setup.ENGINE_CODEX_PTY, shared.ENGINE_CODEX_PTY);
+  assert.match(read('src/renderer/src/components/EngineAccounts.tsx'), /ENGINE_CODEX_PTY/, 'Codex sign in uses the shared terminal name');
   assert.match(ready, /import \{ ENGINE_INSTALL_PTY, ENGINE_SIGNIN_PTY,[^}]*\} from '@shared\/engineSetup';/, 'the step watches the terminals main runs');
   assert.doesNotMatch(ready, /'engine-setup-/, 'no second copy of a terminal name');
   const union = main.match(/ipcMain\.handle\('engineSetup:useApiKey'[^\n]*error\?: ([^;}]+)[;}]/);
