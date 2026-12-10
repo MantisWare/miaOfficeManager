@@ -28,3 +28,24 @@ test('local console lines keep the words and drop picture bytes', () => {
   assert.equal(lines.length, trace.LOCAL_TRACE_LIMIT);
   assert.equal(lines[0].text, 'line 5');
 });
+
+test('each console tab keeps its own lines, and speed is an average', () => {
+  assert.equal(trace.tokensPerSecond(20, 1000), 20);
+  assert.equal(trace.tokensPerSecond(0, 1000), null);
+  assert.equal(trace.tokensPerSecond(10, 0), null);
+  assert.equal(trace.averageTokensPerSecond([10, 30]), 20);
+  assert.equal(trace.averageTokensPerSecond([]), null);
+  let state = trace.emptyConsole();
+  state = trace.pushConsole(state, 'local', 'in', 'hello', 1, null).state;
+  for (let n = 0; n < trace.LOCAL_TRACE_LIMIT + 5; n += 1) {
+    state = trace.pushConsole(state, 'system', 'engine', `engine ${n}`, n, null).state;
+  }
+  const local = state.lines.filter((row) => row.tab === 'local');
+  assert.equal(local.length, 1);
+  assert.equal(local[0].text, 'hello');
+  assert.equal(state.lines.filter((row) => row.tab === 'system').length, trace.LOCAL_TRACE_LIMIT);
+  const rated = trace.pushConsole(state, 'local', 'status', '   ', 9, 12);
+  assert.equal(rated.line, null);
+  assert.equal(trace.consoleRates(rated.state).local, 12);
+  assert.equal(trace.consoleRates(rated.state).cloud, null);
+});

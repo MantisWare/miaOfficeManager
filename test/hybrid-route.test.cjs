@@ -102,6 +102,9 @@ test('Ollama chat disables thinking and only a finished answer counts', () => {
   assert.equal(chat.readChatText({ done: false, message: { content: 'Pong' } }, 'ollama'), '');
   assert.equal(chat.readChatText({ done: true, message: { content: 'Pong.' } }, 'ollama'), 'Pong.');
   assert.equal(chat.readChatText({ choices: [{ message: { content: 'ok' } }] }, 'openai'), 'ok');
+  assert.equal(chat.readChatUsage({ usage: { completion_tokens: 12 } }), 12);
+  assert.equal(chat.readChatUsage({ choices: [] }), null);
+  assert.equal(chat.readChatUsage({ usage: { completion_tokens: 0 } }), null);
 });
 
 test('simple inbox mail can be answered locally; mail, Mia, and long work cannot', () => {

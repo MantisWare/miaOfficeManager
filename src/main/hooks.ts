@@ -114,6 +114,7 @@ import { isQuickBooksConnectorTool, isQuickBooksResourceCall, quickbooksAccess, 
 import { codexFolderCalls, codexMcpArgs, codexMcpName } from '../shared/codexOffice';
 import { handoffContext } from '../shared/safeClear';
 import { ownerQuestionsContext, ownerRequestsContext, stuckCardsContext } from '../shared/ownerRequests';
+import { noteConsole } from './consoleFeed';
 import { lastAssistantLine, lastAssistantText, type SaidLine } from './transcriptText';
 import { stopReasonFor, type OfficeStopReason } from '../shared/officeBreak';
 import { RESTARTED_NOTE } from '../shared/upkeep';
@@ -598,10 +599,20 @@ export class HookServer {
       return {};
     }
     if (event === 'UserPromptSubmit' && agentId && !subagent) this.plan({ kind: 'prompt', agentId });
+    if (event === 'UserPromptSubmit' && !subagent && typeof p.prompt === 'string' && p.prompt.length > 0) {
+      noteConsole('cloud', 'in', p.prompt);
+    }
     // A compaction fires SessionStart (source "compact") in the middle of a run;
     // it keeps the count, or the long runs this cap is for would never hit it.
     if ((event === 'UserPromptSubmit' || (event === 'SessionStart' && p.source !== 'compact')) && agentId && !subagent) this.turnCap.newRun(agentId);
-    if (event === 'Stop' && agentId && !subagent && !p.stop_hook_active) this.plan({ kind: 'turn', agentId });
+    if (event === 'Stop' && agentId && !subagent && !p.stop_hook_active) {
+      this.plan({ kind: 'turn', agentId });
+      const file = this.transcriptPaths.get(agentId);
+      if (file && isClaudeTranscript(file)) {
+        const text = lastAssistantText(file);
+        if (text && text.length > 0) noteConsole('cloud', 'out', text);
+      }
+    }
     // Research can't move its own mail: the app files what needed no answer
     // once its turn ends (hive.fileResearchHandled).
     if (agentId === RESEARCH_ID && !subagent) {

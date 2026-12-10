@@ -9,7 +9,93 @@ export interface LocalTraceLine {
 }
 
 export const LOCAL_TRACE_LIMIT = 200;
+export const CONSOLE_RATE_LIMIT = 20;
 const TEXT_LIMIT = 2000;
+
+export type ConsoleTab = 'local' | 'cloud' | 'system';
+
+export type ConsoleKind = LocalTraceKind | 'log';
+
+export interface ConsoleLine {
+  id: number;
+  at: number;
+  tab: ConsoleTab;
+  kind: ConsoleKind;
+  text: string;
+}
+
+export interface ConsoleRates {
+  local: number | null;
+  cloud: number | null;
+}
+
+export interface ConsoleMemory {
+  lines: ConsoleLine[];
+  id: number;
+  localRates: number[];
+  cloudRates: number[];
+}
+
+export function emptyConsole(): ConsoleMemory {
+  return { lines: [], id: 1, localRates: [], cloudRates: [] };
+}
+
+/** Completion tokens per second, or null when the call did not report both. */
+export function tokensPerSecond(tokens: number, elapsedMs: number): number | null {
+  if (!(tokens > 0) || !(elapsedMs > 0)) return null;
+  const rate = (tokens * 1000) / elapsedMs;
+  if (!Number.isFinite(rate) || !(rate > 0)) return null;
+  return Math.round(rate * 10) / 10;
+}
+
+export function averageTokensPerSecond(samples: readonly number[]): number | null {
+  const kept = samples.filter((n) => n > 0 && Number.isFinite(n));
+  if (kept.length === 0) return null;
+  let sum = 0;
+  for (const n of kept) sum += n;
+  return Math.round((sum / kept.length) * 10) / 10;
+}
+
+export function consoleRates(state: ConsoleMemory): ConsoleRates {
+  return {
+    local: averageTokensPerSecond(state.localRates),
+    cloud: averageTokensPerSecond(state.cloudRates)
+  };
+}
+
+function rememberRate(samples: readonly number[], rate: number | null): number[] {
+  if (rate === null || !(rate > 0)) return [...samples];
+  const next = [...samples, rate];
+  const start = next.length > CONSOLE_RATE_LIMIT ? next.length - CONSOLE_RATE_LIMIT : 0;
+  return next.slice(start);
+}
+
+/** One console tab keeps its own last 200 lines. A rate can be recorded with no line. */
+export function pushConsole(
+  state: ConsoleMemory,
+  tab: ConsoleTab,
+  kind: ConsoleKind,
+  text: string,
+  at: number,
+  rate: number | null = null
+): { state: ConsoleMemory; line: ConsoleLine | null } {
+  const rated: ConsoleMemory = {
+    ...state,
+    localRates: tab === 'local' ? rememberRate(state.localRates, rate) : state.localRates,
+    cloudRates: tab === 'cloud' ? rememberRate(state.cloudRates, rate) : state.cloudRates
+  };
+  const clean = clipTraceText(text);
+  if (!clean) return { state: rated, line: null };
+  const line: ConsoleLine = { id: rated.id, at, tab, kind, text: clean };
+  const same = rated.lines.filter((row) => row.tab === tab);
+  const others = rated.lines.filter((row) => row.tab !== tab);
+  const kept = [...same, line];
+  const start = kept.length > LOCAL_TRACE_LIMIT ? kept.length - LOCAL_TRACE_LIMIT : 0;
+  return {
+    state: { ...rated, id: rated.id + 1, lines: [...others, ...kept.slice(start)] },
+    line
+  };
+}
 
 export function clipTraceText(text: string): string {
   const clean = text.replace(/\r\n/g, '\n').trim();

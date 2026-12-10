@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LocalTraceKind, LocalTraceLine } from '@shared/localTrace';
+import type { ConsoleKind, ConsoleLine, ConsoleRates, ConsoleTab } from '@shared/localTrace';
 import { setLocalConsoleOpen } from './localConsoleOpen';
 
 /** One tab today. Cloud and system logs join this list later. */
-const TABS = ['local'] as const;
+const TABS: readonly ConsoleTab[] = ['local', 'cloud', 'system'];
 const FONT_STEPS = [9, 10, 11, 12, 13, 14, 16];
 const MIN_HEIGHT = 140;
 
-const kindColor: Record<LocalTraceKind, string> = {
+const kindColor: Record<ConsoleKind, string> = {
   in: 'var(--cth-ink)',
   out: 'var(--cth-green-text)',
   status: 'var(--cth-ink-2)',
-  engine: 'var(--cth-ink-3)'
+  engine: 'var(--cth-ink-3)',
+  log: 'var(--cth-ink-3)'
 };
 
 const zoomBtn = {
@@ -30,8 +31,9 @@ function stamp(at: number): string {
 
 export function LocalConsole() {
   const { t } = useTranslation();
-  const [lines, setLines] = useState<LocalTraceLine[]>([]);
-  const [tab, setTab] = useState<(typeof TABS)[number]>('local');
+  const [lines, setLines] = useState<ConsoleLine[]>([]);
+  const [rates, setRates] = useState<ConsoleRates>({ local: null, cloud: null });
+  const [tab, setTab] = useState<ConsoleTab>('local');
   const [height, setHeight] = useState(220);
   const [fontSize, setFontSize] = useState(11);
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -57,16 +59,30 @@ export function LocalConsole() {
   const onResizeUp = (): void => { drag.current = null; };
   useEffect(() => {
     let alive = true;
-    void window.cth.localTrace().then((rows) => { if (alive) setLines(rows); }).catch(() => { if (alive) setLines([]); });
-    const stop = window.cth.onLocalTrace((line) => {
-      setLines((prev) => [...prev, line].slice(-200));
+    const keep = (prev: ConsoleLine[], rows: ConsoleLine[]): ConsoleLine[] => {
+      const map = new Map<number, ConsoleLine>();
+      for (const row of prev) map.set(row.id, row);
+      for (const row of rows) map.set(row.id, row);
+      return [...map.values()].sort((a, b) => a.id - b.id).slice(-600);
+    };
+    void window.cth.consoleSnapshot().then((snap) => {
+      if (!alive) return;
+      setLines((prev) => keep(prev, snap.lines));
+      setRates(snap.rates);
+    }).catch(() => { if (alive) setLines([]); });
+    const stop = window.cth.onConsoleLine((event) => {
+      setRates(event.rates);
+      const line = event.line;
+      if (line) setLines((prev) => keep(prev, [line]));
     });
     return () => { alive = false; stop(); };
   }, []);
+  const shown = lines.filter((line) => line.tab === tab);
+  const rate = tab === 'system' ? null : rates[tab];
   useEffect(() => {
     const node = scroller.current;
     if (node) node.scrollTop = node.scrollHeight;
-  }, [lines]);
+  }, [shown.length, tab]);
   return (
     <div ref={frame} style={{
       position: 'absolute', insetInline: 8, bottom: 8, height, zIndex: 8,
@@ -100,22 +116,30 @@ export function LocalConsole() {
             }}
           >{t(`shell.localConsole.${id}`)}</button>
         ))}
-        <button
-          type="button"
-          onClick={() => setLocalConsoleOpen(false)}
-          aria-label={t('shell.localConsole.close')}
-          title={t('shell.localConsole.close')}
-          style={{
-            marginInlineStart: 'auto', width: 24, height: 24, padding: 0, border: 'none', borderRadius: '50%',
-            cursor: 'pointer', background: 'transparent', color: 'var(--cth-ink-3)', fontSize: 13
-          }}
-        >×</button>
+        <div style={{ marginInlineStart: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+          {rate !== null && (
+            <span
+              title={t('shell.localConsole.rateTip')}
+              style={{ fontFamily: 'var(--cth-font-mono)', fontSize: 12, color: 'var(--cth-ink-2)' }}
+            >{t('shell.localConsole.rate', { n: rate })}</span>
+          )}
+          <button
+            type="button"
+            onClick={() => setLocalConsoleOpen(false)}
+            aria-label={t('shell.localConsole.close')}
+            title={t('shell.localConsole.close')}
+            style={{
+              width: 24, height: 24, padding: 0, border: 'none', borderRadius: '50%',
+              cursor: 'pointer', background: 'transparent', color: 'var(--cth-ink-3)', fontSize: 13
+            }}
+          >×</button>
+        </div>
       </div>
       <div ref={scroller} style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '0 10px 36px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {lines.length === 0 && (
-          <span style={{ fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-2)' }}>{t('shell.localConsole.empty')}</span>
+        {shown.length === 0 && (
+          <span style={{ fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-2)' }}>{t(tab === 'cloud' ? 'shell.localConsole.emptyCloud' : tab === 'system' ? 'shell.localConsole.emptySystem' : 'shell.localConsole.empty')}</span>
         )}
-        {lines.map((line) => (
+        {shown.map((line) => (
           <div key={line.id} style={{ fontFamily: 'var(--cth-font-mono)', fontSize, lineHeight: 1.45, color: kindColor[line.kind], whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
             <span style={{ color: 'var(--cth-ink-3)' }}>{stamp(line.at)} {t(`shell.localConsole.${line.kind}`)} </span>
             {line.text}

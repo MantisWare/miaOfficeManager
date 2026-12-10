@@ -13,6 +13,8 @@ import { resolveCommand, userShellPath } from './shellEnv';
 import { tokenizeCommand } from '../shared/commandLine';
 import type { AgentProvider } from '../shared/agentProvider';
 import { OPENROUTER_ENV, openRouterConfigArgs } from '../shared/codexOffice';
+import { localTraceInput } from '../shared/localTrace';
+import { noteConsole } from './consoleFeed';
 import { tryLocalHidden } from './localRoute';
 
 export interface HiddenModelEngine {
@@ -40,10 +42,23 @@ export async function runHiddenModel(prompt: string, opts: HiddenModelOptions): 
   const local = await tryLocalHidden(prompt, { images: rest.images, accept: acceptLocal });
   if (local?.ok) return local;
   const claudeOpts = rest;
-  if (engine === 'claude') return runHiddenClaude(prompt, claudeOpts);
+  if (engine === 'claude') return cloudCall(prompt, opts.images?.length ?? 0, () => runHiddenClaude(prompt, claudeOpts));
   // Only Claude is shown pictures (its session attaches a pasted path).
   if ((engine !== 'codex' && engine !== 'openrouter') || !opts.noTools || opts.images?.length) return { ok: false, error: 'engine unavailable' };
-  return runHiddenCodex(prompt, opts);
+  return cloudCall(prompt, 0, () => runHiddenCodex(prompt, opts));
+}
+
+function cloudAnswer(result: HiddenClaudeResult): string {
+  if (result.ok && typeof result.text === 'string' && result.text.length > 0) return result.text;
+  if (typeof result.error === 'string' && result.error.length > 0) return result.error;
+  return 'The cloud model did not answer.';
+}
+
+async function cloudCall(prompt: string, pictures: number, run: () => Promise<HiddenClaudeResult>): Promise<HiddenClaudeResult> {
+  noteConsole('cloud', 'in', localTraceInput(prompt, pictures));
+  const result = await run();
+  noteConsole('cloud', 'out', cloudAnswer(result));
+  return result;
 }
 
 /** Use stdin for the prompt: outside text never reaches a shell or the OS

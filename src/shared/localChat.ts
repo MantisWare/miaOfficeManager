@@ -58,6 +58,15 @@ function textOf(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/** Completion tokens from an OpenAI-style body, or null when the server omitted them. */
+export function readChatUsage(raw: unknown): number | null {
+  if (raw === null || typeof raw !== 'object') return null;
+  const usage = (raw as { usage?: { completion_tokens?: unknown } }).usage;
+  const tokens = usage?.completion_tokens;
+  if (typeof tokens !== 'number' || !Number.isFinite(tokens) || !(tokens > 0)) return null;
+  return tokens;
+}
+
 /** Assistant text, or '' when the payload is not a finished answer. */
 export function readChatText(raw: unknown, kind: 'ollama' | 'openai'): string {
   if (raw === null || typeof raw !== 'object') return '';

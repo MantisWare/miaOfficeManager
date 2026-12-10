@@ -11,13 +11,14 @@ import { join } from 'node:path';
 import { readConfig, writeConfig } from './config';
 import { engineBin, installLocalEngine, installLocalModel, setLocalDataDir, weightsPath, weightsReady } from './localDisk';
 import { hardKillTree } from './procKill';
-import { chatPath, openAiChatBody, readChatText, startupStillLoading, type LocalTurn } from '../shared/localChat';
+import { chatPath, openAiChatBody, readChatText, readChatUsage, startupStillLoading, type LocalTurn } from '../shared/localChat';
 import {
   chooseLocalModel, engineArchive, serverLaunch, suggestVisionModel, VISION_OFFERS, visionOffer, weightKind,
   type LocalAiMode, type WeightKind
 } from '../shared/localCatalog';
 import { applyLocalAction, localActions, localPhase, localReady, shouldBootLocal, type LocalAction, type LocalHold, type LocalPhase } from '../shared/localControl';
-import { localTraceInput, pushLocalTrace, type LocalTraceKind, type LocalTraceLine } from '../shared/localTrace';
+import { localTraceInput, tokensPerSecond, type ConsoleLine, type LocalTraceKind, type LocalTraceLine } from '../shared/localTrace';
+import { consoleSnapshot, noteConsole } from './consoleFeed';
 
 const TEXT_MS = 8_000;
 /** Qwen3.5's single token conv eval crashes Metal, and the GPU stays failed
@@ -83,24 +84,23 @@ let boot: Promise<boolean> | null = null;
  *  is not blocked behind a fresh 120s ping. */
 let skipNextStart = false;
 let startGen = 0;
-let traceLines: LocalTraceLine[] = [];
-let traceId = 1;
-let onTrace: ((line: LocalTraceLine) => void) | null = null;
-
-export function setLocalTraceListener(fn: ((line: LocalTraceLine) => void) | null): void {
-  onTrace = fn;
-}
-
 export function localTrace(): LocalTraceLine[] {
-  return traceLines;
+  return consoleSnapshot().lines.flatMap((line) => localLine(line));
 }
 
-function trace(kind: LocalTraceKind, text: string): void {
-  const pushed = pushLocalTrace(traceLines, traceId, kind, text, Date.now());
-  traceLines = pushed.lines;
-  traceId = pushed.id;
-  if (!pushed.line.text) return;
-  try { onTrace?.(pushed.line); } catch { /* the window may already be gone */ }
+function localLine(line: ConsoleLine): LocalTraceLine[] {
+  if (line.tab !== 'local' || line.kind === 'log') return [];
+  return [{ id: line.id, at: line.at, kind: line.kind, text: line.text }];
+}
+
+function trace(kind: LocalTraceKind, text: string, rate: number | null = null): void {
+  noteConsole('local', kind, text, rate);
+}
+
+function replyRate(raw: unknown, started: number): number | null {
+  const tokens = readChatUsage(raw);
+  if (tokens === null) return null;
+  return tokensPerSecond(tokens, Date.now() - started);
 }
 
 function watchEngine(stream: Readable | null): void {
@@ -111,7 +111,7 @@ function watchEngine(stream: Readable | null): void {
     pending += chunk;
     const parts = pending.split('\n');
     pending = parts.pop() ?? '';
-    for (const line of parts) trace('engine', line);
+    for (const line of parts) noteConsole('system', 'engine', line);
   });
 }
 
@@ -265,6 +265,7 @@ async function ping(port: number, model: string): Promise<boolean> {
   while (Date.now() < deadline) {
     if (!alive()) return false;
     try {
+      const started = Date.now();
       const res = await fetch(`http://127.0.0.1:${port}${chatPath()}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -289,8 +290,9 @@ async function ping(port: number, model: string): Promise<boolean> {
           : `The model did not answer (${res.status}).`);
         return false;
       }
-      const text = readChatText(await res.json(), 'openai');
-      trace('out', text.length > 0 ? text : 'The model sent an empty reply.');
+      const raw: unknown = await res.json();
+      const text = readChatText(raw, 'openai');
+      trace('out', text.length > 0 ? text : 'The model sent an empty reply.', replyRate(raw, started));
       return text.length > 0;
     } catch {
       if (!alive()) return false;
@@ -407,6 +409,7 @@ export async function localComplete(prompt: string, images?: string[]): Promise<
   }];
   const ms = images && images.length > 0 ? VISION_MS : TEXT_MS;
   trace('in', localTraceInput(prompt, images?.length ?? 0));
+  const sentAt = Date.now();
   try {
     const res = await fetch(`http://127.0.0.1:${port}${chatPath()}`, {
       method: 'POST',
@@ -419,13 +422,15 @@ export async function localComplete(prompt: string, images?: string[]): Promise<
       killChildFromFailure();
       return null;
     }
-    const text = readChatText(await res.json(), 'openai');
+    const raw: unknown = await res.json();
+    const text = readChatText(raw, 'openai');
+    const rate = replyRate(raw, sentAt);
     if (text.length === 0) {
-      trace('out', 'The model sent an empty reply.');
+      trace('out', 'The model sent an empty reply.', rate);
       killChildFromFailure();
       return null;
     }
-    trace('out', text);
+    trace('out', text, rate);
     return text;
   } catch {
     trace('out', 'The model did not answer.');

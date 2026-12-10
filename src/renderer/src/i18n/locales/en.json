@@ -1918,11 +1918,18 @@
       "out": "Out",
       "status": "Status",
       "engine": "Engine",
+      "cloud": "Cloud",
+      "system": "System",
+      "log": "Log",
       "empty": "Nothing from the local model yet.",
+      "emptyCloud": "Nothing from a cloud model yet.",
+      "emptySystem": "No system log yet.",
       "close": "Close",
       "zoomOut": "Smaller text",
       "zoomIn": "Larger text",
-      "resize": "Drag to resize"
+      "resize": "Drag to resize",
+      "rate": "{{n}} /s",
+      "rateTip": "Average tokens per second"
     },
     "localModel": {
       "off": "Local off",

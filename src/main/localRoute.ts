@@ -4,6 +4,7 @@
  */
 import { settleLocalInbox, type InboxVerdict } from '../shared/localDesk';
 import { gradeBatch, type GradeMessage, type LocalReply } from '../shared/hybridGrade';
+import { noteConsole } from './consoleFeed';
 import { localComplete, localPrepare, readImageBase64 } from './localRuntime';
 
 export interface RouteSample {
@@ -105,6 +106,7 @@ export async function tryLocalInbox(input: {
     const preview = gradeBatch({ isGod: input.isGod, ready: true, vision: true, messages: input.messages });
     if (!preview.ok) {
       note({ ts: Date.now(), route: 'cloud', reason: preview.reason, model: null, agentId: input.agentId });
+      noteConsole('local', 'status', `Inbox stayed on the cloud (${preview.reason}).`);
       return { verdict: 'cloud', reason: preview.reason, replies: [] };
     }
     const status = await localPrepare();
@@ -118,6 +120,7 @@ export async function tryLocalInbox(input: {
     });
     const route = settled.verdict === 'handled' ? 'local' : triedLocal(settled.reason, settled.verdict) ? 'local-cloud' : 'cloud';
     note({ ts: Date.now(), route, reason: settled.reason, model: status.model, agentId: input.agentId });
+    if (settled.verdict !== 'handled') noteConsole('local', 'status', `Inbox stayed on the cloud (${settled.reason}).`);
     return settled;
   } catch {
     note({ ts: Date.now(), route: 'local-cloud', reason: 'local-failed', model: null, agentId: input.agentId });

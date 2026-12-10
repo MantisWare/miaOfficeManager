@@ -116,7 +116,8 @@ import { RUN_COMPARE_MODEL, RUN_COMPARE_TIMEOUT_MS, RunCompare } from './runComp
 import { runHiddenModel, setHiddenOpenRouterKey } from './hiddenModel';
 import { uncoupleWorkerModel } from '../shared/modelTiers';
 import { enableLocalRouter, routeSummary, setRouteRecorder, tryLocalInbox } from './localRoute';
-import { bootLocal, localCommand, localStatus, localTrace, setLocalDataDir, setLocalMode, setLocalModel, setLocalTraceListener, shutdownLocal, startLocalEngine, startLocalPull } from './localRuntime';
+import { captureProcessConsole, consoleSnapshot, noteCloudUsage, setConsoleListener } from './consoleFeed';
+import { bootLocal, localCommand, localStatus, localTrace, setLocalDataDir, setLocalMode, setLocalModel, shutdownLocal, startLocalEngine, startLocalPull } from './localRuntime';
 import { CASE_DRAFT_TIMEOUT_MS, CaseStudyService, caseInput, savePaths } from './caseStudy';
 import { readSiteLogo } from './siteLogo';
 import type { CaseFont } from '../shared/caseStudy';
@@ -5278,6 +5279,7 @@ ipcMain.handle('local:setModel', (_evt, id: unknown) => {
 ipcMain.handle('local:pull', (_evt, id: unknown) => startLocalPull(typeof id === 'string' ? id : ''));
 ipcMain.handle('local:installEngine', () => startLocalEngine());
 ipcMain.handle('local:trace', () => localTrace());
+ipcMain.handle('console:snapshot', () => consoleSnapshot());
 ipcMain.handle('local:command', async (_evt, action: unknown) => {
   if (action !== 'start' && action !== 'pause' && action !== 'resume' && action !== 'stop' && action !== 'restart') {
     return { ok: false as const };
@@ -7779,12 +7781,17 @@ function bootstrapHiveServices(): void {
   // failure just leaves telemetry off (transcript reconciler stays). No breaker.start():
   // the breaker is POLICY-only, ticked by the heartbeat beat (#1, ships disabled).
   void telemetry.start().then((r) => {
-    if (r.ok && r.endpoint) { hive.setOtelEndpoint(r.endpoint, (agentId) => telemetry.tokenFor(agentId)); console.log('[telemetry] collector listening', r.endpoint); }
+    if (r.ok && r.endpoint) {
+      hive.setOtelEndpoint(r.endpoint, (agentId) => telemetry.tokenFor(agentId));
+      telemetry.onAgentUsage((sample) => noteCloudUsage(sample.agentId, sample.output, sample.ts));
+      console.log('[telemetry] collector listening', r.endpoint);
+    }
     else console.error('[telemetry] collector failed to start:', r.error);
   });
   setLocalDataDir(app.getPath('userData'));
-  setLocalTraceListener((line) => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('local:trace', line);
+  captureProcessConsole();
+  setConsoleListener((event) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('console:line', event);
   });
   bootLocal();
   memory.start(); // init shared palace + mine loop (no-op without mempalace)
