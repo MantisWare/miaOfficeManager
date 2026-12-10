@@ -13,14 +13,17 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
-test('the release workflow builds Mac, and Windows as a beta that never blocks it', () => {
-  // Owner, 2026-10-04 (docs/designs/windows-11-installer.md): Windows returns as a
-  // beta; it replaces the Mac only rule of 2026-09-24. Linux stays off.
+test('the release workflow dry-builds Mac, and Windows as a beta that never blocks it', () => {
+  // Local publish scripts are the release path; CI is workflow_dispatch dry-build only.
   const yml = read('.github/workflows/release.yml');
+  assert.match(yml, /workflow_dispatch:/);
+  assert.doesNotMatch(yml, /push:\s*\n\s*tags:/);
+  assert.doesNotMatch(yml, /softprops\/action-gh-release/);
   const live = yml.split('\n').filter((l) => !l.trim().startsWith('#'));
   const oses = live.map((l) => /^\s*- os:\s*(\S+)/.exec(l)).filter(Boolean).map((m) => m[1]);
   assert.deepEqual(oses, ['macos-latest', 'windows-2022']);
   assert.match(yml, /continue-on-error: \$\{\{ matrix\.os == 'windows-2022' \}\}/);
+  assert.match(yml, /args: --win --x64 --arm64/);
 });
 
 test('the release workflow signs from its own keychain, never CSC_LINK', () => {
@@ -39,8 +42,8 @@ test('the release workflow signs from its own keychain, never CSC_LINK', () => {
   const pack = live.slice(live.indexOf('- name: Package installers'), live.indexOf('- name: Generate checksums'));
   assert.match(pack, /unset CSC_LINK CSC_KEY_PASSWORD\n\s*npx electron-builder/);
   assert.doesNotMatch(pack, /CSC_LINK:|CSC_KEY_PASSWORD:/);
-  // A tag, and only a tag, requires the Developer ID: a missing secret stops the release (see the hook tests below).
-  assert.match(pack, /REQUIRE_DEVELOPER_ID: \$\{\{ matrix\.os == 'macos-latest' && github\.ref_type == 'tag' && '1' \|\| '' \}\}/);
+  // Dry-build never requires Developer ID; local publish-mac.sh --publish does.
+  assert.match(pack, /REQUIRE_DEVELOPER_ID: ''/);
 });
 
 test('RELEASE.md advertises the Mac DMG, and Windows only inside its strippable section', () => {
@@ -59,9 +62,10 @@ test('RELEASE.md advertises the Mac DMG, and Windows only inside its strippable 
     assert.match(text, /signed with an Apple Developer ID and notarized by Apple/, `${name} says the app is notarized`);
   }
   const win = (md.match(/<!-- windows -->([\s\S]*?)<!-- \/windows -->/) ?? [])[1] ?? '';
-  assert.match(win, /`MiaOfficeManager-[^`]+-win-x64-setup\.exe`\]\(https:\/\/github\.com\/MantisWare\/miaOfficeManager\/releases\/download\/v/, 'tag pinned');
+  assert.match(win, /`MiaOfficeManager-[^`]+-win-x64-setup\.exe`\]\(https:\/\/github\.com\/MantisWare\/miaOfficeManager\/releases\/download\/v/, 'x64 tag pinned');
+  assert.match(win, /`MiaOfficeManager-[^`]+-win-arm64-setup\.exe`\]\(https:\/\/github\.com\/MantisWare\/miaOfficeManager\/releases\/download\/v/, 'arm64 tag pinned');
   assert.match(win, /More info\*\*, then \*\*Run anyway/);
-  assert.match(win, /ARM PCs aren't supported/);
+  assert.doesNotMatch(win, /ARM PCs aren't supported/);
 });
 
 test('the afterSign hook seals an unsigned Mac app ad hoc, and only then', () => {
@@ -168,9 +172,10 @@ test('a tagged release without the Developer ID certificate fails, a dry build d
   let submitted = 0;
   const { run, calls } = loadHook(t, async () => { submitted++; });
   Object.assign(process.env, { CI: 'true', REQUIRE_DEVELOPER_ID: '1' });
-  await assert.rejects(run(), /a tagged release must be signed with the Developer ID certificate, but none was imported/);
-  assert.deepEqual(calls, [], 'nothing is sealed ad hoc or stapled');
+  await assert.rejects(run(), /a published Mac build must be signed with the Developer ID certificate/);
+  assert.ok(calls.every((c) => c.startsWith('security find-identity')), 'only the identity probe runs; nothing is sealed ad hoc or stapled');
   delete process.env.REQUIRE_DEVELOPER_ID;
+  calls.length = 0;
   await run(); // a dry build without the cert goes on
   assert.equal(submitted, 0, 'a dry build without credentials is not notarized');
   process.env.REQUIRE_DEVELOPER_ID = '1';

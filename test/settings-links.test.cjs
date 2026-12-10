@@ -42,7 +42,7 @@ test('a mia: link names only our own places; anything else is words', () => {
   assert.deepEqual(parsePlace('mia:member/nick/access/email'), { kind: 'member', agentId: 'nick', card: 'email' });
   // The Access tab alone and each of its sections (owner, 2026-12-01: "her Access tab" for a connector opened Settings).
   assert.deepEqual(parsePlace('mia:member/pam/access'), { kind: 'member', agentId: 'pam', card: 'access' });
-  for (const section of ['connectors', 'integrations', 'schedules'])
+  for (const section of ['connectors', 'integrations', 'data-connections', 'schedules'])
     assert.deepEqual(parsePlace(`mia:member/pam/access/${section}`), { kind: 'member', agentId: 'pam', card: section }, section);
   for (const bad of ['mia:settings/voice', 'mia:settings/skills', 'mia:settings/connections/slack', 'mia:settings/agents/mailboxes', 'mia:settings/connections/claude-connectors/add',
     'mia:settings/nope', 'mia:member/../x/access/email', 'mia:member/nick/access/billing', 'mia:member/nick/access/connectors/x', 'mia:elsewhere', 'https://example.com', '', null])
@@ -234,10 +234,11 @@ test('wiring: a button opens Settings at the group or a member\'s Access tab at 
   assert.match(read('src/renderer/src/store/store.ts'), /ccTabRequest: \{ tab: 'capabilities', seq \},\s+\.\.\.personTab\('capabilities'\),\s+accessRequest: \{ agentId, \.\.\.\(section \? \{ section \} : \{\}\), seq:/);
   const caps = read('src/renderer/src/components/CapabilitiesTab.tsx');
   assert.match(caps, /setCollapsed\(\(c\) => \(\{ \.\.\.c, \[section\]: false \}\)\);/, 'the linked section unfolds');
-  assert.match(caps, /const ref = \{ email: emailRef, connectors: connectorsRef, integrations: integrationsRef, schedules: schedulesRef \}\[scrollToSection\];/, 'and comes into view');
+  assert.match(caps, /const ref = \{ email: emailRef, connectors: connectorsRef, integrations: integrationsRef, 'data-connections': dataConnectionsRef, schedules: schedulesRef \}\[scrollToSection\];/, 'and comes into view');
   for (const g of ['email', 'connectors', 'integrations', 'schedules']) assert.match(caps, new RegExp(`<div ref=\\{${g}Ref\\} data-${g}-group`), g);
+  assert.match(caps, /<div ref=\{dataConnectionsRef\} data-data-connections-group/, 'data connections');
   assert.match(read('src/renderer/src/markdown/PlaceChip.tsx'), /useStore\.getState\(\)\.openAgentAccess\(place\.agentId, place\.card === 'access' \? undefined : place\.card\)/);
-  assert.match(placeLinkRule(), /A member's Access tab is mia:member\/<their id>\/access, and one section of it mia:member\/<their id>\/access\/<section>, the sections email, connectors, integrations, schedules/, 'Mia is told every Access tab link');
+  assert.match(placeLinkRule(), /A member's Access tab is mia:member\/<their id>\/access, and one section of it mia:member\/<their id>\/access\/<section>, the sections email, connectors, integrations, data-connections, schedules/, 'Mia is told every Access tab link');
   assert.match(placeLinkRule(), /a connector not yet connected to Claude is connected first in Settings, Connections, Claude connectors, so link that too/, 'and still links Settings when the connector is not connected yet');
   assert.match(read('src/renderer/src/components/FileChip.tsx'), /fileChip=\{paths\.length \? fileChip : undefined\} placeLinks folderTeam=\{team\} \/>/, 'agent text spots words; documents do not');
   for (const loc of ['en']) assert.ok(JSON.parse(read(`src/renderer/src/i18n/locales/${loc}.json`)).markdown.openPlace.includes('{{place}}'), loc);

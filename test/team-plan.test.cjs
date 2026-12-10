@@ -43,6 +43,29 @@ test('agents sharing a folder name ask for it once', () => {
   assert.deepEqual(folderNames([kelly, twin]), ['Customers']);
 });
 
+test('unchecking a manager reparents their reports onto Mia', () => {
+  const nick = agent('nick', { folder: 'IT' });
+  const qa = agent('creed', { folder: 'Quality', reportsTo: 'nick' });
+  const security = agent('sadiq', { folder: 'Security', reportsTo: 'nick' });
+  const folders = {
+    root: '/D/Pho',
+    byFolder: { IT: '/D/Pho/IT', Quality: '/D/Pho/Quality', Security: '/D/Pho/Security' }
+  };
+  const kept = teamPlan([nick, qa, security], { nick: true, creed: true, sadiq: true }, folders, {});
+  assert.equal(kept.ok, true);
+  assert.deepEqual(kept.team, [
+    { agentId: 'nick', folder: '/D/Pho/IT' },
+    { agentId: 'creed', folder: '/D/Pho/Quality', reportsTo: 'nick' },
+    { agentId: 'sadiq', folder: '/D/Pho/Security', reportsTo: 'nick' }
+  ]);
+  const dropped = teamPlan([nick, qa, security], { nick: false, creed: true, sadiq: true }, folders, {});
+  assert.equal(dropped.ok, true);
+  assert.deepEqual(dropped.team, [
+    { agentId: 'creed', folder: '/D/Pho/Quality' },
+    { agentId: 'sadiq', folder: '/D/Pho/Security' }
+  ]);
+});
+
 test('the pack\'s default picks start checked, and only those', () => {
   assert.deepEqual(initialPicks(pack), { oscar: true, pam: true, kelly: true, creed: false });
 });

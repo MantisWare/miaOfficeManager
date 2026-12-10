@@ -32,7 +32,7 @@ const WINDOWS_BLOCK = /<!-- windows -->[\s\S]*?<!-- \/windows -->\n?/g;
 
 /** True when this tag publishes Windows files, given the files that were built. */
 function shipsWindows(names, tag, windowsSwitch) {
-  const built = names.some((n) => /-win-x64-setup\.exe$/.test(n)) && names.includes('latest.yml');
+  const built = names.some((n) => /-win-(x64|arm64)-setup\.exe$/.test(n)) && names.includes('latest.yml');
   const allowed = String(tag).includes('-') || windowsSwitch === 'on';
   return built && allowed;
 }

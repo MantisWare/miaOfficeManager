@@ -11,6 +11,7 @@ const assets = [
   { name: 'MiaOfficeManager-0.5.0-mac-arm64.zip', browser_download_url: 'https://github.com/x/y/releases/download/v0.5.0/MiaOfficeManager-0.5.0-mac-arm64.zip' },
   { name: 'MiaOfficeManager-0.5.0-mac-x64.dmg', browser_download_url: 'https://github.com/x/y/releases/download/v0.5.0/MiaOfficeManager-0.5.0-mac-x64.dmg' },
   { name: 'MiaOfficeManager-0.5.0-win-x64-setup.exe', browser_download_url: 'https://github.com/x/y/releases/download/v0.5.0/MiaOfficeManager-0.5.0-win-x64-setup.exe' },
+  { name: 'MiaOfficeManager-0.5.0-win-arm64-setup.exe', browser_download_url: 'https://github.com/x/y/releases/download/v0.5.0/MiaOfficeManager-0.5.0-win-arm64-setup.exe' },
   { name: 'MiaOfficeManager-0.5.0-win-x64-portable.exe', browser_download_url: 'https://github.com/x/y/releases/download/v0.5.0/MiaOfficeManager-0.5.0-win-x64-portable.exe' },
   { name: 'MiaOfficeManager-0.5.0-linux-x86_64.AppImage', browser_download_url: 'https://github.com/x/y/releases/download/v0.5.0/MiaOfficeManager-0.5.0-linux-x86_64.AppImage' },
   { name: 'latest-mac.yml', browser_download_url: 'https://github.com/x/y/releases/download/v0.5.0/latest-mac.yml' }
@@ -22,6 +23,7 @@ test('picks the dmg for the running mac arch, not the zip', () => {
 });
 test('picks the installer on windows, never the portable', () => {
   assert.match(pickDownloadAsset(assets, 'win32', 'x64'), /win-x64-setup\.exe$/);
+  assert.match(pickDownloadAsset(assets, 'win32', 'arm64'), /win-arm64-setup\.exe$/);
 });
 test('picks the AppImage on linux', () => {
   assert.match(pickDownloadAsset(assets, 'linux', 'x64'), /AppImage$/);
