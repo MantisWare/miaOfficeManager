@@ -1919,7 +1919,10 @@
       "status": "Status",
       "engine": "Engine",
       "empty": "Nothing from the local model yet.",
-      "close": "Close"
+      "close": "Close",
+      "zoomOut": "Smaller text",
+      "zoomIn": "Larger text",
+      "resize": "Drag to resize"
     },
     "localModel": {
       "off": "Local off",

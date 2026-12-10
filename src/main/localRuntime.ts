@@ -20,6 +20,17 @@ import { applyLocalAction, localActions, localPhase, localReady, shouldBootLocal
 import { localTraceInput, pushLocalTrace, type LocalTraceKind, type LocalTraceLine } from '../shared/localTrace';
 
 const TEXT_MS = 8_000;
+/** Qwen3.5's single token conv eval crashes Metal, and the GPU stays failed
+ *  until the Mac restarts. The ordinary convolution does the same step. */
+const QWEN35_CONV_PATCH = [
+  'try:',
+  '    import mlx_vlm.models.qwen3_5.language as language',
+  '    language.Qwen3_5GatedDeltaNet._causal_conv1d_decode = lambda self, conv_input: self.conv1d(conv_input)',
+  'except Exception:',
+  '    pass',
+  'from mlx_vlm.server import main',
+  'raise SystemExit(main())'
+].join('\n');
 const VISION_MS = 20_000;
 const STARTUP_MS = 120_000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -272,7 +283,10 @@ async function ping(port: number, model: string): Promise<boolean> {
       }
       trace('in', prompt);
       if (!res.ok) {
-        trace('out', `The model did not answer (${res.status}).`);
+        const detail = await res.text().catch(() => '');
+        trace('out', detail.includes('METAL')
+          ? 'Metal failed while running the model. Restart the Mac, then start it again.'
+          : `The model did not answer (${res.status}).`);
         return false;
       }
       const text = readChatText(await res.json(), 'openai');
@@ -330,11 +344,16 @@ async function startIfAllowed(): Promise<boolean> {
       gguf: join(weightsDir, offer.ggufFile),
       mmproj: join(weightsDir, offer.mmprojFile)
     });
-    const proc = spawn(launch.command, launch.args, {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-      env: { ...process.env, PYTHONUNBUFFERED: '1' }
-    });
+    const mlx = current === 'mlx';
+    const proc = spawn(
+      mlx ? join(launch.command, '..', 'python') : launch.command,
+      mlx ? ['-c', QWEN35_CONV_PATCH, ...launch.args] : launch.args,
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        env: { ...process.env, PYTHONUNBUFFERED: '1' }
+      }
+    );
     const pid = proc.pid;
     if (!pid) { proc.kill(); return false; }
     child = { pid, port, modelId: pick.id, modelPath: weightsDir, proc };
