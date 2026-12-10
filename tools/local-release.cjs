@@ -68,9 +68,13 @@ function rewriteReleaseMarkdown(markdown, fromVersion, toVersion) {
   if (winBlock.test(text)) {
     text = text.replace(winBlock, windowsReleaseSection(toVersion));
   }
-  // Broad replace of the prior release version after the Windows block is rewritten.
+  // Only release tokens: tags (vX.Y.Z), artifact names (-X.Y.Z-), and the
+  // what's-new heading. A global replace would rewrite prose such as
+  // "On 0.2.5 or older" once the package version reaches that number.
   const escaped = fromVersion.replace(/\./g, '\\.');
-  text = text.replace(new RegExp(escaped, 'g'), toVersion);
+  text = text.replace(new RegExp(`v${escaped}(?!\\d)`, 'g'), `v${toVersion}`);
+  text = text.replace(new RegExp(`-${escaped}-`, 'g'), `-${toVersion}-`);
+  text = text.replace(new RegExp(`(What's new in )${escaped}(?!\\d)`, 'g'), `$1${toVersion}`);
   return text;
 }
 
@@ -163,21 +167,28 @@ function artifactGlobs(platform) {
   return ['*-win-*-setup.exe', '*-win-*-setup.exe.blockmap', 'latest.yml'];
 }
 
-function listDistArtifacts(platform) {
-  const dist = path.join(ROOT, 'dist');
-  if (!fs.existsSync(dist)) return [];
-  const names = fs.readdirSync(dist);
+function selectReleaseFiles(names, platform, version) {
   const patterns = artifactGlobs(platform).map((g) => {
     const re = g
       .replace(/\./g, '\\.')
       .replace(/\*/g, '.*');
     return new RegExp(`^${re}$`);
   });
-  return names.filter((n) => patterns.some((re) => re.test(n))).map((n) => path.join(dist, n));
+  return names.filter((n) => {
+    if (!patterns.some((re) => re.test(n))) return false;
+    if (/^latest(-mac|-linux)?\.yml$/.test(n)) return true;
+    return n.includes(`-${version}-`);
+  });
+}
+
+function listDistArtifacts(platform, version) {
+  const dist = path.join(ROOT, 'dist');
+  if (!fs.existsSync(dist)) return [];
+  return selectReleaseFiles(fs.readdirSync(dist), platform, version).map((n) => path.join(dist, n));
 }
 
 function writeChecksums(platform, version) {
-  const files = listDistArtifacts(platform).filter((p) => /\.(dmg|zip|exe)$/.test(p));
+  const files = listDistArtifacts(platform, version).filter((p) => /\.(dmg|zip|exe)$/.test(p));
   if (!files.length) throw new Error(`no ${platform} installers found in dist/`);
   const lines = [];
   for (const file of files) {
@@ -237,7 +248,7 @@ function commitPushTagRelease(platform, version, { publish }) {
   }
 
   const uploads = [
-    ...listDistArtifacts(platform),
+    ...listDistArtifacts(platform, version),
     path.join(ROOT, 'dist', `SHA256SUMS-${platform}.txt`)
   ].filter((p) => fs.existsSync(p));
   if (!uploads.length) throw new Error('nothing to upload');
@@ -261,7 +272,7 @@ function runRelease(options) {
   run('pnpm', ['run', 'build']);
   packagePlatform(platform, { publish, allowUnsigned });
   writeChecksums(platform, toVersion);
-  const artifacts = listDistArtifacts(platform);
+  const artifacts = listDistArtifacts(platform, toVersion);
   console.log(`artifacts:\n${artifacts.map((p) => `  ${p}`).join('\n')}`);
   commitPushTagRelease(platform, toVersion, { publish });
   if (publish) console.log(`published ${platform} assets to v${toVersion}`);
@@ -289,6 +300,7 @@ module.exports = {
   parseArgs,
   winInstallerArch,
   windowsReleaseSection,
+  selectReleaseFiles,
   runRelease,
   main
 };

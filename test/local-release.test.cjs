@@ -6,7 +6,8 @@ const {
   bumpSemver,
   rewriteReleaseMarkdown,
   parseArgs,
-  winInstallerArch
+  winInstallerArch,
+  selectReleaseFiles
 } = require('../tools/local-release.cjs');
 
 test('bumpSemver patches and minors without inventing prerelease math', () => {
@@ -54,6 +55,8 @@ test('rewriteReleaseMarkdown retargets versions and advertises both Windows arch
 <!-- /windows -->
 
 [Source code (zip)](https://github.com/MantisWare/miaOfficeManager/archive/refs/tags/v0.1.10.zip)
+
+**On 0.2.5 or older?** Those versions stay on that sentence.
 `;
   const out = rewriteReleaseMarkdown(input, '0.1.10', '0.2.0');
   assert.match(out, /# MiaOfficeManager v0\.2\.0/);
@@ -66,6 +69,50 @@ test('rewriteReleaseMarkdown retargets versions and advertises both Windows arch
   assert.doesNotMatch(out, /ARM PCs aren't supported/);
   assert.match(out, /\*\*Keep this bullet\.\*\*/);
   assert.doesNotMatch(out, /0\.1\.10/);
+  assert.match(out, /On 0\.2\.5 or older/);
+});
+
+test('rewriteReleaseMarkdown does not rewrite a historical version sentence', () => {
+  const input = '# MiaOfficeManager v0.2.5\n\n## What\'s new in 0.2.5\n\n**On 0.2.5 or older?** Stay.\n\n[`MiaOfficeManager-0.2.5-mac-universal.dmg`](https://github.com/MantisWare/miaOfficeManager/archive/refs/tags/v0.2.5.zip)\n';
+  const out = rewriteReleaseMarkdown(input, '0.2.5', '0.2.6');
+  assert.match(out, /# MiaOfficeManager v0\.2\.6/);
+  assert.match(out, /What's new in 0\.2\.6/);
+  assert.match(out, /MiaOfficeManager-0\.2\.6-mac-universal\.dmg/);
+  assert.match(out, /tags\/v0\.2\.6\.zip/);
+  assert.match(out, /On 0\.2\.5 or older/);
+});
+
+test('selectReleaseFiles keeps this version and drops leftovers in dist', () => {
+  const names = [
+    'MiaOfficeManager-0.1.10-mac-universal.dmg',
+    'MiaOfficeManager-0.1.9-mac-universal.dmg',
+    'MiaOfficeManager-0.1.10-mac-universal.zip',
+    'MiaOfficeManager-0.1.10-mac-universal.dmg.blockmap',
+    'MiaOfficeManager-0.1.9-mac-universal.zip.blockmap',
+    'latest-mac.yml',
+    'latest.yml',
+    'MiaOfficeManager-0.1.10-win-x64-setup.exe',
+    'builder-debug.yml'
+  ];
+  assert.deepEqual(selectReleaseFiles(names, 'mac', '0.1.10').sort(), [
+    'MiaOfficeManager-0.1.10-mac-universal.dmg',
+    'MiaOfficeManager-0.1.10-mac-universal.dmg.blockmap',
+    'MiaOfficeManager-0.1.10-mac-universal.zip',
+    'latest-mac.yml'
+  ].sort());
+  assert.deepEqual(selectReleaseFiles([
+    'MiaOfficeManager-0.1.10-win-x64-setup.exe',
+    'MiaOfficeManager-0.1.10-win-arm64-setup.exe',
+    'MiaOfficeManager-0.1.9-win-x64-setup.exe',
+    'MiaOfficeManager-0.1.10-win-x64-setup.exe.blockmap',
+    'latest.yml',
+    'latest-mac.yml'
+  ], 'win', '0.1.10').sort(), [
+    'MiaOfficeManager-0.1.10-win-arm64-setup.exe',
+    'MiaOfficeManager-0.1.10-win-x64-setup.exe',
+    'MiaOfficeManager-0.1.10-win-x64-setup.exe.blockmap',
+    'latest.yml'
+  ].sort());
 });
 
 test('rewriteReleaseMarkdown is a no-op when versions match', () => {
