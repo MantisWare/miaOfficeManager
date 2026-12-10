@@ -19,11 +19,14 @@ import { MAX_AGENT_TOKEN_CAP } from '../shared/tokenCaps';
 import { expandTilde, normalizeHiveHome } from './fs';
 import { isHeldRename, RENAME_RETRY_MS, sleepSync, writeFileAtomic } from './atomicFile';
 import type { IntegrationRecord } from '../shared/integrations';
+import type { DataConnectionRecord } from '../shared/dataConnections';
 import { randomUUID } from 'node:crypto';
 import { businessFolderHeldBy, businessKeySet, installKeySet, officeIdIn, officesWith, pick, settingsIn, type OfficeEntry, type OfficeSettings } from './officeKeys';
 import { ensureOfficeId, readOfficeId } from './officeFile';
 import { homeFolderStatus } from './homeFolder';
 import { claudeJsonFile, claudeSettingsDir } from './claudeHome';
+import { MODEL_GOD, workerModelForRole } from '../shared/modelTiers';
+import type { LocalAiSettings } from '../shared/localCatalog';
 
 /** A recurring schedule. The type and every rule about it (ownership, next run,
  *  what a run sends) live in shared/missions.ts so main, preload and the
@@ -268,7 +271,7 @@ export interface HarnessConfig {
   officeFolder?: string;
   /** The starter team picked during onboarding, each with the ABSOLUTE folder it
    *  works in (Decisions 44, 47). The running office starts agents from this. */
-  businessTeam?: Array<{ agentId: string; folder: string }>;
+  businessTeam?: Array<{ agentId: string; folder: string; reportsTo?: string }>;
   /** Set once the onboarding team has been started, so it is started once. */
   businessTeamStarted?: boolean;
   /** Research, the one team member on the internet (shared/research.ts). */
@@ -305,8 +308,11 @@ export interface HarnessConfig {
   autoMode: boolean;
   /** The command we run when spawning a new agent. */
   defaultCommand: string;
-  /** Default model for newly spawned agents (e.g. 'claude-sonnet-4-6[1m]'); unset = CLI default. */
+  /** Older offices stored one model for every member. Spawn ignores it for
+   *  Claude workers: they use the role ladder unless their command names a model. */
   defaultModel?: string;
+  /** On-device model for small tasks. Missing mode means Auto. */
+  localAi?: LocalAiSettings;
   /** Which provider powers the GOD orchestrator ("Mia"). The persona is
    *  constant; only its engine is selectable. Default 'claude'. Eligible providers
    *  are those that can receive inbox (claude/codex/gemini). */
@@ -421,6 +427,9 @@ export interface HarnessConfig {
    *  handle, never the secret value (secrets live encrypted in a separate file via
    *  Electron safeStorage — see src/main/integrations.ts). Default []. */
   integrations?: IntegrationRecord[];
+  /** Warehouses and databases (docs/superpowers/specs/2026-12-09-data-connections-design.md).
+   *  Metadata only. The secret is `dc:<id>` in the encrypted store. Default []. */
+  dataConnections?: DataConnectionRecord[];
   /** Circuit-breaker thresholds (Lane A #6.6b). Unset = conservative defaults. */
   circuitBreaker?: CircuitBreakerConfig;
   /** Company knowledge (the Knowledge Graph store). Default ON. */
@@ -472,11 +481,12 @@ const DEFAULTS: HarnessConfig = {
   defaultCommand: 'claude',
   godProvider: 'claude',
   godModel: 'claude-opus-5-5',
-  // Global default model for every agent that hasn't picked one explicitly — wins
-  // over the role-based tiers (modelForRole) in the spawn handler, so all agents
-  // (incl. god) default to Fable 5. A per-agent model choice still overrides it.
+  // No longer applied to Claude workers. modelForRole picks Haiku or Sonnet.
+  // Mia uses godModel. A command that already passes --model still wins.
   defaultModel: 'claude-fable-5',
+  localAi: { mode: 'auto' },
   integrations: [],
+  dataConnections: [],
   embeddingModel: 'minilm',
   missions: [OPS_STANDUP_MISSION],
   // On from setup (owner, 2026-10-29); a saved choice, either way, is kept.
@@ -887,13 +897,6 @@ export function resetConfig(): HarnessConfig {
   return { ...DEFAULTS };
 }
 
-/** Model ids by tier (Lane A #6.4). Kept in sync with the claude list in
- *  src/shared/modelCatalog.json, which `agentModels()` in
- *  src/renderer/src/store/config.ts reads. */
-const MODEL_GOD = 'claude-opus-5-5';                  // orchestration — highest capability
-const MODEL_WORKER = 'claude-sonnet-4-6';             // general execution
-const MODEL_HELPER = 'claude-haiku-4-5-20251001';     // narrow, cheap helpers
-
 /** Minimal structural shape for tiering — a subset of AgentMeta so config.ts
  *  stays free of a hive.ts import. */
 export interface RoleHint {
@@ -917,9 +920,7 @@ export function modelForRole(
     const preset = providerPreset(config?.godProvider ?? 'claude');
     return config?.godModel ?? preset.recommendedOrchestratorModel ?? MODEL_GOD;
   }
-  const hay = `${meta.role ?? ''} ${(meta.capabilities ?? []).join(' ')}`.toLowerCase();
-  if (/\b(triage|rout|verif|lint|format|summar|classif|label)/.test(hay)) return MODEL_HELPER;
-  return MODEL_WORKER;
+  return workerModelForRole(meta.role, meta.capabilities);
 }
 
 /** Ensure harnessHome exists on disk. Expands `~` first — the onboarding wizard
