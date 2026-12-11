@@ -15,7 +15,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const loadTs = require('./load-ts.cjs');
 
-const { parseVersion, isNewer, clampPercent, reduceStatus, describeUpdate } =
+const { parseVersion, isNewer, clampPercent, reduceStatus, describeUpdate, updateWaitingToDownload } =
   loadTs('src/shared/updateState.ts');
 
 test('parseVersion accepts v-prefixed and bare semver, rejects junk', () => {
@@ -117,6 +117,15 @@ test('every actionable state offers the action its label promises', () => {
   check({ state: 'downloaded', version: '0.3.7' }, { action: 'restart', busy: false });
   check({ state: 'available-manual', version: '0.3.7', url: 'https://x' }, { action: 'manual' });
   check({ state: 'error', message: 'boom' }, { action: 'check' });
+});
+
+test('the version dot is only for an update that is still waiting to download', () => {
+  assert.equal(updateWaitingToDownload({ state: 'available', version: '0.3.7' }, '0.3.6'), true);
+  assert.equal(updateWaitingToDownload({ state: 'available-manual', version: '0.3.7', url: 'https://x' }, '0.3.6'), true);
+  assert.equal(updateWaitingToDownload({ state: 'downloading', version: '0.3.7', percent: 10 }, '0.3.6'), false);
+  assert.equal(updateWaitingToDownload({ state: 'downloaded', version: '0.3.7' }, '0.3.6'), false);
+  assert.equal(updateWaitingToDownload({ state: 'available', version: '0.3.6' }, '0.3.6'), false);
+  assert.equal(updateWaitingToDownload({ state: 'idle' }, '0.3.6'), false);
 });
 
 test('labels name the version so the badge is self-explanatory', () => {

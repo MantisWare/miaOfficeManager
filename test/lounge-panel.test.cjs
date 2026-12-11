@@ -40,8 +40,10 @@ test('RightColumn and panel source pins', () => {
   assert.match(panel, /loungeSeatedIds/);
   assert.match(panel, /NeedsYouStrip/);
   assert.match(panel, /window\.cth\.lounge/);
-  assert.match(panel, /b\.role/);
-  assert.match(panel, /b\.sources/);
+  assert.match(panel, /aria-expanded/);
+  assert.match(panel, /briefing\.role/);
+  assert.match(panel, /briefing\.sources/);
+  assert.match(panel, /briefingWhen/);
   assert.match(panel, /Research & privacy/);
   const stage = read('src/renderer/src/scene/studio/StudioStage.tsx');
   assert.match(stage, /openLounge/);

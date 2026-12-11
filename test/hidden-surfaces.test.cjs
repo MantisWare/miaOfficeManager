@@ -123,11 +123,13 @@ test('the delivery switch is hidden, and a saved pause cannot strand messages', 
 });
 
 /**
- * Voice is gone (owner, 2026-09-24 hid it; removed 2026-11-11): no Talk
- * toggle, no dictation mic or hold Option, no Voice tab, no voice IPC, and the
- * window never grants the microphone.
+ * The old realtime voice is gone (owner, 2026-09-24 hid it; removed 2026-11-11):
+ * no Talk toggle, no hold-Option dictation, no realtime or freeflow IPC.
+ * Settings, Voice is the GPT speech and Whisper setup that replaced it.
+ * The chat window still does not receive the microphone; only the hidden
+ * capture window may.
  */
-test('voice is gone everywhere', () => {
+test('the old realtime voice is gone', () => {
   const features = loadTs('src/shared/buildFeatures.ts');
   assert.equal(features.SHOW_VOICE, undefined);
   assert.equal(features.ALLOW_VOICE_HIRE, undefined);
@@ -137,11 +139,12 @@ test('voice is gone everywhere', () => {
   ]) assert.ok(!fs.existsSync(path.resolve(__dirname, '..', f)), `${f} is gone`);
   const settings = read('src/renderer/src/components/SettingsModal.tsx');
   assert.match(settings, /\{VISIBLE_SECTIONS\.map\(\(section\) => \{/);
-  assert.doesNotMatch(settings, /'Voice'/);
+  assert.match(settings, /activeSection === 'Voice'/);
+  assert.doesNotMatch(settings, /RealtimeMiaToggle/);
   const main = read('src/main/index.ts');
   assert.doesNotMatch(main, /ipcMain\.handle\('(realtime|freeflow):/);
-  assert.match(main, /ses\.setPermissionRequestHandler\(\(_wc, permission, callback\) => \{\s*callback\(permission !== 'media'\);/);
-  assert.match(main, /ses\.setPermissionCheckHandler\(\(_wc, permission\) => permission !== 'media'\);/);
+  assert.match(main, /callback\(mediaAllowed\(wc\?\.id \?\? 0, permission, captureContentsId\(\)\)\)/);
+  assert.match(main, /setPermissionCheckHandler\(\(wc, permission\) => mediaAllowed\(wc\?\.id \?\? 0, permission, captureContentsId\(\)\)\)/);
   assert.doesNotMatch(read('src/preload/index.ts'), /realtime|freeflow/i);
 });
 

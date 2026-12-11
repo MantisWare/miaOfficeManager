@@ -42,14 +42,15 @@ test('a mia: link names only our own places; anything else is words', () => {
   assert.deepEqual(parsePlace('mia:member/nick/access/email'), { kind: 'member', agentId: 'nick', card: 'email' });
   // The Access tab alone and each of its sections (owner, 2026-12-01: "her Access tab" for a connector opened Settings).
   assert.deepEqual(parsePlace('mia:member/pam/access'), { kind: 'member', agentId: 'pam', card: 'access' });
+  assert.deepEqual(parsePlace('mia:settings/voice'), { kind: 'settings', section: 'Voice' });
   for (const section of ['connectors', 'integrations', 'data-connections', 'schedules'])
     assert.deepEqual(parsePlace(`mia:member/pam/access/${section}`), { kind: 'member', agentId: 'pam', card: section }, section);
-  for (const bad of ['mia:settings/voice', 'mia:settings/skills', 'mia:settings/connections/slack', 'mia:settings/agents/mailboxes', 'mia:settings/connections/claude-connectors/add',
+  for (const bad of ['mia:settings/skills', 'mia:settings/connections/slack', 'mia:settings/agents/mailboxes', 'mia:settings/connections/claude-connectors/add',
     'mia:settings/nope', 'mia:member/../x/access/email', 'mia:member/nick/access/billing', 'mia:member/nick/access/connectors/x', 'mia:elsewhere', 'https://example.com', '', null])
     assert.equal(parsePlace(bad), null, String(bad));
-  for (const href of ['mia:settings/research-privacy', 'mia:settings/connections/claude-connectors', 'mia:settings/connections/mailboxes/add', 'mia:member/oscar/access/email', 'mia:member/oscar/access', 'mia:member/oscar/access/connectors'])
+  for (const href of ['mia:settings/voice', 'mia:settings/research-privacy', 'mia:settings/connections/claude-connectors', 'mia:settings/connections/mailboxes/add', 'mia:member/oscar/access/email', 'mia:member/oscar/access', 'mia:member/oscar/access/connectors'])
     assert.equal(placeHref(parsePlace(href)), href, 'round trip');
-  assert.ok(!Object.values(PLACE_SECTIONS).includes('Voice'), 'there is no Voice section');
+  assert.ok(Object.values(PLACE_SECTIONS).includes('Voice'), 'Voice is a settings place');
   assert.ok(!Object.values(PLACE_SECTIONS).includes('Skills'), 'Skills is hidden in this build');
 });
 
@@ -76,7 +77,8 @@ test('the words Settings, <our section>[, <group>] become the same link; other a
   assert.deepEqual(spot('go to Settings > Agents to change it'), [['Settings > Agents', 'mia:settings/agents']]);
   assert.deepEqual(spot('Settings → Research & privacy'), [['Settings → Research & privacy', 'mia:settings/research-privacy']]);
   assert.deepEqual(spot('Settings, Connections, Slack'), [['Settings, Connections', 'mia:settings/connections']], 'stops at the first word not in the table');
-  for (const words of ['HubSpot → Settings → Integrations → Private Apps', 'Gmail > Settings > General', 'Settings → Voice', 'Settings, Connectionsss', 'the settings, connections'])
+  assert.deepEqual(spot('Settings → Voice'), [['Settings → Voice', 'mia:settings/voice']]);
+  for (const words of ['HubSpot → Settings → Integrations → Private Apps', 'Gmail > Settings > General', 'Settings → Skills', 'Settings, Connectionsss', 'the settings, connections'])
     assert.deepEqual(spot(words), [], words);
 
   const { unified } = require('unified');
@@ -191,7 +193,7 @@ test('Mia\'s rules: links for places, a query with Connect your email, follow up
   const rule = placeLinkRule();
   assert.match(rule, /\[Settings, Connections, Mailboxes\]\(mia:settings\/connections\/mailboxes\)/);
   assert.match(rule, /Mailboxes \(mailboxes\)/);
-  assert.ok(!/Voice/.test(rule));
+  assert.match(rule, /Voice \(voice\)/);
   assert.ok(!/Skills/.test(rule));
   const hive = read('src/main/hive.ts');
   assert.equal((hive.match(/' \+ PLACE_LINK_RULE \+ '/g) ?? []).length, 2, 'Ask me and the dock rules both carry it');

@@ -18,14 +18,15 @@ test('workers use Sonnet or Haiku, not the office Opus', () => {
   assert.equal(tiers.workerModelForRole('bookkeeper'), tiers.MODEL_WORKER);
   assert.equal(tiers.workerModelForRole('triage'), tiers.MODEL_HELPER);
   assert.equal(engineDefaultModel({ defaultModel: 'claude-opus-4-8' }, 'claude'), tiers.MODEL_WORKER);
+  assert.equal(engineDefaultModel({ officeDefaultShared: true, godProvider: 'claude', defaultModel: 'claude-opus-4-8' }, 'claude'), 'claude-opus-4-8');
   assert.equal(engineDefaultModel({ defaultModel: 'claude-opus-4-8' }, 'claude', { role: 'triage clerk' }), tiers.MODEL_HELPER);
   assert.equal(tiers.uncoupleWorkerModel('claude-opus-4-8', false, 'claude-opus-4-8', tiers.MODEL_WORKER), tiers.MODEL_WORKER);
   assert.equal(tiers.uncoupleWorkerModel('claude-opus-4-8', true, 'claude-opus-4-8', tiers.MODEL_WORKER), 'claude-opus-4-8');
   assert.equal(tiers.uncoupleWorkerModel('claude-sonnet-4-6', false, 'claude-opus-4-8', tiers.MODEL_WORKER), 'claude-sonnet-4-6');
+  assert.equal(tiers.uncoupleWorkerModel('claude-opus-4-8', false, 'claude-opus-4-8', tiers.MODEL_WORKER, 'claude-opus-4-8'), 'claude-opus-4-8');
   const settings = require('fs').readFileSync(require('path').join(__dirname, '..', 'src/renderer/src/components/SettingsModal.tsx'), 'utf8');
-  assert.match(settings, /stage\(\{ godModel: id, godProvider: office \}\)/);
-  assert.doesNotMatch(settings, /providerDefaultModels: \{ \.\.\.\(cfgX\.providerDefaultModels \?\? \{\}\), \[office\]: id \}/);
-  assert.match(settings, /const savedOfficeModel = cfgX\.godModel \?\? ''/);
+  assert.match(settings, /officeDefaultShared: true/);
+  assert.match(settings, /onMakeDefault=\{makeOfficeDefault\}/);
 });
 
 test('only text-and-vision models are offered, and the suggestion follows free memory', () => {
@@ -71,7 +72,7 @@ test('only text-and-vision models are offered, and the suggestion follows free m
 
 test('the footer pauses without killing, and stop or quit kills', () => {
   assert.equal(control.localPhase({ mode: 'auto', hold: 'run', starting: false, alive: false, installed: true }), 'ready');
-  assert.deepEqual(control.localActions('ready', true), ['start', 'pause', 'stop']);
+  assert.deepEqual(control.localActions('ready', true), ['start']);
   assert.equal(control.localPhase({ mode: 'auto', hold: 'paused', starting: false, alive: true, installed: true }), 'paused');
   assert.equal(control.localReady('paused'), false);
   assert.deepEqual(control.applyLocalAction('pause'), { hold: 'paused', kill: false, start: false });
@@ -81,12 +82,13 @@ test('the footer pauses without killing, and stop or quit kills', () => {
   assert.deepEqual(control.localActions('off', true), []);
   assert.equal(control.localPhase({ mode: 'off', hold: 'run', starting: false, alive: true, installed: true }), 'off');
   assert.deepEqual(control.localActions('running', true), ['pause', 'stop', 'restart']);
-  assert.deepEqual(control.localActions('stopped', true), ['start', 'restart']);
+  assert.deepEqual(control.localActions('stopped', true), ['start']);
   assert.deepEqual(control.localActions('stopped', false), []);
   assert.equal(control.shouldBootLocal({ mode: 'off', engineReady: true, selectedId: 'qwen35-9b', installed: ['qwen35-9b'] }), false);
-  assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: false, selectedId: 'qwen35-9b', installed: ['qwen35-9b'] }), false);
-  assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: true, selectedId: null, installed: ['qwen35-9b'] }), false);
-  assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: true, selectedId: 'qwen35-9b', installed: ['qwen35-4b'] }), false);
+  assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: false, selectedId: 'qwen35-9b', installed: ['qwen35-9b'] }), true);
+  assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: true, selectedId: null, installed: ['qwen35-9b'] }), true);
+  assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: true, selectedId: 'qwen35-9b', installed: ['qwen35-4b'] }), true);
+  assert.equal(control.shouldBootLocal({ mode: 'auto', engineReady: true, selectedId: null, installed: [] }), false);
   assert.equal(control.shouldBootLocal({ mode: 'on', engineReady: true, selectedId: 'qwen35-9b', installed: ['qwen35-4b', 'qwen35-9b'] }), true);
   const body = JSON.parse(chat.openAiChatBody('local', [{ role: 'user', content: 'look', images: ['aaaa'] }], 20));
   assert.equal(body.messages[0].content[1].type, 'image_url');

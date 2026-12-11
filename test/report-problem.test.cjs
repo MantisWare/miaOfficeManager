@@ -146,8 +146,9 @@ test('the top bar has a hard to miss Report a problem button and no Beta; Settin
   assert.ok(at('<span className="cth-titlebar-nodrag"') < at('<UpdateBadge />') && at('<UpdateBadge />') < at('<ReportProblemButton />') && at('<ReportProblemButton />') < at('<OfficeBreakChip />'),
     'after the version chip, inside the drag free span');
   const button = bar.slice(at('function ReportProblemButton'), at('function IconButton'));
-  assert.match(button, /title=\{tip\}\s+aria-description=\{tip\}/);
-  assert.match(button, /const tip = t\('shell\.reportProblemTip'\);/);
+  assert.match(button, /const tip = state === 'failed' \? failed : label;/);
+  assert.match(button, /title=\{tip\}\s+aria-label=\{tip\}\s+aria-description=\{t\('shell\.reportProblemTip'\)\}/);
+  assert.doesNotMatch(button, /inline-grid/);
   assert.match(button, /background: 'var\(--cth-lemon\)', color: 'var\(--cth-on-accent\)'/, 'solid amber; coral stays Needs you\'s');
   assert.match(button, /<Icon name="flag"/);
   assert.match(button, /window\.cth\.reportProblem\(\)/);

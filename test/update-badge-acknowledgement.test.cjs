@@ -26,10 +26,18 @@ test('the check branch acknowledges a no-update result', () => {
 });
 
 test('the acknowledgement renders and auto-dismisses', () => {
-  assert.ok(/checkedOk && !started &&/.test(SRC),
-    'the acknowledgement popover must render when checkedOk is set');
+  assert.ok(/checkedOk &&/.test(SRC),
+    'the acknowledgement must render when checkedOk is set');
+  assert.ok(/<Dialog/.test(SRC),
+    'a check is confirmed inside the update modal, not as a silent chip change');
   assert.ok(/t\('updateBadge\.latestFlash'\)/.test(SRC) && /on the latest version/i.test(read('src/renderer/src/i18n/locales/en.json')),
     'it must say, in words, that the user is already current');
   assert.ok(/setTimeout\(\(\) => setCheckedOk\(false\)/.test(SRC),
     'it must auto-dismiss, or it is a stuck mode instead of a flash');
+});
+
+test('the version opens the check modal and does not restart by itself', () => {
+  assert.match(SRC, /updateWaitingToDownload\(status, __APP_VERSION__\)/);
+  assert.match(SRC, /setOpen\(true\)/);
+  assert.doesNotMatch(SRC, /updateRestartAndInstall/);
 });
