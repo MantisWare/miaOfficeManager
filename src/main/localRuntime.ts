@@ -157,11 +157,14 @@ function selectedId(): string | null {
   }
 }
 
-function installedIds(): string[] {
+function downloadedIds(): string[] {
   const current = kind();
-  const engine = engineBin(current) !== null;
-  if (!engine) return [];
   return VISION_OFFERS.filter((offer) => weightsReady(offer.id, current)).map((offer) => offer.id);
+}
+
+function installedIds(): string[] {
+  if (engineBin(kind()) === null) return [];
+  return downloadedIds();
 }
 
 function alive(): boolean {
@@ -337,6 +340,18 @@ async function ping(port: number, model: string): Promise<boolean> {
   return false;
 }
 
+async function ensureEngine(): Promise<boolean> {
+  const current = kind();
+  if (engineBin(current)) return true;
+  if (!engineArchive(current, process.platform, process.arch)) return false;
+  try {
+    await installLocalEngine(current);
+  } catch {
+    return false;
+  }
+  return engineBin(current) !== null;
+}
+
 async function ensureStarted(force = false): Promise<boolean> {
   if (skipNextStart) {
     skipNextStart = false;
@@ -345,6 +360,7 @@ async function ensureStarted(force = false): Promise<boolean> {
   if (boot) return boot;
   const gen = (startGen += 1);
   boot = (async () => {
+    if (!await ensureEngine()) return false;
     const ok = await startIfAllowed(force);
     return gen === startGen ? ok : false;
   })().finally(() => { if (gen === startGen) boot = null; });
@@ -416,16 +432,19 @@ async function startIfAllowed(force = false): Promise<boolean> {
   }
 }
 
-/** After a restart, bring the selected model up when the engine is already installed. */
+/** After a restart, install the engine when it is missing, then start a downloaded model. */
 export function bootLocal(): void {
+  const downloaded = downloadedIds();
   const chosen = selectedId();
   if (!shouldBootLocal({
     mode: modeOf(),
     engineReady: engineBin(kind()) !== null,
     selectedId: chosen,
-    installed: installedIds()
+    installed: downloaded
   })) return;
-  void ensureStarted();
+  const pick = chosen !== null && downloaded.includes(chosen) ? chosen : downloaded[downloaded.length - 1];
+  if (pick && selectedId() !== pick) setLocalModel(pick);
+  void ensureStarted(true);
 }
 
 /** Start the server when a task is allowed to use it. Status polls do not start it. */
@@ -434,7 +453,7 @@ export async function localPrepare(): Promise<LocalStatus> {
   return localStatus();
 }
 
-export async function localComplete(prompt: string, images?: string[]): Promise<string | null> {
+export async function localComplete(prompt: string, images?: string[], opts?: { keepAlive?: boolean }): Promise<string | null> {
   const started = await ensureStarted();
   if (!started || !child) return null;
   const port = child.port;
@@ -458,7 +477,7 @@ export async function localComplete(prompt: string, images?: string[]): Promise<
     });
     if (!res.ok) {
       trace('out', 'The model did not answer.');
-      killChildFromFailure();
+      if (opts?.keepAlive !== true) killChildFromFailure();
       return null;
     }
     const raw: unknown = await res.json();
@@ -466,14 +485,14 @@ export async function localComplete(prompt: string, images?: string[]): Promise<
     const rate = replyRate(raw, sentAt);
     if (text.length === 0) {
       trace('out', 'The model sent an empty reply.', rate);
-      killChildFromFailure();
+      if (opts?.keepAlive !== true) killChildFromFailure();
       return null;
     }
     trace('out', text, rate);
     return text;
   } catch {
     trace('out', 'The model did not answer.');
-    killChildFromFailure();
+    if (opts?.keepAlive !== true) killChildFromFailure();
     return null;
   }
 }

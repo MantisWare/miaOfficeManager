@@ -11,7 +11,7 @@ import {
   type LoungePickAgent,
 } from '../shared/loungeJobs';
 import { loungeResearchOf, type LoungeResearch } from '../shared/lounge';
-import { RESEARCH_ID } from '../shared/research';
+import { RESEARCH_CLOUD_PASS_USD, RESEARCH_ID, researchBudgetUsd, researchLocalShareOf, researchPassPlan, researchRouteOf, researchSpentToday } from '../shared/research';
 
 export {
   LOUNGE_JOB_SUBJECT,
@@ -34,8 +34,11 @@ export interface LoungeJobsDeps {
   send: (to: string, body: string) => void;
   researchName: () => string;
   agentName: (id: string) => string;
-  loungeStore: { tidyInbox: () => void; ensure: () => void };
+  loungeStore: { tidyInbox: () => void; ensure: () => void; appendInbox?: (block: string) => void };
   now?: () => number;
+  getResearch?: () => { route?: 'cloud' | 'mix' | 'local'; localShare?: number; budgetUsd?: number } | undefined;
+  getUsageUsd?: () => number;
+  runLocal?: (input: { agentId: string; role: string; department: string }) => Promise<boolean>;
 }
 
 const emptyState = (now: number): LoungeJobState => loungeJobStateForDay(now, null);
@@ -52,6 +55,8 @@ const readState = (root: string, now: number): LoungeJobState => {
       lastPassAt: raw.lastPassAt && typeof raw.lastPassAt === 'object' ? raw.lastPassAt : {},
       running: typeof raw.running === 'string' ? raw.running : null,
       runningSince: typeof raw.runningSince === 'number' ? raw.runningSince : null,
+      chargedUsd: typeof raw.chargedUsd === 'number' ? raw.chargedUsd : 0,
+      spendBaseUsd: typeof raw.spendBaseUsd === 'number' ? raw.spendBaseUsd : undefined,
     });
   } catch {
     return emptyState(now);
@@ -66,6 +71,7 @@ const writeState = (root: string, state: LoungeJobState): void => {
 
 export class LoungeJobs {
   private state: LoungeJobState | null = null;
+  private localBusy = false;
 
   constructor(private deps: LoungeJobsDeps) {}
 
@@ -140,33 +146,93 @@ export class LoungeJobs {
       this.saveState(state);
       return;
     }
+    const research = this.deps.getResearch?.();
+    const spent = researchSpentToday({
+      nowUsd: this.deps.getUsageUsd?.() ?? 0,
+      baselineUsd: state.spendBaseUsd ?? null,
+      chargedUsd: state.chargedUsd ?? 0,
+    });
+    state = { ...state, spendBaseUsd: spent.baselineUsd, chargedUsd: state.chargedUsd ?? 0 };
+    const index = Object.values(state.passes).reduce((sum, n) => sum + n, 0);
+    const plan = researchPassPlan({
+      route: researchRouteOf(research),
+      localShare: researchLocalShareOf(research),
+      index,
+      spentUsd: spent.spent,
+      capUsd: researchBudgetUsd(research),
+    });
+    if (plan === 'stop') {
+      this.saveState(state);
+      return;
+    }
+    const picked = this.deps.listAgents().find((a) => a.id === pick.agentId);
+    const role = picked?.role ?? 'agent';
+    const department = picked?.department ?? 'team';
+    if (plan === 'local' && this.deps.runLocal) {
+      if (this.localBusy) {
+        this.saveState(state);
+        return;
+      }
+      this.localBusy = true;
+      this.saveState(state);
+      void this.deps.runLocal({ agentId: pick.agentId, role, department }).then((ok) => {
+        this.localBusy = false;
+        if (ok) {
+          this.notePass(pick.agentId, now, 0);
+          return;
+        }
+        if (researchRouteOf(research) === 'mix' && this.researchCloudAllowedNow(state)) this.dispatchCloud(pick.agentId, role, department, now);
+      }).catch(() => { this.localBusy = false; });
+      return;
+    }
+    this.saveState(state);
+    this.dispatchCloud(pick.agentId, role, department, now);
+  }
+
+  private researchCloudAllowedNow(state: LoungeJobState): boolean {
+    const research = this.deps.getResearch?.();
+    const spent = researchSpentToday({
+      nowUsd: this.deps.getUsageUsd?.() ?? 0,
+      baselineUsd: state.spendBaseUsd ?? null,
+      chargedUsd: state.chargedUsd ?? 0,
+    });
+    return researchBudgetUsd(research) === null || spent.spent < (researchBudgetUsd(research) ?? 0);
+  }
+
+  private notePass(agentId: string, now: number, charge: number, hold = false): void {
+    const state = this.loadState();
+    if (!state) return;
+    const passes = { ...state.passes, [agentId]: (state.passes[agentId] ?? 0) + 1 };
+    const lastPassAt = { ...state.lastPassAt, [agentId]: now };
+    this.saveState({
+      ...state,
+      passes,
+      lastPassAt,
+      chargedUsd: (state.chargedUsd ?? 0) + charge,
+      ...(hold ? { running: agentId, runningSince: now } : {}),
+    });
+  }
+
+  private dispatchCloud(agentId: string, role: string, department: string, now: number): void {
+    const root = this.root();
+    if (!root) return;
     try {
       this.deps.loungeStore.ensure();
     } catch {
       /* best-effort */
     }
-    const picked = this.deps.listAgents().find((a) => a.id === pick.agentId);
     const inboxPath = join(root, 'lounge', 'inbox.md');
     const body = loungeJobBody({
-      agentName: this.deps.agentName(pick.agentId),
-      role: picked?.role ?? 'agent',
-      department: picked?.department ?? 'team',
+      agentName: this.deps.agentName(agentId),
+      role,
+      department,
       researchName: this.deps.researchName(),
       inboxPath,
-      agentId: pick.agentId,
-      isResearch: pick.agentId === RESEARCH_ID,
+      agentId,
+      isResearch: agentId === RESEARCH_ID,
     });
-    this.deps.send(pick.agentId, body);
-    const passes = { ...state.passes, [pick.agentId]: (state.passes[pick.agentId] ?? 0) + 1 };
-    const lastPassAt = { ...state.lastPassAt, [pick.agentId]: now };
-    state = {
-      ...state,
-      passes,
-      lastPassAt,
-      running: pick.agentId,
-      runningSince: now,
-    };
-    this.saveState(state);
+    this.deps.send(agentId, body);
+    this.notePass(agentId, now, RESEARCH_CLOUD_PASS_USD, true);
   }
 }
 

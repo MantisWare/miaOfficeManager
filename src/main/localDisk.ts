@@ -100,7 +100,7 @@ function responseTotal(res: Response, already: number): number {
   return res.status === 206 ? already + length : length;
 }
 
-async function downloadTo(
+export async function downloadTo(
   url: string,
   dest: string,
   onBytes?: (written: number, fileTotal: number) => void

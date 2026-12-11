@@ -85,6 +85,9 @@ import { computerSpawnEnv, computerCliPaths } from './computerCli';
 import { ComputerService } from './computer/service';
 import { MicroSandbox } from './computer/msbProvider';
 import { registerComputerIpc } from './computer/register';
+import { mediaAllowed } from '../shared/voiceGates';
+import { captureContentsId } from './voiceCapture';
+import { registerVoiceIpc, speakOwnerReply, stopVoiceSession } from './voiceService';
 import { extractJson, MemoryTidy } from './memoryTidy';
 import { parseCompare } from '../shared/runCompare';
 import { checkDistinct, readCheckPhase, readDistinctMode, readJobProfile } from './hireCheck';
@@ -3338,15 +3341,14 @@ function createWindow(): BrowserWindow {
   win.on('focus', () => { mainWindow = win; });
   mainWindow = win;
 
-  // Permission gate for the renderer (our own trusted, local content). The app
-  // has no feature that uses the microphone, so media capture is always denied.
-  // Every other permission keeps the app's prior permissive behavior (e.g.
-  // clipboard for xterm copy must keep working).
+  // The chat window does not get the microphone. Media is allowed only for the
+  // hidden capture window. Every other permission stays permissive so clipboard
+  // and the rest keep working.
   const ses = win.webContents.session;
-  ses.setPermissionRequestHandler((_wc, permission, callback) => {
-    callback(permission !== 'media');
+  ses.setPermissionRequestHandler((wc, permission, callback) => {
+    callback(mediaAllowed(wc?.id ?? 0, permission, captureContentsId()));
   });
-  ses.setPermissionCheckHandler((_wc, permission) => permission !== 'media');
+  ses.setPermissionCheckHandler((wc, permission) => mediaAllowed(wc?.id ?? 0, permission, captureContentsId()));
 
   // Remember size, position and whether it was maximized. While maximized or
   // full screen, store the normal (restored) rect via getNormalBounds so a
@@ -4109,21 +4111,21 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
     // cross-session message to it came back "held for the recipient user's
     // approval" with no surface for anyone to ever grant that approval.
     const args = argsWithAutoModeFlag(opts.args ?? [], cfg.autoMode, provider);
-    // Model precedence: an explicit per-agent --model (from the renderer) wins;
-    // else the user's global defaultModel; else the role-based default tier. The
-    // GOD is special-cased: it has its own engine config (godProvider/godModel), so
-    // modelForRole resolves it and that wins over the worker-oriented defaultModel.
+    // An explicit --model on the command wins. A starred account model fills a
+    // member who has none. Otherwise workers follow the role ladder, and Mia
+    // uses godModel.
+    const sharedModel = cfg.officeDefaultShared === true && (cfg.godProvider ?? 'claude') === provider ? cfg.defaultModel : undefined;
     if (!args.includes('--model') && !args.some((a) => a.startsWith('--model='))) {
-      // Workers follow the role ladder. defaultModel used to copy Mia's Opus
-      // onto every desk; an explicit --model on the command still wins.
-      const m = modelForRole(opts.hive, cfg);
+      // A starred account model fills a member who has none. Otherwise workers
+      // follow the role ladder. An explicit --model on the command still wins.
+      const m = !opts.hive.isGod && sharedModel ? sharedModel : modelForRole(opts.hive, cfg);
       if (m) args.push('--model', m);
     }
     if (!opts.hive.isGod) {
       const at = args.findIndex((a) => a === '--model' || a.startsWith('--model='));
       if (at >= 0) {
         const requested = args[at] === '--model' ? args[at + 1] : args[at].slice('--model='.length);
-        const tier = uncoupleWorkerModel(requested, false, cfg.godModel, modelForRole(opts.hive, cfg));
+        const tier = uncoupleWorkerModel(requested, false, cfg.godModel, modelForRole(opts.hive, cfg), sharedModel);
         if (tier && tier !== requested) {
           if (args[at] === '--model') args[at + 1] = tier;
           else args[at] = `--model=${tier}`;
@@ -6077,6 +6079,14 @@ function ownerToastOpening(body: string, questionId: string): void {
 
 hive.onOwnerReply((msg) => {
   try { liveWebContents()?.send('owner:changed'); } catch { /* window gone */ }
+  if (!msg.from_notes && msg.in_reply_to && ['done', 'refuse', 'query'].includes(msg.act)) {
+    const items = hive.ownerConversationView(Date.now()).items;
+    let latest: string | null = null;
+    for (let i = items.length - 1; i >= 0; i -= 1) {
+      if (items[i].kind === 'owner') { latest = items[i].id; break; }
+    }
+    void speakOwnerReply({ body: msg.body ?? msg.subject ?? '', inReplyTo: msg.in_reply_to, latestOwnerId: latest });
+  }
   if (msg.from_notes || !msg.in_reply_to || !['done', 'refuse', 'query'].includes(msg.act)) return;
   const inFront = ownerDockVisible && !!mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused();
   if (inFront || !hive.ownerNotify(msg.in_reply_to, msg.id)) return;
@@ -6085,13 +6095,12 @@ hive.onOwnerReply((msg) => {
   ownerToastOpening(cutText(text, 120), msg.in_reply_to);
 });
 
-ipcMain.handle('owner:ask', (_evt, p: unknown) => {
-  const o = (p ?? {}) as { text?: unknown; inReplyTo?: unknown; conversation?: unknown };
-  if (!hive.enabled() || typeof o.text !== 'string' || !o.text.trim()) return { ok: false };
+function fileOwnerQuestion(text: string, extra?: { inReplyTo?: string; conversation?: string }): { ok: true; id: string; workOrder: string } | { ok: false } {
+  if (!hive.enabled() || text.trim().length === 0) return { ok: false };
   const msg = hive.ownerAsk({
-    text: o.text.slice(0, 20_000),
-    ...(typeof o.inReplyTo === 'string' ? { inReplyTo: o.inReplyTo } : {}),
-    ...(typeof o.conversation === 'string' ? { conversation: o.conversation } : {})
+    text: text.slice(0, 20_000),
+    ...(extra?.inReplyTo ? { inReplyTo: extra.inReplyTo } : {}),
+    ...(extra?.conversation ? { conversation: extra.conversation } : {})
   });
   if (!msg) return { ok: false };
   // A question whose genuine mark can't be saved would vanish after a restart:
@@ -6101,6 +6110,15 @@ ipcMain.handle('owner:ask', (_evt, p: unknown) => {
   // given in passing lasts past the conversation (memory evidence, D11).
   hive.rememberOwnerNote(hiveGodId(), msg.body, `you told Mia in the dock, ${localDay(new Date().toISOString())}`);
   return { ok: true, id: msg.id, workOrder: ownerWorkOrder(msg.id, msg.body) };
+}
+
+ipcMain.handle('owner:ask', (_evt, p: unknown) => {
+  const o = (p ?? {}) as { text?: unknown; inReplyTo?: unknown; conversation?: unknown };
+  if (typeof o.text !== 'string') return { ok: false };
+  return fileOwnerQuestion(o.text, {
+    ...(typeof o.inReplyTo === 'string' ? { inReplyTo: o.inReplyTo } : {}),
+    ...(typeof o.conversation === 'string' ? { conversation: o.conversation } : {})
+  });
 });
 ipcMain.handle('owner:conversation', () => hive.ownerConversationView(Date.now(), isOwnerDockMessage));
 ipcMain.handle('owner:delivered', (_evt, id: unknown) => ({ ok: typeof id === 'string' && hive.ownerDelivered(id) }));
@@ -8050,6 +8068,9 @@ ipcMain.handle('desktop:set', async (_evt, agentId: unknown, on: unknown) => {
   return { ok: true, restartNeeded: !!ptyForAgent(agentId) };
 });
 registerComputerIpc(ipcMain, computerService);
+registerVoiceIpc(ipcMain, { fileOwnerAsk: (text) => fileOwnerQuestion(text) });
+app.on('will-quit', () => { try { stopVoiceSession(); } catch { /* already stopped */ } });
+beforeRestart(() => { try { stopVoiceSession(); } catch { /* already stopped */ } });
 app.on('will-quit', () => { try { shutdownLocal(); } catch { /* already stopped */ } });
 app.on('will-quit', () => { void computerService.dispose(); });
 ipcMain.handle('lounge:list', () => loungeStore.list());
@@ -8074,6 +8095,10 @@ const loungeJobs = new LoungeJobs({
   researchName: () => hive.researchName(),
   agentName: (id) => { try { return hive.registry().agents[id]?.name?.trim() || id; } catch { return id; } },
   loungeStore,
+  getResearch: () => readConfig().research,
+  getUsageUsd: () => usageProvider.getAgentUsage(RESEARCH_ID)?.usd ?? 0,
+  // The on-device model cannot look anything up, so a local pass never files a briefing.
+  runLocal: () => Promise.resolve(false),
 });
 
 /** Real hive work to an agent supersedes its lounge pass — free the running slot. */

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Mia capture</title></head>
+<body>
+<script>
+/* The capture window is hidden. Gain stays at 0 so the microphone is never played back. */
+(function () {
+  var stream = null;
+  var audio = null;
+  var processor = null;
+  var generation = 0;
+
+  function resample(input, fromRate, toRate) {
+    if (fromRate === toRate) return input;
+    var ratio = fromRate / toRate;
+    var length = Math.floor(input.length / ratio);
+    var out = new Float32Array(length);
+    for (var i = 0; i < length; i += 1) {
+      var pos = i * ratio;
+      var index = Math.floor(pos);
+      var frac = pos - index;
+      var left = input[index] || 0;
+      var right = input[index + 1] || left;
+      out[i] = left + (right - left) * frac;
+    }
+    return out;
+  }
+
+  function shutdown() {
+    if (processor) {
+      processor.onaudioprocess = null;
+      processor.disconnect();
+      processor = null;
+    }
+    if (audio) {
+      audio.close();
+      audio = null;
+    }
+    if (stream) {
+      stream.getTracks().forEach(function (track) { track.stop(); });
+      stream = null;
+    }
+  }
+
+  function startup() {
+    var mine = ++generation;
+    shutdown();
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+      video: false
+    }).then(function (next) {
+      if (mine !== generation) {
+        next.getTracks().forEach(function (track) { track.stop(); });
+        return;
+      }
+      stream = next;
+      try { audio = new AudioContext({ sampleRate: 16000 }); }
+      catch (e) { audio = new AudioContext(); }
+      var source = audio.createMediaStreamSource(stream);
+      processor = audio.createScriptProcessor(4096, 1, 1);
+      var gain = audio.createGain();
+      gain.gain.value = 0;
+      var fromRate = audio.sampleRate;
+      processor.onaudioprocess = function (event) {
+        var input = event.inputBuffer.getChannelData(0);
+        var floats = resample(input, fromRate, 16000);
+        var pcm = new Int16Array(floats.length);
+        for (var i = 0; i < floats.length; i += 1) {
+          var sample = Math.max(-1, Math.min(1, floats[i] || 0));
+          pcm[i] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
+        }
+        window.capture.push(pcm.buffer);
+      };
+      source.connect(processor);
+      processor.connect(gain);
+      gain.connect(audio.destination);
+      window.capture.ready();
+    }).catch(function (error) {
+      if (mine !== generation) return;
+      window.capture.denied(error && error.name ? error.name : 'denied');
+    });
+  }
+
+  window.capture.onCommand(function (command) {
+    if (command === 'stop') {
+      generation += 1;
+      shutdown();
+    } else startup();
+  });
+}());
+</script>
+</body>
+</html>

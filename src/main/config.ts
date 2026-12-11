@@ -1,4 +1,5 @@
 import type { ResearchConfig } from '../shared/research';
+import type { VoiceConfig } from '../shared/voiceCatalog';
 import type { LoungeResearch } from '../shared/lounge';
 import type { DataClassId, DataClassSetting } from '../shared/dataClasses';
 import type { MailboxRecord, AgentCapabilities } from '../shared/mailboxes';
@@ -313,6 +314,8 @@ export interface HarnessConfig {
   defaultModel?: string;
   /** On-device model for small tasks. Missing mode means Auto. */
   localAi?: LocalAiSettings;
+  /** Mia's voice. The speech key is `apikey:openai-speech` in the secret store, never here. */
+  voice?: VoiceConfig;
   /** Which provider powers the GOD orchestrator ("Mia"). The persona is
    *  constant; only its engine is selectable. Default 'claude'. Eligible providers
    *  are those that can receive inbox (claude/codex/gemini). */
@@ -333,6 +336,9 @@ export interface HarnessConfig {
   /** The model GOD runs on. Unset falls back to the provider preset's
    *  `recommendedOrchestratorModel`, then MODEL_GOD. Default 'claude-opus-5-5'. */
   godModel?: string;
+  /** The owner starred an account model. Members with no model of their own
+   *  use that model. Absent, Claude members stay on the role ladder. */
+  officeDefaultShared?: boolean;
   /** Read only: the default MCP switches an older build saved. Nothing writes
    *  it now; the one-time Claude connectors carry-over reads its
    *  'email-calendar' entry (emailCalendarAllowed in claudeConnectors.ts). */

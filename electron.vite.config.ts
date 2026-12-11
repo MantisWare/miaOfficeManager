@@ -31,7 +31,9 @@ function copyMainSidecars() {
     // the screen's preview and the PDF, so both draw the same fonts.
     ['src/renderer/src/assets/fonts/sora-latin-var.woff2', 'out/main/fonts/sora-latin-var.woff2'],
     ['src/renderer/src/assets/fonts/ibm-plex-mono-regular.woff2', 'out/main/fonts/ibm-plex-mono-regular.woff2'],
-    ['src/renderer/src/assets/fonts/ibm-plex-mono-medium.woff2', 'out/main/fonts/ibm-plex-mono-medium.woff2']
+    ['src/renderer/src/assets/fonts/ibm-plex-mono-medium.woff2', 'out/main/fonts/ibm-plex-mono-medium.woff2'],
+    // Hidden microphone page. The chat window never loads it.
+    ['src/capture/voice-capture.html', 'out/main/voice-capture.html']
   ];
   return {
     name: 'copy-main-cjs-sidecars',
@@ -71,7 +73,10 @@ export default defineConfig({
     define,
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/preload/index.ts') }
+        input: {
+          index: resolve(__dirname, 'src/preload/index.ts'),
+          capture: resolve(__dirname, 'src/capture/preload.ts')
+        }
       }
     }
   },
