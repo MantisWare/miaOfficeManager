@@ -42,8 +42,35 @@ export function codexRemoteEndpoint(shortHome: string): string {
   return `unix://${join(shortHome, CODEX_REMOTE_SOCKET_RELATIVE)}`;
 }
 
-/** Global options must precede `resume`, so prepend the endpoint in all cases. */
+/** Directories granted by `--add-dir` pairs. The following token is the path. */
+export function codexAddDirs(args: readonly string[]): string[] {
+  const roots: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] !== '--add-dir') continue;
+    const dir = args[i + 1];
+    i += 1;
+    if (typeof dir === 'string' && dir.length > 0 && !roots.includes(dir)) roots.push(dir);
+  }
+  return roots;
+}
+
+function withoutCodexAddDir(args: readonly string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === '--add-dir') {
+      i += 1;
+      continue;
+    }
+    const arg = args[i];
+    if (typeof arg === 'string') out.push(arg);
+  }
+  return out;
+}
+
+/** Global options must precede `resume`, so prepend the endpoint in all cases.
+ *  `--add-dir` stays off this command: a remote TUI refuses it. */
 export function withCodexRemoteArgs(args: string[], endpoint: string): string[] {
-  if (args.includes('--remote')) return args;
-  return ['--remote', endpoint, ...args];
+  const local = withoutCodexAddDir(args);
+  if (local.includes('--remote')) return local;
+  return ['--remote', endpoint, ...local];
 }

@@ -44,6 +44,25 @@ test('an over-long alias root is rejected instead of failing at bind time', () =
   assert.equal(codexRemoteSocketFits(codexRemoteAliasPath('/h/.codex', 'a')), true);
 });
 
+test('a remote TUI drops --add-dir and keeps the rest of the command', () => {
+  const endpoint = 'unix:///tmp/munder-codex/a/app-server-control/app-server-control.sock';
+  const args = withCodexRemoteArgs(
+    ['--dangerously-bypass-hook-trust', '--add-dir', '/hive/agents/mia', '--add-dir', '/hive', '--model', 'gpt-5.6-sol', 'hello'],
+    endpoint
+  );
+  assert.equal(args.includes('--add-dir'), false);
+  assert.equal(args.includes('/hive/agents/mia'), false);
+  assert.equal(args.includes('/hive'), false);
+  assert.deepEqual(args.slice(0, 2), ['--remote', endpoint]);
+  assert.ok(args.includes('--dangerously-bypass-hook-trust'));
+  assert.ok(args.includes('--model'));
+  assert.equal(args.at(-1), 'hello');
+  assert.deepEqual(
+    withCodexRemoteArgs(['--remote', endpoint, '--add-dir', '/hive', 'resume'], endpoint),
+    ['--remote', endpoint, 'resume']
+  );
+});
+
 test('remote endpoint precedes both fresh and resumed Codex invocations', () => {
   const endpoint = 'unix:///tmp/munder-codex/a/app-server-control/app-server-control.sock';
   assert.deepEqual(

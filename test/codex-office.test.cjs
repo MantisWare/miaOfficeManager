@@ -64,6 +64,19 @@ test('a custom OpenRouter slug rejects empty text, spaces and newlines, and does
   assert.equal(office.openRouterSlugOk('a'.repeat(121)), false);
 });
 
+test('extra workspace roots stay in the sandbox table with the network off', () => {
+  const toml = office.withWritableRoots(office.withNetworkOff(''), ['/hive/agents/mia', '/hive']);
+  assert.match(toml, /\[sandbox_workspace_write\]/);
+  assert.match(toml, /network_access = false/);
+  assert.match(toml, /writable_roots = \["\/hive\/agents\/mia","\/hive"\]/);
+  const again = office.withWritableRoots(toml, ['/hive/lounge']);
+  assert.equal((again.match(/writable_roots/g) ?? []).length, 1);
+  assert.match(again, /"\/hive\/agents\/mia"/);
+  assert.match(again, /"\/hive\/lounge"/);
+  assert.match(again, /network_access = false/);
+  assert.equal(office.withWritableRoots(again, []), again);
+});
+
 test('OpenRouter config names the provider and never the key, and the sandbox network stays off', () => {
   const key = 'sk-or-office-key-value';
   const toml = office.withOpenRouterProvider(office.withNetworkOff('model_provider = "openai"\nnetwork_access = true\n'));

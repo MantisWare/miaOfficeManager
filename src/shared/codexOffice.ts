@@ -46,6 +46,45 @@ export function openRouterConfigArgs(): string[] {
   ];
 }
 
+function listedWritableRoots(line: string): string[] | null {
+  const match = /^\s*writable_roots\s*=\s*(\[[\s\S]*\])\s*$/.exec(line.trim());
+  if (!match?.[1]) return null;
+  try {
+    const parsed = JSON.parse(match[1]) as unknown;
+    if (!Array.isArray(parsed)) return null;
+    return parsed.filter((item): item is string => typeof item === 'string' && item.length > 0);
+  } catch {
+    return null;
+  }
+}
+
+/** Extra folders the app-server may write when the TUI is remote.
+ *  `--add-dir` is refused on that command, so the roots live in this table. */
+export function withWritableRoots(config: string, roots: readonly string[]): string {
+  const extra = roots.map((root) => root.trim()).filter((root) => root.length > 0);
+  if (extra.length === 0) return config;
+  const lines = config.split(/\r?\n/);
+  const kept: string[] = [];
+  const have: string[] = [];
+  for (const line of lines) {
+    if (/^\s*writable_roots\s*=/.test(line)) {
+      for (const root of listedWritableRoots(line) ?? []) {
+        if (!have.includes(root)) have.push(root);
+      }
+      continue;
+    }
+    kept.push(line);
+  }
+  for (const root of extra) {
+    if (!have.includes(root)) have.push(root);
+  }
+  const rendered = `writable_roots = ${JSON.stringify(have)}`;
+  const header = kept.findIndex((line) => line.trim() === '[sandbox_workspace_write]');
+  if (header >= 0) kept.splice(header + 1, 0, rendered);
+  else kept.push('', '[sandbox_workspace_write]', rendered);
+  return `${kept.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
+}
+
 /** Turn the sandbox network off, whatever the copied user config said. */
 export function withNetworkOff(config: string): string {
   const lines = config.split(/\r?\n/).filter((line) => !/^\s*network_access\s*=/.test(line));

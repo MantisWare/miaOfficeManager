@@ -165,7 +165,7 @@ import { RosterStore } from './roster';
 import { PASTE_KEEP_MS, savePaste, sweepOldPastes } from './pastes';
 import { CASE_STUDY_DIR, CHECK_FOLDERS, JOB_CHECK_DIR, RUN_COMPARE_DIR, STANDING_CHECK_DIR, TRUST_CHECK_DIR, businessDataFolder, eraseOfficeData } from './factoryReset';
 import { autoMemoryFolders, codexLocalHistory, eraseMemoryTargets, exposedCodexHistory, foldersFromRoster, gitTopOf, idsFromCostRows, idsFromRecord, memberIdsIn, memoryResetTargets, transcriptsFromRecord } from './memoryReset';
-import { OPENROUTER_SECRET, codexMcpFrom, openRouterProcessEnv } from '../shared/codexOffice';
+import { OPENROUTER_SECRET, codexMcpFrom, openRouterProcessEnv, withWritableRoots } from '../shared/codexOffice';
 import { agentEngineDots, claudeConfigured, claudeReadyDot, codexLoginReady, type EngineReadiness } from '../shared/providerReadiness';
 import { groupMembers, hardKillTree, isAlive, KILL_GRACE_MS, snapshotRemains } from './procKill';
 import { ControlRegistry } from './control';
@@ -221,6 +221,7 @@ import { CLAUDE_MODEL_CLI_FLOOR, modelForCli } from '../shared/modelCliFloor';
 import { cliUpdateStatus, type CliUpdateStatus } from '../shared/cliUpdate';
 import {
   CODEX_REMOTE_SOCKET_RELATIVE,
+  codexAddDirs,
   codexRemoteAliasPath,
   codexRemoteEndpoint,
   codexRemoteSocketFits,
@@ -443,12 +444,20 @@ async function enableCodexRemoteForSpawn(
       ...(opts.env ?? {}),
       CODEX_HOME: alias
     };
+    const roots = codexAddDirs(opts.args ?? []);
+    if (roots.length > 0) {
+      const configPath = join(realHome, 'config.toml');
+      const config = existsSync(configPath) ? readFileSync(configPath, 'utf8') : '';
+      writeFileSync(configPath, withWritableRoots(config, roots));
+    }
     // shellEnv's resolver mirrors PtyManager's (which is private + returns
     // {path, found}); the daemon just needs the best executable path.
     const executable = resolveCliCommand(opts.command);
+    // A daemon left running from the previous start still has the old roots.
+    // Restart it after the config write so this session's folders are writable.
     const started = await runCodexDaemonCommand(
       executable,
-      ['app-server', 'daemon', 'start'],
+      ['app-server', 'daemon', existsSync(socket) ? 'restart' : 'start'],
       env
     );
     if (!started.ok) {
