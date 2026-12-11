@@ -10,6 +10,10 @@ export interface LoungeJobState {
   lastPassAt: Record<string, number>;
   running: string | null;
   runningSince: number | null;
+  /** Charged floor for cloud passes today, in dollars. */
+  chargedUsd?: number;
+  /** Research agent's usd at the start of the spend day. */
+  spendBaseUsd?: number;
 }
 
 export interface LoungePickAgent {

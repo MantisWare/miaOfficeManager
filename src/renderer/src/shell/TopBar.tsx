@@ -393,12 +393,11 @@ export function NeedsYouStrip() {
 
 /** The visible tip doubles as the accessible name, so both read in the app's language. */
 /**
- * Report a problem, hard to miss on every view (owner, 2026-10-26: out of
- * Settings, no Beta; docs/designs/report-problem-top-bar.md). Solid amber:
- * coral means "waiting on you" and stays Needs you's. The hover text is a
- * native title (drawn above every layer) and the same words in
- * aria-description, so the public warning reaches keyboard and screen reader
- * users too. Main opens the report and saves a picture of the window.
+ * Report a problem, the flag only (owner, 2026-10-26: out of Settings, no
+ * Beta; docs/designs/report-problem-top-bar.md). Solid amber: coral means
+ * "waiting on you" and stays Needs you's. The name is a native title (drawn
+ * above every layer). The longer public warning stays in aria-description.
+ * Main opens the report and saves a picture of the window.
  */
 function ReportProblemButton() {
   const { t } = useTranslation();
@@ -409,7 +408,9 @@ function ReportProblemButton() {
     mounted.current = true;
     return () => { mounted.current = false; clearTimeout(timer.current); };
   }, []);
-  const tip = t('shell.reportProblemTip');
+  const label = t('shell.reportProblem');
+  const failed = t('shell.reportProblemFailed');
+  const tip = state === 'failed' ? failed : label;
   const report = async () => {
     setState('busy');
     let ok = false;
@@ -417,7 +418,7 @@ function ReportProblemButton() {
     if (!mounted.current) return;
     clearTimeout(timer.current);
     if (ok) { setState('idle'); return; }
-    // The report page didn't open: say so on the button, briefly (F1).
+    // The report page didn't open: say so on the tooltip, briefly (F1).
     setState('failed');
     timer.current = setTimeout(() => setState('idle'), 2000);
   };
@@ -429,23 +430,18 @@ function ReportProblemButton() {
         onClick={() => void report()}
         disabled={state === 'busy'}
         title={tip}
-        aria-description={tip}
+        aria-label={tip}
+        aria-description={t('shell.reportProblemTip')}
         style={{
-          display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 12px',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          width: 28, height: 28, padding: 0,
           border: 'none', borderRadius: 'var(--cth-r-pill)', cursor: state === 'busy' ? 'default' : 'pointer',
-          fontFamily: 'var(--cth-font-ui)', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap',
           background: 'var(--cth-lemon)', color: 'var(--cth-on-accent)'
         }}
       >
-        <Icon name="flag" size={13 / 16} />
-        {/* Both words share one cell, so the button keeps the wider one's width. */}
-        <span style={{ display: 'inline-grid' }}>
-          {[t('shell.reportProblem'), t('shell.reportProblemFailed')].map((w, i) => (
-            <span key={i} style={{ gridArea: '1 / 1', visibility: i === (state === 'failed' ? 1 : 0) ? 'visible' : 'hidden' }}>{w}</span>
-          ))}
-        </span>
+        <Icon name="flag" size={14 / 16} />
       </button>
-      <span className="cth-sr-only" aria-live="polite">{state === 'failed' ? t('shell.reportProblemFailed') : ''}</span>
+      <span className="cth-sr-only" aria-live="polite">{state === 'failed' ? failed : ''}</span>
     </>
   );
 }

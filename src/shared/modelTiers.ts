@@ -11,9 +11,11 @@ export function uncoupleWorkerModel(
   requested: string | undefined,
   isGod: boolean,
   godModel: string | undefined,
-  roleModel: string | undefined
+  roleModel: string | undefined,
+  officeModel?: string
 ): string | undefined {
   if (isGod || !requested || !godModel || requested !== godModel) return requested;
+  if (officeModel && requested === officeModel) return requested;
   if (!roleModel || roleModel === requested) return requested;
   return roleModel;
 }

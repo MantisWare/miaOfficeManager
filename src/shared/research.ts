@@ -64,6 +64,13 @@ export const RESEARCH_ONLY_SKILLS: readonly string[] = ['md-fetch-summarize'];
 /** The sender of every trust layer note (design review D22). */
 export const PRIVACY_CHECK_SENDER = 'privacy-check';
 
+/** Where a lounge research pass runs. Cloud is the default. */
+export type ResearchRoute = 'cloud' | 'mix' | 'local';
+/** Local share of a mix, in 25 point steps. Cloud is the rest. */
+export type ResearchLocalShare = 25 | 50 | 75;
+/** A floor for one cloud pass until telemetry reports a higher cost for the day. */
+export const RESEARCH_CLOUD_PASS_USD = 0.25;
+
 /** The office settings Research keeps. */
 export interface ResearchConfig {
   /** The owner turned Research on. */
@@ -73,6 +80,64 @@ export interface ResearchConfig {
   /** The name the owner gave it (ship 2 D17); absent means Pete. Kept here,
    *  in the app's settings, not in the registry agents' shells can write. */
   name?: string;
+  /** Daily dollar cap for cloud research. Absent means no cap. */
+  budgetUsd?: number;
+  /** Where lounge research runs. Absent means cloud. */
+  route?: ResearchRoute;
+  /** Local share when route is mix. Absent means half. */
+  localShare?: ResearchLocalShare;
+}
+
+export function researchRouteOf(research: { route?: ResearchRoute } | undefined): ResearchRoute {
+  const route = research?.route;
+  if (route === 'mix' || route === 'local' || route === 'cloud') return route;
+  return 'cloud';
+}
+
+export function researchLocalShareOf(research: { localShare?: number } | undefined): ResearchLocalShare {
+  const share = research?.localShare;
+  if (share === 25 || share === 50 || share === 75) return share;
+  return 50;
+}
+
+/** A positive daily cap, or null when the owner left it blank. */
+export function researchBudgetUsd(research: { budgetUsd?: number } | undefined): number | null {
+  const n = research?.budgetUsd;
+  if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) return null;
+  return n;
+}
+
+/** Mix walks a block of 4 passes: 25% is 1 local, 50% is 2, 75% is 3. */
+export function researchPassIsLocal(route: ResearchRoute, localShare: ResearchLocalShare, index: number): boolean {
+  if (route === 'local') return true;
+  if (route === 'cloud') return false;
+  const at = ((index % 4) + 4) % 4;
+  return at < localShare / 25;
+}
+
+export function researchCloudAllowed(spentUsd: number, capUsd: number | null): boolean {
+  if (capUsd === null) return true;
+  return spentUsd < capUsd;
+}
+
+/** Today's research spend: telemetry since the day's baseline, or the charged floor, whichever is higher. */
+export function researchSpentToday(input: { nowUsd: number; baselineUsd: number | null; chargedUsd: number }): { spent: number; baselineUsd: number } {
+  const base = input.baselineUsd ?? input.nowUsd;
+  const delta = input.nowUsd >= base ? input.nowUsd - base : input.nowUsd;
+  const baselineUsd = input.nowUsd < base ? input.nowUsd : base;
+  return { spent: Math.max(delta, input.chargedUsd), baselineUsd };
+}
+
+export function researchPassPlan(input: {
+  route: ResearchRoute;
+  localShare: ResearchLocalShare;
+  index: number;
+  spentUsd: number;
+  capUsd: number | null;
+}): 'local' | 'cloud' | 'stop' {
+  if (researchPassIsLocal(input.route, input.localShare, input.index)) return 'local';
+  if (!researchCloudAllowed(input.spentUsd, input.capUsd)) return 'stop';
+  return 'cloud';
 }
 
 /** The job text Research starts with (design review D17). Names nobody. */

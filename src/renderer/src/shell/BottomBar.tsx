@@ -12,6 +12,7 @@ import { attachmentsFromPaste } from '@/components/pasteAttachments';
 import { MiaDock, useOwnerDock, type DockView } from './MiaDock';
 import type { DockPlace } from './useDockScroll';
 import { sendToMia } from './ownerSend';
+import type { VoicePublicStatus } from '@shared/voiceCatalog';
 import { NO_FOLD, type DockFold } from './dockFold';
 import { DOCK_CENTER_ID, dockEscAction } from './wideCenter';
 import { setLocalConsoleOpen, useLocalConsoleOpen } from './localConsoleOpen';
@@ -59,6 +60,46 @@ function TalkToMia() {
   const [replyTo, setReplyTo] = useState<{ inReplyTo: string; conversation: string; text: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
+  const [voice, setVoice] = useState<VoicePublicStatus | null>(null);
+  useEffect(() => {
+    void window.cth.voiceStatus().then(setVoice).catch(() => undefined);
+    return window.cth.onVoiceState(setVoice);
+  }, []);
+  const toggleSpeak = (): void => {
+    if (!voice?.configured) {
+      window.dispatchEvent(new CustomEvent('cth:open-settings', { detail: { section: 'Voice' } }));
+      return;
+    }
+    void window.cth.voiceSetSpeak(voice.speak !== true).then((res) => {
+      if (res.status) setVoice(res.status);
+    }).catch(() => undefined);
+  };
+  const capturing = voice?.phase === 'listening' || voice?.phase === 'transcribing';
+  const inTurn = capturing || voice?.phase === 'thinking' || voice?.phase === 'speaking';
+  const toggleMic = (): void => {
+    if (voice?.whisperReady !== true) return;
+    if (voice.speak) {
+      const resume = voice.listenPaused === true || inTurn !== true;
+      void window.cth.voiceSetListen(resume).then((res) => {
+        if (res.status) setVoice(res.status);
+      }).catch(() => undefined);
+      return;
+    }
+    void window.cth.voiceDictate().then((res) => {
+      if (res.status) setVoice(res.status);
+    }).catch(() => undefined);
+  };
+  useEffect(() => window.cth.onVoiceDictation((heard) => {
+    const current = useStore.getState().drafts[godId] ?? '';
+    const next = current.trim().length === 0 ? heard : `${current.replace(/\s+$/, '')} ${heard}`;
+    setDraft(godId, next);
+    composerRef.current?.querySelector('textarea')?.focus();
+  }), [godId, setDraft]);
+  useEffect(() => window.cth.onVoiceAsked((asked) => {
+    useStore.getState().enqueueMessage(godId, asked.text, { instruction: asked.workOrder, ownerRequestId: asked.id });
+    useStore.getState().setDock(true, asked.id);
+    refresh();
+  }), [godId, refresh]);
   // A notification click opens the dock at its question (12A).
   useEffect(() => window.cth.onOwnerOpenDock?.((id) => setDock(true, id)), [setDock]);
 
@@ -202,8 +243,60 @@ function TalkToMia() {
       onFillComposer={(v) => { setDraft(godId, v); composerRef.current?.querySelector('textarea')?.focus(); }}
       onReply={(target) => { setReplyTo(target); composerRef.current?.querySelector('textarea')?.focus(); }} />
   );
+  const speakOn = voice?.speak === true;
+  const micOn = capturing === true;
+  const micLabel = voice?.speak !== true
+    ? t('shell.dictate')
+    : voice.listenPaused === true
+      ? t('shell.resumeListening')
+      : inTurn === true
+        ? t('shell.pauseListening')
+        : t('shell.startListening');
+  const phaseLabel = voice?.phase === 'listening' || voice?.phase === 'transcribing' ? t('shell.listening')
+    : voice?.phase === 'thinking' ? t('shell.thinking')
+      : voice?.phase === 'speaking' ? t('shell.speaking')
+        : '';
   const controls = (
     <>
+      {voice?.whisperReady === true && (
+        <button
+          type="button"
+          onClick={toggleMic}
+          aria-pressed={micOn}
+          aria-label={micLabel}
+          title={micLabel}
+          style={{
+            width: 34, height: 34, flexShrink: 0, border: 'none', borderRadius: 'var(--cth-r-md)', cursor: 'pointer',
+            display: 'grid', placeItems: 'center',
+            background: micOn ? 'var(--cth-ink)' : 'var(--cth-neutral-soft)',
+            color: micOn ? 'var(--cth-bg)' : 'var(--cth-ink-2)'
+          }}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M6 11a6 6 0 0 0 12 0M12 17v4" />
+          </svg>
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={toggleSpeak}
+        aria-pressed={speakOn}
+        aria-label={voice?.configured ? t('shell.speak') : t('shell.speakNeedsVoice')}
+        title={voice?.configured ? t('shell.speak') : t('shell.speakNeedsVoice')}
+        style={{
+          width: 34, height: 34, flexShrink: 0, border: 'none', borderRadius: 'var(--cth-r-md)', cursor: 'pointer',
+          display: 'grid', placeItems: 'center',
+          background: speakOn ? 'var(--cth-ink)' : 'var(--cth-neutral-soft)',
+          color: speakOn ? 'var(--cth-bg)' : 'var(--cth-ink-2)',
+          opacity: voice?.configured ? 1 : 0.55
+        }}
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M11 5L6 9H3v6h3l5 4V5z" />
+          {speakOn && <path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8 8 0 0 1 0 12" />}
+        </svg>
+      </button>
       <button onClick={() => void pick()} aria-label={t('shell.attach')} title={t('shell.attach')} style={{
         width: 34, height: 34, flexShrink: 0, border: 'none', borderRadius: 'var(--cth-r-md)', cursor: 'pointer',
         display: 'grid', placeItems: 'center', background: 'var(--cth-neutral-soft)', color: 'var(--cth-ink-2)'
@@ -220,6 +313,7 @@ function TalkToMia() {
           </div>
         )}
         {sendFailed && <div role="alert" style={{ fontSize: 11, color: 'var(--cth-ink-2)' }}>{t('dock.notSentNow')}</div>}
+        {phaseLabel.length > 0 && <div style={{ fontSize: 11, color: 'var(--cth-ink-3)' }}>{phaseLabel}</div>}
         {attachments.length > 0 && (
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             {attachments.map((a) => (
@@ -521,10 +615,11 @@ function LocalModelChip() {
   };
   const quietPhase = status.phase === 'running' || status.phase === 'stopped';
   const statusLabel = quietPhase ? name : t(`shell.localModel.${status.phase}`, { model: name });
-  const canRestart = (status.phase === 'stopped' || status.phase === 'ready') && installed.length > 0 && !loading;
-  const restart = (): void => {
+  const canStart = (status.phase === 'stopped' || status.phase === 'ready') && installed.length > 0 && !loading;
+  const menuActions = canStart ? actions.filter((action) => action !== 'start' && action !== 'restart') : actions;
+  const start = (): void => {
     hurry.current = true;
-    void window.cth.localCommand('restart').finally(() => {
+    void window.cth.localCommand('start').finally(() => {
       hurry.current = false;
       refresh();
     });
@@ -561,7 +656,7 @@ function LocalModelChip() {
         </button>
         <button
           type="button"
-          onClick={() => { if (several || actions.length > 0) setOpen((value) => !value); else openLocalSettings(); }}
+          onClick={() => { if (several || menuActions.length > 0) setOpen((value) => !value); else openLocalSettings(); }}
           title={several ? t('shell.localModel.choose') : loading ? t('shell.localModel.loading') : undefined}
           style={{
             height: 32, padding: '0 4px 0 2px', display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -582,20 +677,19 @@ function LocalModelChip() {
           )}
           {statusLabel}
         </button>
-        {canRestart && (
+        {canStart && (
           <button
             type="button"
-            onClick={restart}
-            aria-label={t('shell.localModel.restart')}
-            title={t('shell.localModel.restart')}
+            onClick={start}
+            aria-label={t('shell.localModel.start')}
+            title={t('shell.localModel.start')}
             style={{
               width: 26, height: 26, padding: 0, border: 'none', borderRadius: '50%', cursor: 'pointer',
               display: 'grid', placeItems: 'center', background: 'transparent', color: 'var(--cth-ink-2)'
             }}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M20 12a8 8 0 1 1-2.3-5.7" />
-              <path d="M20 4v6h-6" />
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5v14l11-7z" />
             </svg>
           </button>
         )}
@@ -624,7 +718,7 @@ function LocalModelChip() {
           )}
         </button>
       )}
-      {open && (several || actions.length > 0) && (
+      {open && (several || menuActions.length > 0) && (
         <div style={{
           position: 'absolute', right: 0, bottom: 40, display: 'flex', flexDirection: 'column', gap: 4,
           padding: 6, borderRadius: 10, background: 'var(--cth-card)', minWidth: 160,
@@ -645,7 +739,7 @@ function LocalModelChip() {
               {row.label}
             </button>
           ))}
-          {actions.map((action) => (
+          {menuActions.map((action) => (
             <button
               key={action}
               type="button"

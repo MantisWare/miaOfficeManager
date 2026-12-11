@@ -17,6 +17,7 @@ export const PLACE_SECTIONS = {
   'prerequisites': 'Prerequisites',
   'agents': 'Agents',
   'local-model': 'Local model',
+  'voice': 'Voice',
   'connections': 'Connections',
   'research-privacy': 'Research & privacy',
   'memory-knowledge': 'Memory & Knowledge',

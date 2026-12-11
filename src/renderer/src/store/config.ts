@@ -128,6 +128,8 @@ export interface HarnessConfig {
   /** The owner's monthly Claude plan price in USD; unset uses the detected plan's (mirrors src/main/config.ts). */
   planPriceMonthly?: number;
   godModel?: string;
+  /** Starred account model: members with no model of their own use it. */
+  officeDefaultShared?: boolean;
   /** Mailboxes connected in Settings (docs/designs/multi-mailbox.md). Metadata
    *  only; each app password lives in the secret store under `mail:<id>`. */
   mailboxes?: MailboxRecord[];
@@ -425,12 +427,19 @@ export function officeEngine(config: { godProvider?: AgentProvider; defaultComma
  *  role ladder (Haiku for narrow roles, Sonnet otherwise), never Mia's model.
  *  OpenRouter has no CLI default, so an unset office model is GLM 5.3. */
 export function engineDefaultModel(
-  config: { defaultModel?: string; providerDefaultModels?: Partial<Record<AgentProvider, string>> },
+  config: {
+    defaultModel?: string;
+    godProvider?: AgentProvider;
+    officeDefaultShared?: boolean;
+    providerDefaultModels?: Partial<Record<AgentProvider, string>>;
+  },
   provider: AgentProvider,
   meta?: { role?: string; capabilities?: string[] }
 ): string | undefined {
-  if (isClaudeProvider(provider)) return workerModelForRole(meta?.role, meta?.capabilities);
   const saved = config.providerDefaultModels?.[provider];
+  const office = config.godProvider ?? 'claude';
+  if (config.officeDefaultShared === true && provider === office && config.defaultModel) return config.defaultModel;
+  if (isClaudeProvider(provider)) return workerModelForRole(meta?.role, meta?.capabilities);
   if (saved) return saved;
   return provider === 'openrouter' ? providerPreset(provider).recommendedOrchestratorModel : undefined;
 }

@@ -26,8 +26,8 @@ export function localPhase(input: {
 export function localActions(phase: LocalPhase, installed: boolean): LocalAction[] {
   if (phase === 'running') return ['pause', 'stop', 'restart'];
   if (phase === 'paused') return ['resume', 'stop', 'restart'];
-  if (phase === 'ready') return ['start', 'pause', 'stop'];
-  if (phase === 'stopped' && installed) return ['start', 'restart'];
+  if (phase === 'ready') return ['start'];
+  if (phase === 'stopped' && installed) return ['start'];
   return [];
 }
 
@@ -36,15 +36,19 @@ export function localReady(phase: LocalPhase): boolean {
   return phase === 'running';
 }
 
-/** App launch starts the engine only when the owner already picked an installed model. */
+/** App launch starts a downloaded model. The engine is installed first when it
+ *  is missing. Off stays down. A saved pick that is not on disk still boots
+ *  another downloaded model. */
 export function shouldBootLocal(input: {
   mode: LocalAiMode;
+  /** Missing engines are installed during boot, so this does not block launch. */
   engineReady: boolean;
+  /** A missing pick is replaced with a downloaded model before launch. */
   selectedId: string | null;
   installed: readonly string[];
 }): boolean {
-  if (input.mode === 'off' || !input.engineReady || !input.selectedId) return false;
-  return input.installed.includes(input.selectedId);
+  if (input.mode === 'off' || input.installed.length === 0) return false;
+  return input.engineReady || input.selectedId !== undefined;
 }
 
 /** What a footer action or a quit does to the session. Quit kills and does not stay stopped. */

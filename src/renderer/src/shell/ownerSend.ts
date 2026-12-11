@@ -31,6 +31,7 @@ export async function sendToMia(godId: string, text: string, attachments: Array<
     enqueueMessage(godId, body);
     return true;
   }
+  await window.cth.voicePreempt().catch(() => undefined);
   const res = await window.cth.ownerAsk({ text: body, ...(reply ?? {}) }).catch(() => null);
   if (!res?.ok || !res.id) return false;
   enqueueMessage(godId, body, { instruction: res.workOrder, ownerRequestId: res.id });

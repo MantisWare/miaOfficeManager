@@ -66,6 +66,13 @@ export function pendingVersion(status: UpdateStatus | null, current: string): st
   return isNewerRelease(status.version, current) ? status.version : null;
 }
 
+/** A newer release is known and has not started downloading. A staged download
+ *  is waiting for a restart, not a download, so it does not count. */
+export function updateWaitingToDownload(status: UpdateStatus | null, current: string): boolean {
+  if (status?.state !== 'available' && status?.state !== 'available-manual') return false;
+  return pendingVersion(status, current) !== null;
+}
+
 /** Where a manual download of `status`'s release goes: the asset the release
  *  itself named when it did, else the conventional installer URL. */
 export function manualDownloadUrl(status: UpdateStatus, platform: string, arch: string): string | null {
