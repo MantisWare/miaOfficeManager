@@ -29,6 +29,7 @@ import type { MailProposal, ProposalDecision, StandingApproval } from '../shared
 import type { WhatsAppAccount } from '../shared/whatsapp';
 import type { GitHubCapability, HeldWrite } from '../shared/github';
 import type { OwnerDock } from '../shared/ownerRequests';
+import type { VoiceProgress, VoicePublicStatus } from '../shared/voiceCatalog';
 import type { AgentProvider } from '../shared/agentProvider';
 import type { EngineSetupStatus } from '../shared/engineSetup';
 import type { EngineReadiness } from '../shared/providerReadiness';
@@ -299,6 +300,8 @@ export interface HarnessConfig {
    *  'claude' / 'claude-opus-5-5'. Mirrors src/main/config.ts. */
   godProvider?: AgentProvider;
   godModel?: string;
+  /** Starred account model: members with no model of their own use it. */
+  officeDefaultShared?: boolean;
   mailboxes?: MailboxRecord[];
   whatsapp?: WhatsAppAccount;
   agentCapabilities?: { [agentId: string]: AgentCapabilities };
@@ -1470,6 +1473,46 @@ const api = {
     const listener = (_e: unknown, id: string): void => cb(id);
     ipcRenderer.on('owner:openDock', listener);
     return () => ipcRenderer.removeListener('owner:openDock', listener);
+  },
+  voiceStatus: (): Promise<VoicePublicStatus> => ipcRenderer.invoke('voice:status'),
+  voiceSetKey: (key: string): Promise<{ ok: boolean; error?: string; status?: VoicePublicStatus }> => ipcRenderer.invoke('voice:setKey', key),
+  voiceClearKey: (): Promise<{ ok: boolean; status?: VoicePublicStatus }> => ipcRenderer.invoke('voice:clearKey'),
+  voiceSetSpeech: (speechModel: string, voiceName: string): Promise<{ ok: boolean; status?: VoicePublicStatus }> =>
+    ipcRenderer.invoke('voice:setSpeech', { speechModel, voiceName }),
+  voiceSample: (line: string): Promise<{ ok: boolean; error?: 'busy' | 'speech' | 'unable' | 'playback'; status?: VoicePublicStatus }> =>
+    ipcRenderer.invoke('voice:sample', line),
+  voiceSetSpeak: (on: boolean): Promise<{ ok: boolean; status?: VoicePublicStatus }> => ipcRenderer.invoke('voice:setSpeak', on),
+  voiceSetWhisper: (id: string): Promise<{ ok: boolean; status?: VoicePublicStatus }> => ipcRenderer.invoke('voice:setWhisper', id),
+  voiceDownloadWhisper: (id: string): Promise<{ ok: boolean; error?: 'weights' | 'engine' | 'cmake' | 'unsupported'; status?: VoicePublicStatus }> =>
+    ipcRenderer.invoke('voice:downloadWhisper', id),
+  voiceCheckMic: (): Promise<{ ok: boolean; error?: 'setup' | 'permission' | 'busy' | 'missing' | 'engine' | 'transcribe'; status?: VoicePublicStatus }> =>
+    ipcRenderer.invoke('voice:checkMic'),
+  voiceDictate: (): Promise<{ ok: boolean; error?: 'permission' | 'busy'; status?: VoicePublicStatus }> => ipcRenderer.invoke('voice:dictate'),
+  voiceSetListen: (on: boolean): Promise<{ ok: boolean; status?: VoicePublicStatus }> => ipcRenderer.invoke('voice:setListen', on),
+  voicePreempt: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('voice:preempt'),
+  onVoiceState: (cb: (status: VoicePublicStatus) => void): (() => void) => {
+    const listener = (_e: IpcRendererEvent, status: VoicePublicStatus): void => cb(status);
+    ipcRenderer.on('voice:state', listener);
+    return () => ipcRenderer.removeListener('voice:state', listener);
+  },
+  onVoiceProgress: (cb: (progress: VoiceProgress) => void): (() => void) => {
+    const listener = (_e: IpcRendererEvent, progress: VoiceProgress): void => cb(progress);
+    ipcRenderer.on('voice:progress', listener);
+    return () => ipcRenderer.removeListener('voice:progress', listener);
+  },
+  onVoiceDictation: (cb: (text: string) => void): (() => void) => {
+    const listener = (_e: IpcRendererEvent, text: unknown): void => { if (typeof text === 'string') cb(text); };
+    ipcRenderer.on('voice:dictation', listener);
+    return () => ipcRenderer.removeListener('voice:dictation', listener);
+  },
+  onVoiceAsked: (cb: (asked: { id: string; text: string; workOrder: string }) => void): (() => void) => {
+    const listener = (_e: IpcRendererEvent, asked: { id?: unknown; text?: unknown; workOrder?: unknown }): void => {
+      if (typeof asked?.id === 'string' && typeof asked.text === 'string' && typeof asked.workOrder === 'string') {
+        cb({ id: asked.id, text: asked.text, workOrder: asked.workOrder });
+      }
+    };
+    ipcRenderer.on('voice:asked', listener);
+    return () => ipcRenderer.removeListener('voice:asked', listener);
   },
   /** "Got it" on a report card (14A). */
   ackReport: (taskId: string, index: number): Promise<{ ok: boolean }> => ipcRenderer.invoke('hive:ackReport', taskId, index),
