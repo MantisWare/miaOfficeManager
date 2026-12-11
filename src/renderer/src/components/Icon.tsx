@@ -9,7 +9,7 @@ export type IconName =
   | 'bell' | 'folder' | 'terminal' | 'code' | 'web' | 'mcp' | 'sparkle'
   | 'expand' | 'minimize' | 'extend-up' | 'clock' | 'mic' | 'ledger' | 'info' | 'sidebar'
   | 'image' | 'edit' | 'git' | 'file' | 'sheet' | 'help' | 'external' | 'mail' | 'lock' | 'send'
-  | 'shield' | 'search' | 'book' | 'flag';
+  | 'shield' | 'search' | 'book' | 'flag' | 'star';
 
 /** Each icon is one or more path `d` strings on a 24 unit grid. */
 const paths: Record<IconName, string[]> = {
@@ -59,23 +59,26 @@ const paths: Record<IconName, string[]> = {
   search: ['M11 17a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'm20 20-4.5-4.5'],
   book: ['M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z', 'M4 19V5'],
   // The top bar's Report a problem (Lucide flag).
-  flag: ['M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z', 'M4 22v-7']
+  flag: ['M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z', 'M4 22v-7'],
+  star: ['M12 3.2 14.7 9l6.3.6-4.8 4.1 1.5 6.1L12 16.8 6.3 19.8l1.5-6.1L3 9.6 9.3 9z']
 };
 
 export interface IconProps {
   name: IconName;
   size?: number; // scale: 1 = 16px, 2 = 32px, ...
+  /** Fill the shape. The star uses this when it is the office default. */
+  filled?: boolean;
   style?: CSSProperties;
 }
 
-export function Icon({ name, size = 1, style }: IconProps) {
+export function Icon({ name, size = 1, filled = false, style }: IconProps) {
   const dim = 16 * size;
   return (
     <svg
       viewBox="0 0 24 24"
       width={dim}
       height={dim}
-      fill="none"
+      fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
       // 1.75px at 16px: the 24 unit grid is drawn at 2/3 scale.
       strokeWidth={2.625}

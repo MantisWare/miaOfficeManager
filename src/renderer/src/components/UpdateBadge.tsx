@@ -1,226 +1,119 @@
 /**
- * Toolbar version + update control — top-left, right next to the logo.
+ * Toolbar version. Always the running version. A click opens the check modal.
+ * A dot means a newer release is waiting to download (not already downloading,
+ * and not already staged for a restart).
  *
- * Always shows the running version. When main's updater reports anything
- * interesting it grows a chip that IS the button: "v0.3.7 ready to install"
- * (click → download), "downloading 42%", "restart to update to v0.3.7"
- * (click → quitAndInstall). With nothing pending, clicking the version itself
- * runs a manual check — the old build only ever checked 30s after boot and then
- * every 6h, so there was no way to ask.
- *
- * All of the "what does this state say and do" logic lives in
- * src/shared/updateState.ts so it can be unit-tested without Electron; this file
- * is wiring and pixels.
+ * Download and restart stay on the shared update actions. A check never
+ * installs. Restart is only the button shown once the update is downloaded,
+ * and that button uses the one in flight restart guard, so a second click
+ * cannot wedge the installer. A signature refusal stays on the manual
+ * download. A later check still keeps a staged download.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { describeUpdate, manualDownloadUrl, pendingVersion, reduceStatus, type UpdateStatus } from '@shared/updateState';
+import { updateWaitingToDownload, type UpdateStatus } from '@shared/updateState';
+import { Dialog } from '@/shell/Dialog';
 import { PixelButton } from './PixelButton';
-import { badgeWords, installSteps } from './updateWords';
+import { badgeWords } from './updateWords';
+import { UpdateButtons, UpdateDetails, UpdateStatusLine, useUpdates } from './UpdatesSection';
 
 declare const __APP_VERSION__: string;
 
 export function UpdateBadge() {
   const { t } = useTranslation();
-  const [status, setStatus] = useState<UpdateStatus | null>(null);
+  const updates = useUpdates();
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [hover, setHover] = useState(false);
-  /** The version whose download was just started, for the "now replace the
-   *  app" notice. Local state: it is a one-off explanation, not an update state. */
-  const [started, setStarted] = useState<string | null>(null);
   /** Brief, positive "checked, you are current" flash after a MANUAL check that
-   *  found no update. Without it a successful check settles silently back to the
-   *  grey "latest" chip, which is indistinguishable from a click that did
-   *  nothing, and that is exactly why the badge read as broken. */
+   *  found no update. Without it a successful check settles silently, which is
+   *  indistinguishable from a click that did nothing. */
   const [checkedOk, setCheckedOk] = useState(false);
 
-  useEffect(() => {
-    // Subscribe first, then pull — main may have emitted before this window
-    // finished loading (or before a reload), and `update:current` re-serves it.
-    const off = window.cth.onUpdateStatus?.((next) => setStatus((prev) => reduceStatus(prev, next)));
-    void window.cth.updateCurrent?.().then((cur) => {
-      if (cur) setStatus((prev) => reduceStatus(prev, cur));
-    }).catch(() => { /* older main without the handler — the push channel still works */ });
-    return off;
-  }, []);
-
-  // The acknowledgement is a flash, not a mode: clear it after a few seconds so
-  // the badge returns to its quiet resting state.
-  useEffect(() => {
-    if (!checkedOk) return;
-    const t = setTimeout(() => setCheckedOk(false), 3500);
-    return () => clearTimeout(t);
-  }, [checkedOk]);
-
-  const view = describeUpdate(status, __APP_VERSION__);
+  const status: UpdateStatus | null = updates.status;
+  const waiting = updateWaitingToDownload(status, __APP_VERSION__);
   const words = badgeWords(status, __APP_VERSION__, t);
 
-  const onClick = useCallback(async () => {
-    if (view.action === 'none' || busy) return;
+  useEffect(() => {
+    if (!checkedOk) return;
+    const timer = setTimeout(() => setCheckedOk(false), 3500);
+    return () => clearTimeout(timer);
+  }, [checkedOk]);
+
+  const onCheck = useCallback(async () => {
+    if (updates.view.action !== 'check' || busy || updates.busy) return;
     setBusy(true);
     try {
-      if (view.action === 'check') {
-        const res = await window.cth.updateCheckNow();
-        // A successful "already current" check has to say so out loud. runCheck
-        // has settled lastStatus by the time this resolves, so read it back: a
-        // no-update result flashes the acknowledgement; an available update is
-        // already loud on its own (the chip changes) so it is left alone.
-        if (res?.ok) {
-          const cur = await window.cth.updateCurrent?.();
-          const st = cur?.state;
-          if (!st || st === 'not-available' || st === 'idle' || st === 'just-updated') setCheckedOk(true);
-        }
+      const res = await window.cth.updateCheckNow();
+      if (res?.ok) {
+        const cur = await window.cth.updateCurrent?.();
+        const st = cur?.state;
+        if (st === undefined || st === 'not-available' || st === 'idle' || st === 'just-updated') setCheckedOk(true);
       }
-      else if (view.action === 'download') await window.cth.updateDownload();
-      else if (view.action === 'restart') await window.cth.updateRestartAndInstall();
-      else if (view.action === 'manual' && status) {
-        // The click IS the download. Auto-update lives in Settings.
-        const url = manualDownloadUrl(status, window.cth.platform, window.cth.arch);
-        if (url) {
-          await window.cth.updateOpenRelease(url);
-          setStarted(pendingVersion(status, __APP_VERSION__));
-        }
-      }
-    } catch { /* the emitted status carries the failure — nothing to do here */ }
+    } catch { /* the emitted status carries the failure */ }
     setBusy(false);
-  }, [view.action, busy, status]);
-
-  const interactive = view.action !== 'none' && !view.busy;
-  // The chip only earns colour when it wants something: ready = mint (act on
-  // me), warn = amber (something went wrong), busy/idle stay in the titlebar's
-  // own greys so a quiet app looks exactly like it did before.
-  const chipBg =
-    view.tone === 'ready' ? 'var(--cth-mint-light, #d0f0e0)'
-      : view.tone === 'warn' ? 'var(--cth-amber-soft)'
-        : 'transparent';
-
-  const pending = pendingVersion(status, __APP_VERSION__);
-  const steps = installSteps(window.cth.platform ?? 'darwin', t);
+  }, [updates.view.action, updates.busy, busy]);
 
   return (
-    <span
-      style={{ position: 'relative', display: 'inline-flex' }}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-    >
-    <button
-      className="cth-titlebar-nodrag"
-      onClick={() => { void onClick(); }}
-      disabled={!interactive}
-      title={words.title}
-      aria-label={words.label ? words.title : t('updateBadge.idleAria', { v: __APP_VERSION__ })}
-      aria-busy={view.busy || busy}
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: 6,
-        padding: view.label && view.tone !== 'idle' ? '2px 8px' : '2px 4px',
-        margin: 0,
-        background: chipBg,
-        border: 'none',
-        borderRadius: 2,
-        // 'latest' is a quiet word after the version, not a chip asking for a click.
-        boxShadow: view.label && view.tone !== 'idle' ? 'inset 0 0 0 1px var(--cth-line-2)' : 'none',
-        fontFamily: 'var(--cth-font-ui)',
-        fontSize: 13,
-        lineHeight: '18px',
-        color: view.tone === 'idle' ? 'var(--cth-ink-500)' : 'var(--cth-ink-900)',
-        cursor: interactive ? 'pointer' : 'default'
-      }}
-    >
-      <span>v{__APP_VERSION__}</span>
-      {words.label && (
-        <>
-          <span aria-hidden style={{ color: 'var(--cth-ink-500)' }}>·</span>
-          <span style={{ fontWeight: view.tone === 'idle' ? 400 : 600 }}>{words.label}</span>
-        </>
-      )}
-    </button>
-
-    {/* Hover card: what the click does and what to do with the file, for this OS. */}
-    {view.action === 'manual' && hover && !started && (
-      <div
-        role="tooltip"
-        className="cth-titlebar-nodrag"
-        style={{
-          position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 400,
-          width: 340, padding: '10px 12px',
-          background: 'var(--cth-card)', color: 'var(--cth-ink)',
-          borderRadius: 'var(--cth-r-lg)', boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-lg)',
-          fontFamily: 'var(--cth-font-ui)', fontSize: 12, lineHeight: 1.5, textAlign: 'left'
-        }}
-      >
-        <div style={{ fontFamily: 'var(--cth-font-mono, monospace)', fontWeight: 700, fontSize: 12.5 }}>
-          {t('updateBadge.hoverTitle', { version: pending })}
-        </div>
-        <div style={{ marginTop: 4, color: 'var(--cth-ink-700)' }}>
-          {t('updateBadge.hoverBody')}
-        </div>
-        <div style={{
-          marginTop: 8, fontFamily: 'var(--cth-font-mono, monospace)', fontSize: 10,
-          letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--cth-ink-500)'
-        }}>{t('updateBadge.onOs', { os: steps.os })}</div>
-        <ol style={{ margin: '4px 0 0', paddingLeft: 18, color: 'var(--cth-ink-700)' }}>
-          {steps.steps.map((t) => <li key={t}>{t}</li>)}
-        </ol>
-      </div>
-    )}
-
-    {/* After the click: the download is in the browser, here is what to do next. */}
-    {started && (
-      <div
-        role="dialog"
-        aria-label={t('updateBadge.installAria')}
-        className="cth-titlebar-nodrag"
-        style={{
-          position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 400,
-          width: 380, padding: '12px 14px',
-          background: 'var(--cth-card)', color: 'var(--cth-ink)',
-          borderRadius: 'var(--cth-r-lg)', boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-lg)',
-          fontFamily: 'var(--cth-font-ui)', fontSize: 12.5, lineHeight: 1.5, textAlign: 'left'
-        }}
-      >
-        <div style={{ fontFamily: 'var(--cth-font-mono, monospace)', fontWeight: 700, fontSize: 13 }}>
-          {t('updateBadge.downloadingInBrowser', { version: started })}
-        </div>
-        <div style={{ marginTop: 6, color: 'var(--cth-ink-700)' }}>
-          {t('updateBadge.whenItLands')}
-        </div>
-        <ol style={{ margin: '8px 0 0', paddingLeft: 18, color: 'var(--cth-ink-700)' }}>
-          {steps.steps.map((t) => <li key={t}>{t}</li>)}
-        </ol>
-        <div style={{ display: 'flex', gap: 8, marginTop: 10, justifyContent: 'flex-end' }}>
-          <PixelButton variant="ghost" size="sm" onClick={() => setStarted(null)}>{t('updateBadge.gotIt')}</PixelButton>
-        </div>
-      </div>
-    )}
-    {/* A successful "you are already current" check must be visible, or it is
-        indistinguishable from a dead click. Shows only for the manual-check
-        no-update result, and auto-dismisses. */}
-    {checkedOk && !started && (
-      <div
-        role="status"
-        aria-live="polite"
-        className="cth-titlebar-nodrag"
-        style={{
-          position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 400,
-          width: 300, padding: '10px 12px',
-          background: 'var(--cth-card)', color: 'var(--cth-ink)',
-          borderRadius: 'var(--cth-r-lg)', boxShadow: 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-lg)',
-          fontFamily: 'var(--cth-font-ui)', fontSize: 12.5, lineHeight: 1.5, textAlign: 'left'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--cth-font-mono, monospace)', fontWeight: 700, fontSize: 13 }}>
+    <>
+      <span style={{ position: 'relative', display: 'inline-flex' }}>
+        <button
+          type="button"
+          className="cth-titlebar-nodrag"
+          onClick={() => setOpen(true)}
+          title={waiting ? t('updateBadge.updateWaiting') : words.title}
+          aria-label={waiting ? t('updateBadge.updateWaiting') : t('updateBadge.idleAria', { v: __APP_VERSION__ })}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          style={{
+            display: 'inline-flex', alignItems: 'center',
+            padding: '2px 4px', margin: 0,
+            background: 'transparent', border: 'none', borderRadius: 2,
+            fontFamily: 'var(--cth-font-ui)', fontSize: 13, lineHeight: '18px',
+            color: 'var(--cth-ink-500)', cursor: 'pointer'
+          }}
+        >
+          <span>v{__APP_VERSION__}</span>
+        </button>
+        {waiting && (
           <span aria-hidden style={{
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            width: 18, height: 18, borderRadius: 999,
-            background: 'var(--cth-green-soft)', color: 'var(--cth-green-text)', fontSize: 12
-          }}>&#10003;</span>
-          {t('updateBadge.latestFlash')}
-        </div>
-        <div style={{ marginTop: 4, color: 'var(--cth-ink-700)' }}>
-          {t('updateBadge.latestFlashDetail', { v: __APP_VERSION__ })}
-        </div>
-      </div>
-    )}
-    </span>
+            position: 'absolute', top: 1, insetInlineEnd: -1,
+            width: 7, height: 7, borderRadius: '50%', background: 'var(--cth-coral-base)',
+            boxShadow: '0 0 0 2px var(--cth-card)'
+          }} />
+        )}
+      </span>
+      {open && (
+        <Dialog
+          title={t('updatesSection.checkBtn')}
+          onClose={() => setOpen(false)}
+          width={460}
+          zIndex={450}
+          footer={updates.view.action === 'check' && updates.view.button ? (
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <PixelButton variant="secondary" size="sm" disabled={busy || updates.busy} onClick={() => { void onCheck(); }}>
+                {updates.view.button}
+              </PixelButton>
+            </div>
+          ) : updates.view.action !== 'check' && (updates.view.button ?? updates.pending) ? (
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <UpdateButtons u={{ ...updates, busy: busy || updates.busy }} />
+            </div>
+          ) : undefined}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <UpdateStatusLine u={updates} />
+            {checkedOk && (
+              <div role="status" aria-live="polite" style={{ fontSize: 13, lineHeight: '18px', color: 'var(--cth-ink)' }}>
+                <div style={{ fontWeight: 600 }}>{t('updateBadge.latestFlash')}</div>
+                <div style={{ marginTop: 4, fontSize: 12, color: 'var(--cth-ink-3)' }}>
+                  {t('updateBadge.latestFlashDetail', { v: __APP_VERSION__ })}
+                </div>
+              </div>
+            )}
+            <UpdateDetails u={updates} />
+          </div>
+        </Dialog>
+      )}
+    </>
   );
 }

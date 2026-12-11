@@ -16,6 +16,7 @@ import { groupName, hint, panelStyle } from './fieldText';
 import { PublicTermsList } from './PublicTermsList';
 import { cleanPublicTerms, publicProfile, publicSuggestions } from '@shared/publicTerms';
 import { loungeResearchOf, type LoungeResearch } from '@shared/lounge';
+import { researchLocalShareOf, researchRouteOf, type ResearchConfig, type ResearchLocalShare, type ResearchRoute } from '../../../shared/research';
 
 const LOUNGE_PRESETS: LoungeResearch[] = ['off', 'rare', 'occasional', 'steady'];
 
@@ -34,7 +35,7 @@ const group: CSSProperties = { ...panelStyle, gap: 0 };
 const head: CSSProperties = { ...groupName, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' };
 const dot = (color: string): CSSProperties => ({ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 });
 
-export function ResearchPrivacySettings({ config, classes, onClassesChange, publicTerms, onPublicTermsChange, loungeResearch, onLoungeResearchChange }: {
+export function ResearchPrivacySettings({ config, classes, onClassesChange, publicTerms, onPublicTermsChange, loungeResearch, onLoungeResearchChange, research, onResearchChange }: {
   config: HarnessConfig;
   /** The classes as staged (unsaved changes included). */
   classes: Partial<Record<DataClassId, DataClassSetting>> | undefined;
@@ -45,6 +46,8 @@ export function ResearchPrivacySettings({ config, classes, onClassesChange, publ
   /** Lounge research cadence as staged (shared/lounge.ts). */
   loungeResearch: LoungeResearch | undefined;
   onLoungeResearchChange: (next: LoungeResearch) => void;
+  research: ResearchConfig | undefined;
+  onResearchChange: (patch: Partial<ResearchConfig>) => void;
 }) {
   const { t } = useTranslation();
   const researchName = useResearchName();
@@ -99,6 +102,26 @@ export function ResearchPrivacySettings({ config, classes, onClassesChange, publ
   const counts = allowedCount(settings);
   const setClass = (id: DataClassId, v: DataClassSetting): void => onClassesChange({ ...(classes ?? {}), [id]: v });
   const loungePreset = loungeResearchOf({ loungeResearch });
+  const route = researchRouteOf(research);
+  const localShare = researchLocalShareOf(research);
+  const [budgetText, setBudgetText] = useState(() => {
+    const n = research?.budgetUsd;
+    return typeof n === 'number' && n > 0 ? String(n) : '';
+  });
+  const setBudget = (raw: string): void => {
+    setBudgetText(raw);
+    const trimmed = raw.trim();
+    if (trimmed.length === 0) {
+      onResearchChange({ budgetUsd: undefined });
+      return;
+    }
+    const n = Number(trimmed);
+    if (Number.isFinite(n) && n > 0) onResearchChange({ budgetUsd: n });
+  };
+  const setShare = (raw: string): void => {
+    const n = Number(raw);
+    if (n === 25 || n === 50 || n === 75) onResearchChange({ localShare: n as ResearchLocalShare });
+  };
 
   const line = phase === 'on' ? { color: 'var(--cth-green)', text: t('research.on', { name: researchName }) }
     : phase === 'failed' ? { color: 'var(--cth-coral)', text: t('research.failed', { name: researchName }) }
@@ -167,6 +190,55 @@ export function ResearchPrivacySettings({ config, classes, onClassesChange, publ
             {LOUNGE_PRESETS.map((v) => <option key={v} value={v}>{t(`lounge.preset.${v}`)}</option>)}
           </select>
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, marginTop: 8 }}>
+          <span style={{ flex: 1, minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cth-ink-900)' }}>
+            {t('research.budget')}
+            <InfoTip label={t('research.budget')} text={t('research.budgetTip')} />
+          </span>
+          <span style={{ fontSize: 13, color: 'var(--cth-ink-500)' }}>$</span>
+          <input
+            className="cth-input"
+            type="number"
+            min="0"
+            step="1"
+            inputMode="decimal"
+            value={budgetText}
+            placeholder={t('research.budgetNone')}
+            aria-label={t('research.budgetAria')}
+            onChange={(e) => setBudget(e.target.value)}
+            style={{ width: 100, padding: '7px 10px', border: 'none', background: 'var(--cth-card)', color: 'var(--cth-ink)', fontFamily: 'var(--cth-font-ui)', fontSize: 13 }}
+          />
+        </div>
+        <div style={{ marginTop: 8 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cth-ink-900)', marginBottom: 6 }}>
+            {t('research.route')}
+          </span>
+          <RadioRows
+            label={t('research.route')}
+            value={route}
+            options={[
+              { value: 'cloud', label: t('research.routeCloud') },
+              { value: 'mix', label: t('research.routeMix') },
+              { value: 'local', label: t('research.routeLocal') }
+            ]}
+            onChange={(value) => onResearchChange({ route: value as ResearchRoute })}
+          />
+        </div>
+        {route === 'mix' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, marginTop: 8 }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--cth-ink-900)' }}>{t('research.localShareValue', { local: localShare, cloud: 100 - localShare })}</span>
+            <input
+              type="range"
+              min={25}
+              max={75}
+              step={25}
+              value={localShare}
+              aria-label={t('research.localShare')}
+              onChange={(e) => setShare(e.target.value)}
+              style={{ width: 140, cursor: 'pointer' }}
+            />
+          </div>
+        )}
       </div>
 
       <div style={group}>

@@ -31,6 +31,7 @@ export function LoungePanel() {
   const seatedIds = useStore((s) => s.loungeSeatedIds);
   const [briefings, setBriefings] = useState<LoungeBriefing[]>([]);
   const [dept, setDept] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -147,36 +148,15 @@ export function LoungePanel() {
           ) : shown.map((b) => {
             const who = agents.find((a) => a.id === b.agentId);
             return (
-              <article key={b.id} style={card}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--cth-ink)' }}>{b.topic}</div>
-                    <div style={{ fontSize: 11, color: 'var(--cth-ink-3)', marginTop: 2 }}>
-                      {who?.name ?? b.agentId} · {b.role} · {b.department} · {b.createdAt.slice(0, 10)}
-                    </div>
-                  </div>
-                  <button type="button" disabled={busy} onClick={() => { void onDelete(b.id); }} aria-label="Delete briefing" style={{
-                    border: 'none', background: 'transparent', color: 'var(--cth-ink-3)', cursor: 'pointer', fontSize: 12
-                  }}>✕</button>
-                </div>
-                {b.bullets.length > 0 && (
-                  <ul style={{ margin: '8px 0 0', paddingInlineStart: 18, fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-2)' }}>
-                    {b.bullets.map((line) => <li key={line}>{line}</li>)}
-                  </ul>
-                )}
-                {b.sources.length > 0 && (
-                  <ul style={{ margin: '8px 0 0', paddingInlineStart: 18, fontSize: 11, lineHeight: '16px', color: 'var(--cth-ink-3)', listStyle: 'none' }}>
-                    {b.sources.map((s) => (
-                      <li key={`${s.title}-${s.url ?? ''}-${s.checkedAt ?? ''}`} style={{ marginTop: 4 }}>
-                        {s.url ? (
-                          <a href={s.url} target="_blank" rel="noreferrer" style={{ color: 'var(--cth-blue)' }}>{s.title}</a>
-                        ) : s.title}
-                        {s.checkedAt ? ` · ${s.checkedAt}` : ''}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </article>
+              <BriefingRow
+                key={b.id}
+                briefing={b}
+                who={who?.name ?? b.agentId}
+                open={openId === b.id}
+                busy={busy}
+                onToggle={() => setOpenId(openId === b.id ? null : b.id)}
+                onDelete={() => { void onDelete(b.id); }}
+              />
             );
           })}
         </div>
@@ -189,6 +169,77 @@ export function LoungePanel() {
     </div>
   );
 }
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+const briefingWhen = (iso: string): string => {
+  if (DATE_ONLY.test(iso)) {
+    const [year, month, day] = iso.split('-').map(Number);
+    return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+};
+
+const BriefingRow = ({
+  briefing, who, open, busy, onToggle, onDelete
+}: {
+  briefing: LoungeBriefing;
+  who: string;
+  open: boolean;
+  busy: boolean;
+  onToggle: () => void;
+  onDelete: () => void;
+}) => (
+  <article style={card}>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={`briefing-${briefing.id}`}
+        onClick={onToggle}
+        style={{
+          flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-start', gap: 8,
+          border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', textAlign: 'start', font: 'inherit', color: 'inherit'
+        }}
+      >
+        <span aria-hidden="true" style={{ width: 10, flexShrink: 0, marginTop: 2, fontSize: 11, color: 'var(--cth-ink-3)' }}>{open ? '▾' : '▸'}</span>
+        <span style={{ minWidth: 0 }}>
+          <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--cth-ink)' }}>{briefing.topic}</span>
+          <span style={{ display: 'block', fontSize: 11, color: 'var(--cth-ink-3)', marginTop: 2 }}>{briefingWhen(briefing.createdAt)}</span>
+        </span>
+      </button>
+      <button type="button" disabled={busy} onClick={onDelete} aria-label="Delete briefing" style={{
+        border: 'none', background: 'transparent', color: 'var(--cth-ink-3)', cursor: 'pointer', fontSize: 12
+      }}>✕</button>
+    </div>
+    {open && (
+      <div id={`briefing-${briefing.id}`}>
+        <div style={{ fontSize: 11, color: 'var(--cth-ink-3)', marginTop: 8 }}>
+          {who} · {briefing.role} · {briefing.department}
+        </div>
+        {briefing.bullets.length > 0 && (
+          <ul style={{ margin: '8px 0 0', paddingInlineStart: 18, fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-2)' }}>
+            {briefing.bullets.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        )}
+        {briefing.sources.length > 0 && (
+          <ul style={{ margin: '8px 0 0', paddingInlineStart: 18, fontSize: 11, lineHeight: '16px', color: 'var(--cth-ink-3)', listStyle: 'none' }}>
+            {briefing.sources.map((s) => (
+              <li key={`${s.title}-${s.url ?? ''}-${s.checkedAt ?? ''}`} style={{ marginTop: 4 }}>
+                {s.url ? (
+                  <a href={s.url} target="_blank" rel="noreferrer" style={{ color: 'var(--cth-blue)' }}>{s.title}</a>
+                ) : s.title}
+                {s.checkedAt ? ` · ${s.checkedAt}` : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )}
+  </article>
+);
 
 const LoungePersonAvatar = ({ agent }: { agent: Agent }) => {
   const engineOk = useEngineDot(agent.provider);

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { AgentProvider } from '@shared/agentProvider';
 import { ENGINE_CODEX_PTY, type EngineSetupStatus } from '@shared/engineSetup';
 import { useResolvedGodName } from '@/hooks/useResolvedGodName';
-import { modelsForProvider } from '@/store/config';
+import { modelsForProvider, providerPreset } from '@/store/config';
 import { ProviderModelSearch } from './ModelChoice';
 import { refreshNeedsYou, useNeedsYou } from '@/shell/useNeedsYou';
 import { Dialog } from '@/shell/Dialog';
@@ -33,12 +33,16 @@ const ORDER: AccountId[] = ['claude', 'codex', 'openrouter'];
  * Plus opens a modal to add Claude Code, Codex, or an OpenRouter key, and
  * to choose the model Mia runs on for that account.
  */
-export function EngineAccounts({ miaProvider, miaModel, onMiaModel }: {
+export function EngineAccounts({ miaProvider, miaModel, accountModels, onMiaModel, onMakeDefault, onSave }: {
   miaProvider: AgentProvider;
   miaModel?: string;
+  accountModels?: Partial<Record<AccountId, string>>;
   onMiaModel: (provider: AccountId, model: string) => void;
+  onMakeDefault: (provider: AccountId, model: string) => void;
+  onSave: () => Promise<boolean>;
 }) {
   const { t } = useTranslation();
+  const godName = useResolvedGodName();
   const { engineSetup } = useNeedsYou();
   const [facts, setFacts] = useState<AccountFacts | null>(null);
   const [editing, setEditing] = useState<AccountId | 'pick' | null>(null);
@@ -66,28 +70,59 @@ export function EngineAccounts({ miaProvider, miaModel, onMiaModel }: {
     openrouter: facts?.openrouter === true
   };
   const listed = ORDER.filter((id) => signedIn[id]);
+  const sole = listed.length === 1 ? listed[0] : null;
+  const modelFor = (id: AccountId): string | undefined => {
+    const saved = accountModels?.[id] ?? (miaProvider === id ? miaModel : undefined);
+    if (saved !== undefined && saved.length > 0) return saved;
+    if (sole === id) return providerPreset(id).recommendedOrchestratorModel;
+    return undefined;
+  };
+  const isOfficeDefault = (id: AccountId): boolean => miaProvider === id || sole === id;
+  useEffect(() => {
+    if (facts === null || sole === null) return;
+    const model = modelFor(sole);
+    if (model === undefined) return;
+    if (miaProvider === sole && (accountModels?.[sole] ?? miaModel) === model) return;
+    onMakeDefault(sole, model);
+  }, [facts, sole, miaProvider, miaModel, accountModels, onMakeDefault]);
 
   return (
     <Panel
       title={t('settings.accounts.title')}
-      info={t('settings.accounts.hint')}
+      info={t('settings.accounts.hint', { godName })}
       action={(
         <button type="button" aria-label={t('settings.accounts.add')} onClick={() => { setFromAdd(true); setEditing('pick'); }} style={plus}>
           <Icon name="plus" size={0.9} />
         </button>
       )}
     >
-      {listed.map((id) => (
-        <button key={id} type="button" onClick={() => { setFromAdd(false); setEditing(id); }} style={row}>
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cth-ink)' }}>{accountName(id, t)}</span>
-            <span style={hint}>{accountStatus(id, t, engineSetup, facts)}</span>
-          </span>
-          {miaProvider === id && miaModel && (
-            <span style={{ ...hint, flex: 'none' }}>{modelName(id, miaModel)}</span>
-          )}
-        </button>
-      ))}
+      {listed.map((id) => {
+        const chosen = modelFor(id);
+        const isDefault = isOfficeDefault(id);
+        return (
+          <div key={id} style={row}>
+            <button type="button" onClick={() => { setFromAdd(false); setEditing(id); }} style={rowMain}>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cth-ink)' }}>{accountName(id, t)}</span>
+                <span style={hint}>{accountStatus(id, t, engineSetup, facts)}</span>
+              </span>
+              {chosen && <span style={{ ...hint, flex: 'none' }}>{modelName(id, chosen)}</span>}
+            </button>
+            <button
+              type="button"
+              aria-pressed={isDefault}
+              aria-label={isDefault ? t('settings.accounts.isDefault', { godName }) : t('settings.accounts.makeDefault', { godName })}
+              onClick={() => {
+                if (!chosen) { setFromAdd(false); setEditing(id); return; }
+                onMakeDefault(id, chosen);
+              }}
+              style={{ ...starBtn, color: isDefault ? 'var(--cth-indigo)' : 'var(--cth-ink-3)' }}
+            >
+              <Icon name="star" size={0.9} filled={isDefault} />
+            </button>
+          </div>
+        );
+      })}
       {editing !== null && (
         <AccountDialog
           editing={editing}
@@ -95,13 +130,15 @@ export function EngineAccounts({ miaProvider, miaModel, onMiaModel }: {
           facts={facts}
           signedIn={signedIn}
           connected={connected}
-          miaProvider={miaProvider}
-          miaModel={miaModel}
+          miaModel={editing === 'pick' ? undefined : modelFor(editing)}
+          sharedDefault={editing !== 'pick' && isOfficeDefault(editing)}
           fromAdd={fromAdd}
           claudeMethod={engineSetup?.method}
           onPick={(id) => setEditing(id)}
           onBack={() => setEditing('pick')}
           onMiaModel={onMiaModel}
+          onMakeDefault={onMakeDefault}
+          onSave={onSave}
           onClose={() => { setFromAdd(false); setEditing(null); }}
           onSaved={read}
         />
@@ -110,19 +147,21 @@ export function EngineAccounts({ miaProvider, miaModel, onMiaModel }: {
   );
 }
 
-function AccountDialog({ editing, fromAdd, ready, facts, signedIn, connected, miaProvider, miaModel, claudeMethod, onPick, onBack, onMiaModel, onClose, onSaved }: {
+function AccountDialog({ editing, fromAdd, ready, facts, signedIn, connected, miaModel, sharedDefault, claudeMethod, onPick, onBack, onMiaModel, onMakeDefault, onSave, onClose, onSaved }: {
   editing: AccountId | 'pick';
   fromAdd: boolean;
   ready: Record<AccountId, boolean>;
   facts: AccountFacts | null;
   signedIn: Record<AccountId, boolean>;
   connected: Record<AccountId, boolean>;
-  miaProvider: AgentProvider;
   miaModel?: string;
+  sharedDefault: boolean;
   claudeMethod?: EngineSetupStatus['method'];
   onPick: (id: AccountId) => void;
   onBack: () => void;
   onMiaModel: (provider: AccountId, model: string) => void;
+  onMakeDefault: (provider: AccountId, model: string) => void;
+  onSave: () => Promise<boolean>;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -136,6 +175,7 @@ function AccountDialog({ editing, fromAdd, ready, facts, signedIn, connected, mi
   const [removeFailed, setRemoveFailed] = useState(false);
   const [usingCli, setUsingCli] = useState(false);
   const [useCliFailed, setUseCliFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     setConfirming(false);
     setRemoveFailed(false);
@@ -166,8 +206,14 @@ function AccountDialog({ editing, fromAdd, ready, facts, signedIn, connected, mi
     onSaved();
     refreshNeedsYou();
   };
+  const save = async (): Promise<void> => {
+    setSaving(true);
+    const ok = await onSave().catch(() => false);
+    setSaving(false);
+    if (ok) onClose();
+  };
   return (
-    <Dialog title={title} onClose={onClose} busy={removing} zIndex={400} width={560} footer={(
+    <Dialog title={title} onClose={onClose} busy={removing || saving} zIndex={400} width={560} footer={(
       <>
         {confirming ? (
           <PixelButton variant="secondary" size="md" onClick={() => setConfirming(false)} disabled={removing} style={{ marginInlineEnd: 'auto' }}>{t('common.cancel')}</PixelButton>
@@ -184,7 +230,7 @@ function AccountDialog({ editing, fromAdd, ready, facts, signedIn, connected, mi
         {confirming ? (
           <PixelButton variant="destructive" size="md" onClick={() => void doRemove()} disabled={removing}>{t('settings.accounts.remove')}</PixelButton>
         ) : (
-          <PixelButton variant="primary" size="md" onClick={onClose}>{t('common.close')}</PixelButton>
+          <PixelButton variant="primary" size="md" onClick={() => void save()} disabled={saving}>{saving ? t('settings.saving') : t('common.save')}</PixelButton>
         )}
       </>
     )}>
@@ -219,11 +265,23 @@ function AccountDialog({ editing, fromAdd, ready, facts, signedIn, connected, mi
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--cth-ink)' }}>
               {t('settings.agentsModels.defaultModel')}
               <InfoTip text={t('settings.agentsModels.defaultModelDesc', { godName })} />
+              {connected[provider] && (
+                <button
+                  type="button"
+                  aria-pressed={sharedDefault && miaModel !== undefined}
+                  disabled={miaModel === undefined}
+                  aria-label={sharedDefault && miaModel !== undefined ? t('settings.accounts.isDefault', { godName }) : t('settings.accounts.makeDefault', { godName })}
+                  onClick={() => { if (miaModel !== undefined) onMakeDefault(provider, miaModel); }}
+                  style={{ ...starBtn, color: sharedDefault && miaModel !== undefined ? 'var(--cth-indigo)' : 'var(--cth-ink-3)' }}
+                >
+                  <Icon name="star" size={0.9} filled={sharedDefault && miaModel !== undefined} />
+                </button>
+              )}
             </span>
             {connected[provider] ? (
               <MiaModelPicker
                 provider={provider}
-                selected={miaProvider === provider ? miaModel : undefined}
+                selected={miaModel}
                 onPick={(id) => onMiaModel(provider, id)}
               />
             ) : (
@@ -371,9 +429,17 @@ const plus: CSSProperties = {
   background: 'var(--cth-cream-100)', color: 'var(--cth-ink)'
 };
 const row: CSSProperties = {
+  display: 'flex', alignItems: 'center', gap: 4,
+  width: '100%', borderRadius: 'var(--cth-r-md)', background: 'var(--cth-card)'
+};
+const rowMain: CSSProperties = {
   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-  width: '100%', textAlign: 'start', border: 'none', cursor: 'pointer',
-  padding: '8px 10px', borderRadius: 'var(--cth-r-md)', background: 'var(--cth-card)', color: 'var(--cth-ink)'
+  flex: 1, minWidth: 0, textAlign: 'start', border: 'none', cursor: 'pointer',
+  padding: '8px 10px', borderRadius: 'var(--cth-r-md)', background: 'transparent', color: 'var(--cth-ink)'
+};
+const starBtn: CSSProperties = {
+  width: 28, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+  border: 'none', borderRadius: 999, cursor: 'pointer', padding: 0, flex: 'none', background: 'transparent'
 };
 const choice: CSSProperties = {
   textAlign: 'start', border: 'none', cursor: 'pointer',

@@ -97,8 +97,8 @@ export function ProviderModelSearch({ models, model, onModel, ariaLabel, loading
   }
 
   return (
-    <div ref={root} style={{ display: 'flex', flexDirection: 'column', gap: 6, position: 'relative' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div ref={root} style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', minWidth: 0 }}>
       <input
         type="search"
         role="combobox"
@@ -116,7 +116,7 @@ export function ProviderModelSearch({ models, model, onModel, ariaLabel, loading
         onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
         onFocus={() => { setOpen(true); setQuery(''); }}
         onKeyDown={onKey}
-        style={{ ...style, flex: 1, minWidth: 0, width: 'auto' }}
+        style={{ ...style, flex: 1, minWidth: 0, width: 'auto', maxWidth: '100%', boxSizing: 'border-box' }}
       />
       {refresh}
       </div>
@@ -127,10 +127,10 @@ export function ProviderModelSearch({ models, model, onModel, ariaLabel, loading
           role="listbox"
           aria-label={ariaLabel}
           style={{
-            position: 'absolute', zIndex: 20, top: '100%', left: 0, right: 0, margin: 0, padding: 4,
-            maxHeight: 240, overflowY: 'auto', listStyle: 'none', background: 'var(--cth-card)',
+            position: 'relative', zIndex: 1, margin: 0, padding: 4, width: '100%', boxSizing: 'border-box',
+            maxHeight: 200, overflowY: 'auto', listStyle: 'none', background: 'var(--cth-card)',
             borderRadius: 'var(--cth-r-md)',
-            boxShadow: 'inset 0 0 0 1px var(--cth-line), 0 8px 24px color-mix(in srgb, var(--cth-ink) 12%, transparent)'
+            boxShadow: 'inset 0 0 0 1px var(--cth-line)'
           }}
         >
           {shown.length === 0 ? (

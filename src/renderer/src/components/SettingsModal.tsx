@@ -32,6 +32,7 @@ import { EngineAccounts } from './EngineAccounts';
 import { Icon } from './Icon';
 import { IntegrationsRegistry } from './IntegrationsRegistry';
 import { DataConnectionsRegistry } from './DataConnectionsRegistry';
+import { VoiceSettings } from './VoiceSettings';
 
 export interface SettingsModalProps {
   config: HarnessConfig;
@@ -75,8 +76,8 @@ const group: CSSProperties = { ...panelStyle, gap: 10 };
 
 // Agents & Models and Autonomy & Budgets are one Agents tab (owner, 2026-10-01):
 // the model agents run on, how much they do alone and the limits that stop them.
-export type Section = 'General' | 'Company profile' | 'Prerequisites' | 'Agents' | 'Local model' | 'Connections' | 'Research & privacy' | 'Memory & Knowledge' | 'About';
-const VISIBLE_SECTIONS: Section[] = ['General', 'Company profile', 'Prerequisites', 'Agents', 'Local model', 'Connections', 'Research & privacy', 'Memory & Knowledge', 'About'];
+export type Section = 'General' | 'Company profile' | 'Prerequisites' | 'Agents' | 'Local model' | 'Voice' | 'Connections' | 'Research & privacy' | 'Memory & Knowledge' | 'About';
+const VISIBLE_SECTIONS: Section[] = ['General', 'Company profile', 'Prerequisites', 'Agents', 'Local model', 'Voice', 'Connections', 'Research & privacy', 'Memory & Knowledge', 'About'];
 /** i18n key for each nav section's label — the Section values themselves stay
  *  as stable identifiers (tab state, deep links). */
 const NAV_SECTION_KEYS: Record<Section, string> = {
@@ -85,6 +86,7 @@ const NAV_SECTION_KEYS: Record<Section, string> = {
   'Prerequisites': 'settings.nav.prerequisites',
   'Agents': 'settings.nav.agents',
   'Local model': 'settings.nav.localModel',
+  'Voice': 'settings.nav.voice',
   'Connections': 'settings.nav.connections',
   'Research & privacy': 'settings.nav.research',
   'Memory & Knowledge': 'settings.nav.memoryKnowledge',
@@ -408,14 +410,30 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
     setAutoModeOn(next);
     stage({ autoMode: next } as Partial<HarnessConfig>);
   };
-  const office = officeEngine(cfgX);
+  const staged = { ...cfgX, ...pending };
+  const office = officeEngine(staged);
+  const accountModels = (prev: Partial<HarnessConfig>, provider: 'claude' | 'codex' | 'openrouter', model: string): Partial<Record<'claude' | 'codex' | 'openrouter', string>> => ({
+    ...(cfgX.providerDefaultModels ?? {}),
+    ...(prev.providerDefaultModels ?? {}),
+    [provider]: model
+  });
   const saveMiaModel = (provider: 'claude' | 'codex' | 'openrouter', model: string): void => {
+    setPending((prev) => {
+      const models = accountModels(prev, provider, model);
+      const current = officeEngine({ ...cfgX, ...prev });
+      if (current !== provider) return { ...prev, providerDefaultModels: models };
+      return { ...prev, providerDefaultModels: models, godModel: model, ...(prev.officeDefaultShared === true || cfgX.officeDefaultShared === true ? { defaultModel: model } : {}) };
+    });
+  };
+  const makeOfficeDefault = (provider: 'claude' | 'codex' | 'openrouter', model: string): void => {
     setPending((prev) => ({
       ...prev,
       ...teamDefaultsFromMia({ ...cfgX, ...prev }, provider, model),
       godProvider: provider,
       godModel: model,
-      providerDefaultModels: { ...(cfgX.providerDefaultModels ?? {}), ...(prev.providerDefaultModels ?? {}), [provider]: model }
+      defaultModel: model,
+      officeDefaultShared: true,
+      providerDefaultModels: accountModels(prev, provider, model)
     }));
   };
   const [localState, setLocalState] = useState<Awaited<ReturnType<typeof window.cth.localStatus>> | null>(null);
@@ -497,7 +515,7 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
   };
   /** The one writer. Commits what the form currently shows, in a single
    *  updateConfig, so a half-applied save is not a state the app can reach. */
-  const saveAll = async (): Promise<void> => {
+  const saveAll = async (): Promise<boolean> => {
     setSaveBusy(true); setSaveNote('');
     try {
       const patch: Partial<HarnessConfig> = {
@@ -524,8 +542,10 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
       setPending({});
       setSaveNote(t('settings.saved'));
       setTimeout(() => setSaveNote(''), 1800);
+      return true;
     } catch (e) {
       setSaveNote(e instanceof Error ? e.message : String(e));
+      return false;
     } finally { setSaveBusy(false); }
   };
 
@@ -1069,7 +1089,7 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
                   {/* AGENTS: the model, autonomy, and the limits that stop them. */}
                   {activeSection === 'Agents' && (
                     <>
-                      <EngineAccounts miaProvider={office} miaModel={cfgX.godModel} onMiaModel={saveMiaModel} />
+                      <EngineAccounts miaProvider={office} miaModel={staged.godModel} accountModels={staged.providerDefaultModels} onMiaModel={saveMiaModel} onMakeDefault={makeOfficeDefault} onSave={saveAll} />
 
                       {/* The Claude plan's price (owner, 2026-10-15): Pulse splits it
                           across the team by share of the work. Not on an API key. */}
@@ -1205,6 +1225,8 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
                   {activeSection === 'Local model' && (
                     <LocalModelSettings localState={localState} localRoutes={localRoutes} onStatus={setLocalState} />
                   )}
+
+                  {activeSection === 'Voice' && <VoiceSettings />}
 
                   {/* MEMORY & KNOWLEDGE */}
                   {/* COMPANY PROFILE: key facts every agent works from. */}
@@ -1352,6 +1374,11 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
                       onPublicTermsChange={(next) => stage({ researchPublic: next } as Partial<HarnessConfig>)}
                       loungeResearch={pending.loungeResearch ?? config.loungeResearch}
                       onLoungeResearchChange={(next) => stage({ loungeResearch: next } as Partial<HarnessConfig>)}
+                      research={pending.research ?? config.research}
+                      onResearchChange={(patch) => {
+                        const base = { on: false, ...(config.research ?? {}), ...(pending.research ?? {}) };
+                        stage({ research: { ...base, ...patch } });
+                      }}
                     />
                   )}
 
