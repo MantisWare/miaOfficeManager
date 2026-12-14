@@ -15,6 +15,7 @@ import { useCopyLinkLabelSync } from '@/i18n/useCopyLinkLabelSync';
 import { AgentDetailPanel } from '@/components/AgentDetailPanel';
 import { AddAgentModal } from '@/components/AddAgentModal';
 import { MiaBooting } from '@/components/MiaBooting';
+import { OpeningCard } from '@/components/OpeningCard';
 import { TeamClockingIn } from '@/components/TeamClockingIn';
 import { OnboardingWizard, type AddBusinessMode } from '@/components/OnboardingWizard';
 import { OfficeFolderMissing } from '@/components/OfficeFolderMissing';
@@ -45,6 +46,8 @@ import { NEEDS_YOU_PILL_ID, columnEscAction, columnLocked, focusNeedsYouPill } f
 import { BottomBar } from '@/shell/BottomBar';
 import { LocalConsole } from '@/shell/LocalConsole';
 import { useLocalConsoleOpen } from '@/shell/localConsoleOpen';
+import { TaskManager } from '@/shell/TaskManager';
+import { useTaskManagerOpen } from '@/shell/taskManagerOpen';
 import { DOCK_CENTER_ID, panelCentered } from '@/shell/wideCenter';
 import { useDockCentered } from '@/hooks/useCenter';
 import { PANEL_MOVE_EVENT, PANEL_MOVE_MS } from '@/shell/Dialog';
@@ -99,16 +102,39 @@ export function App() {
   // Add a business (separate-businesses.md, DT3): the setup wizard over the
   // floor while the open business keeps working; a draft goes on where it
   // stopped. Asked for from the business menu and Settings (cth:add-business).
-  const [addBusiness, setAddBusiness] = useState<{ draft: AddBusinessMode['draft'] } | null>(null);
+  // The wizard's first paint is slow, so the office shows a loading card and
+  // the wizard mounts only after that card has painted.
+  const [addBusiness, setAddBusiness] = useState<{ phase: 'loading' | 'ready'; draft: AddBusinessMode['draft'] } | null>(null);
+  const addBusinessRequest = useRef(0);
   useEffect(() => {
+    let firstFrame = 0;
+    let paintedFrame = 0;
     const onAdd = (e: Event): void => {
       const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      const mine = addBusinessRequest.current + 1;
+      addBusinessRequest.current = mine;
       setSettingsOpen(false);
-      if (!id) { setAddBusiness({ draft: null }); return; }
-      void window.cth.businessDraft(id).then((draft) => setAddBusiness({ draft })).catch(() => setAddBusiness({ draft: null }));
+      setAddBusiness({ phase: 'loading', draft: null });
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(paintedFrame);
+      firstFrame = window.requestAnimationFrame(() => {
+        paintedFrame = window.requestAnimationFrame(() => {
+          if (addBusinessRequest.current !== mine) return;
+          const show = (draft: AddBusinessMode['draft']): void => {
+            if (addBusinessRequest.current !== mine) return;
+            setAddBusiness({ phase: 'ready', draft });
+          };
+          if (!id) { show(null); return; }
+          void window.cth.businessDraft(id).then(show).catch(() => show(null));
+        });
+      });
     };
     window.addEventListener('cth:add-business', onAdd);
-    return () => window.removeEventListener('cth:add-business', onAdd);
+    return () => {
+      window.removeEventListener('cth:add-business', onAdd);
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(paintedFrame);
+    };
   }, []);
   const [vpWidth, setVpWidth] = useState<number>(window.innerWidth);
 
@@ -343,6 +369,7 @@ export function App() {
   const minimized = columnMinimized && !wide;
   const columnFull = columnShown && !minimized;
   const localConsoleOpen = useLocalConsoleOpen();
+  const taskManagerOpen = useTaskManagerOpen();
   const columnW = minimized ? RAIL_W : sidebarWidth;
   // While wide the office and the bottom bar are out of reach (WD13). The
   // wide 1:1 leaves the right column live beside it (owner, 2026-10-17).
@@ -581,7 +608,23 @@ export function App() {
               onRetry={() => { void startClosingTime(reopenAsked.current ? { relaunch: true } : undefined); }}
             />
           )}
-          {addBusiness && (
+          {addBusiness?.phase === 'loading' && (
+            <div role="status" aria-live="polite" aria-busy="true" style={{ position: 'fixed', inset: 0, zIndex: 180 }}>
+              <OpeningCard
+                tone="indigo"
+                pulse
+                title={t('addBusiness.opening')}
+                say={t('addBusiness.opening')}
+                line={(
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <span className="cth-engine-spin" aria-hidden="true" />
+                    {t('addBusiness.openingLine')}
+                  </span>
+                )}
+              />
+            </div>
+          )}
+          {addBusiness?.phase === 'ready' && (
             <OnboardingWizard
               onComplete={() => setAddBusiness(null)}
               add={{ draft: addBusiness.draft, openBusinessName: config.businessName ?? '', onClose: () => setAddBusiness(null) }}
@@ -636,6 +679,7 @@ export function App() {
               )}
             </div>
             {localConsoleOpen && <LocalConsole />}
+            {taskManagerOpen && <TaskManager />}
           </div>
         )}
         {columnShown && minimized && <NeedsYouRail />}

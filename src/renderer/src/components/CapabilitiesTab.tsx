@@ -20,6 +20,8 @@ import { DataConnectionIcon } from './dataConnectionIcons';
 import { integrationsClient, type IntegrationRecordView } from '@/integrations/registryClient';
 import { useResolvedGodName } from '@/hooks/useResolvedGodName';
 import { InfoTip } from './InfoTip';
+import { Icon } from './Icon';
+import { PersonSkills } from './OfficeSkillList';
 import { SHOW_MAILBOXES, SHOW_WHATSAPP } from '@shared/buildFeatures';
 import { WhatsAppAccessCard } from './WhatsAppAccessCard';
 import type { AccessSection } from '@shared/settingsPlaces';
@@ -553,6 +555,8 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
 
         </div>
 
+        <PersonSkills agentId={agent.id} name={name} />
+
         <div ref={integrationsRef} data-integrations-group style={{ scrollMarginTop: 8 }}>
         <TriggerCard
           title={t('capabilities.integrations')}
@@ -578,6 +582,7 @@ export function CapabilitiesTab({ agent }: { agent: Agent }) {
                 return (
                   <div key={r.id} role="listitem" style={{ ...row, flexWrap: 'wrap', borderTop: i === 0 ? 'none' : row.borderTop }}>
                     <span style={{ flex: 1, minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, opacity: cannot ? 0.55 : 1, overflowWrap: 'anywhere' }}>
+                      {r.kind === 'mcp' ? <Icon name="mcp" /> : null}
                       <span style={{ overflowWrap: 'anywhere' }}>{r.label}</span>
                       {r.kind === 'mcp' && <span style={mcpChip}>{t('integrations.mcpBadge')}</span>}
                     </span>

@@ -24,6 +24,7 @@ import type { ClaudeConnectorsState } from '../shared/claudeConnectors';
 import type { ScheduledMission, ScheduleRequest } from '../shared/missions';
 import type { LoungeBriefing } from '../shared/loungeBriefings';
 import type { ConsoleLine, ConsoleRates, LocalTraceLine } from '../shared/localTrace';
+import type { TaskSnapshot } from '../shared/taskStats';
 import type { DesktopInput, DesktopStatus, TeachStopResult } from '../shared/agentDesktop';
 import type { MailProposal, ProposalDecision, StandingApproval } from '../shared/mailProposals';
 import type { WhatsAppAccount } from '../shared/whatsapp';
@@ -36,6 +37,7 @@ import type { EngineReadiness } from '../shared/providerReadiness';
 import type { HireManifest } from '../shared/hire';
 export type { HireManifest } from '../shared/hire';
 import type { IntegrationRecord, IntegrationTemplate } from '../shared/integrations';
+import type { ContentTools, SkillSnapshot } from '../shared/skillCatalog';
 export type { IntegrationRecord, IntegrationTemplate } from '../shared/integrations';
 import type { DataConnectionRecord, DataConnectionRecordView, DataConnectionTemplate } from '../shared/dataConnections';
 export type { DataConnectionRecord, DataConnectionRecordView, DataConnectionTemplate } from '../shared/dataConnections';
@@ -900,6 +902,7 @@ const api = {
     return () => ipcRenderer.removeListener('local:trace', listener);
   },
   consoleSnapshot: (): Promise<{ lines: ConsoleLine[]; rates: ConsoleRates }> => ipcRenderer.invoke('console:snapshot'),
+  taskSnapshot: (): Promise<TaskSnapshot> => ipcRenderer.invoke('task:snapshot'),
   onConsoleLine: (cb: (event: { line: ConsoleLine | null; rates: ConsoleRates }) => void): (() => void) => {
     const listener = (_e: IpcRendererEvent, event: { line: ConsoleLine | null; rates: ConsoleRates }): void => cb(event);
     ipcRenderer.on('console:line', listener);
@@ -1630,6 +1633,16 @@ const api = {
     ipcRenderer.invoke('integrations:remove', req),
   integrationsTest: (req: { id: string; path?: string }): Promise<{ ok: boolean; status?: number; error?: string }> =>
     ipcRenderer.invoke('integrations:test', req),
+  skillsSnapshot: (): Promise<SkillSnapshot> =>
+    ipcRenderer.invoke('skills:snapshot'),
+  skillsSetGrant: (agentId: string, skillId: string, on: boolean): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('skills:setGrant', agentId, skillId, on),
+  skillsSaveCustom: (skill: { id?: string; title: string; body: string }): Promise<{ ok: true; id: string } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('skills:saveCustom', skill),
+  skillsRemoveCustom: (id: string): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('skills:removeCustom', id),
+  skillsSetContentTools: (tools: ContentTools): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('skills:setContentTools', tools),
   dataConnectionsList: (): Promise<DataConnectionRecordView[]> =>
     ipcRenderer.invoke('dataConnections:list'),
   dataConnectionsTemplates: (): Promise<DataConnectionTemplate[]> =>

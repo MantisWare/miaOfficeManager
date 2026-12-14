@@ -42,6 +42,19 @@ import { dataClassSettings } from '../shared/dataClasses';
 import { agentAccessSummary } from '../shared/agentAccess';
 import { decodeCaseLogo, drawCaseSvg } from './caseLogoImage';
 import { RESEARCH_DESK_DIR, RESEARCH_ID, RESEARCH_NAME, RESEARCH_WORK_STYLE } from '../shared/research';
+import {
+  assignedSkills,
+  ASSIGNABLE_SKILL_IDS,
+  cleanContentTools,
+  cleanCustomSkill,
+  isAssignableSkill,
+  nextSkillGrant,
+  withSkillList,
+  withoutCustomSkill,
+  type ContentTools,
+  type CustomSkill,
+  type SkillSnapshot
+} from '../shared/skillCatalog';
 import { initAutoUpdater, abortPendingRestart } from './updater';
 import {
   readConfig, readStoredConfig, officeDataPath, openOfficeId, forgetOffice, damagedConfigCopy, writeConfig, setAgentTokenCap, resetConfig, onConfigWritten, ensureHarnessHome, ensureClaudePermissionsAccepted, approveClaudeApiKey,
@@ -120,6 +133,7 @@ import { runHiddenModel, setHiddenOpenRouterKey } from './hiddenModel';
 import { uncoupleWorkerModel } from '../shared/modelTiers';
 import { enableLocalRouter, routeSummary, setRouteRecorder, tryLocalInbox } from './localRoute';
 import { captureProcessConsole, consoleSnapshot, noteCloudUsage, setConsoleListener } from './consoleFeed';
+import { taskSnapshot } from './taskStats';
 import { bootLocal, localCommand, localStatus, localTrace, setLocalDataDir, setLocalMode, setLocalModel, shutdownLocal, startLocalEngine, startLocalPull } from './localRuntime';
 import { CASE_DRAFT_TIMEOUT_MS, CaseStudyService, caseInput, savePaths } from './caseStudy';
 import { readSiteLogo } from './siteLogo';
@@ -721,6 +735,62 @@ function businessPackInfo(businessType: string | undefined): { displayName?: str
   }
   return packInfoCache.get(businessType) ?? {};
 }
+function packAgentSource(agentId: string, businessType: string | undefined): { skills?: string[]; tools?: { capability: string; level: string }[] } | undefined {
+  if (!businessType) return undefined;
+  try {
+    const pack = loadBundledPacks({ packsDir }).packs.find((row) => row.pack.businessType === businessType)?.pack;
+    const def = pack?.agents.find((agent) => agent.id === agentId);
+    return def ? { skills: def.skills, tools: def.tools } : undefined;
+  } catch (err) {
+    console.error('[skills] the office pack could not be read', err instanceof Error ? err.message : err);
+    return undefined;
+  }
+}
+
+/** Essential skills plus this member's assigned ids. Research gets essentials only. */
+function memberSkillOpts(agentId: string, isResearch: boolean): {
+  skillIds: string[];
+  customSkills: CustomSkill[];
+  knownCustomIds: string[];
+  contentTools?: ContentTools;
+} {
+  const cfg = readConfig();
+  const knownCustomIds = (cfg.customSkills ?? []).map((skill) => skill.id);
+  if (isResearch) return { skillIds: [], customSkills: [], knownCustomIds };
+  const skillIds = assignedSkills(cfg.agentCapabilities?.[agentId]?.skills, packAgentSource(agentId, cfg.businessType));
+  const granted = new Set(skillIds);
+  const customSkills = (cfg.customSkills ?? []).filter((skill) => granted.has(skill.id));
+  const contentTools = cleanContentTools(cfg.contentTools);
+  const hasTools = contentTools.imageCommand !== undefined || contentTools.reelScript !== undefined;
+  return { skillIds, customSkills, knownCustomIds, ...(hasTools ? { contentTools } : {}) };
+}
+
+function skillSnapshot(): SkillSnapshot {
+  const cfg = readConfig();
+  const grants: Record<string, string[]> = {};
+  const seen = new Set<string>();
+  try {
+    const pack = loadBundledPacks({ packsDir }).packs.find((row) => row.pack.businessType === (cfg.businessType ?? ''))?.pack;
+    for (const agent of pack?.agents ?? []) {
+      if (agent.id === RESEARCH_ID) continue;
+      seen.add(agent.id);
+      grants[agent.id] = assignedSkills(cfg.agentCapabilities?.[agent.id]?.skills, agent);
+    }
+  } catch (err) {
+    console.error('[skills] the office pack could not be read', err instanceof Error ? err.message : err);
+  }
+  for (const agentId of Object.keys(cfg.agentCapabilities ?? {})) {
+    if (seen.has(agentId) || agentId === RESEARCH_ID) continue;
+    grants[agentId] = assignedSkills(cfg.agentCapabilities?.[agentId]?.skills, undefined);
+  }
+  return {
+    assignable: [...ASSIGNABLE_SKILL_IDS],
+    custom: cfg.customSkills ?? [],
+    grants,
+    contentTools: cleanContentTools(cfg.contentTools)
+  };
+}
+
 function companyProfileForAgents(): string | null {
   const cfg = readConfig();
   const industry = businessPackInfo(cfg.businessType).displayName;
@@ -3989,6 +4059,7 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
           knowledgeGraph: false,
           theme: readConfig().terminalTheme ?? 'light',
           skillsDir: skillsResourceDir(),
+          ...memberSkillOpts(opts.hive.id, isResearch),
           extraWritableDirs: [],
           business: (() => {
             const cfg = readConfig();
@@ -4022,6 +4093,7 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
           theme: readConfig().terminalTheme ?? 'light',
           // W3 — the bundled skills source dir.
           skillsDir: skillsResourceDir(),
+          ...memberSkillOpts(opts.hive.id, isResearch),
           // The shared palace is mutated by the agent's own `mempalace` calls, so
           // the OS sandbox must let it through (empty when memory is off).
           extraWritableDirs: [memory.env().MEMPALACE_PALACE_PATH, sessionTmp].filter((p): p is string => !!p),
@@ -4582,6 +4654,45 @@ ipcMain.handle('integrations:setAccess', (_evt, agentId: unknown, id: unknown, l
   const agentCapabilities = withIntegrationLevel(before.agentCapabilities, agentId, id, level);
   writeConfig({ agentCapabilities });
   return { ok: true, restartNeeded: !hasIntegrationTools(before, agentId) && hasIntegrationTools({ agentCapabilities }, agentId) };
+});
+ipcMain.handle('skills:snapshot', () => skillSnapshot());
+ipcMain.handle('skills:setGrant', (_evt, agentId: unknown, skillId: unknown, on: unknown) => {
+  if (typeof agentId !== 'string' || agentId === '' || agentId === RESEARCH_ID) return { ok: false };
+  if (typeof skillId !== 'string' || typeof on !== 'boolean') return { ok: false };
+  const cfg = readConfig();
+  const customIds = new Set((cfg.customSkills ?? []).map((skill) => skill.id));
+  if (!isAssignableSkill(skillId) && !customIds.has(skillId)) return { ok: false };
+  const current = assignedSkills(cfg.agentCapabilities?.[agentId]?.skills, packAgentSource(agentId, cfg.businessType));
+  const skills = nextSkillGrant(current, skillId, on);
+  writeConfig({ agentCapabilities: withSkillList(cfg.agentCapabilities, agentId, skills) });
+  return { ok: true };
+});
+ipcMain.handle('skills:saveCustom', (_evt, payload: unknown) => {
+  const raw = (payload ?? {}) as { id?: unknown; title?: unknown; body?: unknown };
+  const skill = cleanCustomSkill(raw);
+  if (!skill) return { ok: false, error: 'check the name and the instructions' };
+  const cfg = readConfig();
+  const editing = typeof raw.id === 'string' && raw.id === skill.id;
+  const taken = new Set([...(cfg.customSkills ?? []).map((item) => item.id), ...ASSIGNABLE_SKILL_IDS]);
+  if (!editing && taken.has(skill.id)) return { ok: false, error: 'that name is already used' };
+  const rest = (cfg.customSkills ?? []).filter((item) => item.id !== skill.id);
+  writeConfig({ customSkills: [...rest, skill] });
+  return { ok: true, id: skill.id };
+});
+ipcMain.handle('skills:removeCustom', (_evt, id: unknown) => {
+  if (typeof id !== 'string' || id === '') return { ok: false };
+  const cfg = readConfig();
+  if (!(cfg.customSkills ?? []).some((skill) => skill.id === id)) return { ok: false };
+  const agentCapabilities = withoutCustomSkill(cfg.agentCapabilities, id);
+  writeConfig({
+    customSkills: (cfg.customSkills ?? []).filter((skill) => skill.id !== id),
+    ...(agentCapabilities ? { agentCapabilities } : {})
+  });
+  return { ok: true };
+});
+ipcMain.handle('skills:setContentTools', (_evt, payload: unknown) => {
+  writeConfig({ contentTools: cleanContentTools(payload) });
+  return { ok: true };
 });
 // Probe an integration's reachability through the broker's own auth path (admin-only;
 // runs in main, so the secret is used but never returned — only the upstream status).
@@ -5298,6 +5409,7 @@ ipcMain.handle('local:pull', (_evt, id: unknown) => startLocalPull(typeof id ===
 ipcMain.handle('local:installEngine', () => startLocalEngine());
 ipcMain.handle('local:trace', () => localTrace());
 ipcMain.handle('console:snapshot', () => consoleSnapshot());
+ipcMain.handle('task:snapshot', () => taskSnapshot());
 ipcMain.handle('local:command', async (_evt, action: unknown) => {
   if (action !== 'start' && action !== 'pause' && action !== 'resume' && action !== 'stop' && action !== 'restart') {
     return { ok: false as const };

@@ -31,6 +31,13 @@ import {
   RESEARCH_UNCHECKED_TOOL, NOT_SENT_SUBJECT_OUT, RESEARCH_ONLY_ASKERS, RESEARCH_NAME, RESEARCH_ROLE, isReservedName,
   SENT_AS_SUBJECT, sentAsBody, nameKey, researchText, cleanResearchName, RESEARCH_ONLY_SKILLS
 } from '../shared/research';
+import {
+  copyBundledSkillDir,
+  customSkillFile,
+  skillFoldersToRemove,
+  type ContentTools,
+  type CustomSkill
+} from '../shared/skillCatalog';
 import { coversPart, publicKey } from '../shared/publicTerms';
 import { FOUNDATION_CAP, LIST_CAP, foundationAsk } from '../shared/foundations';
 /** A card ask as foundationAsk reads it (the ledger's asks carry kind and foundation). */
@@ -1403,6 +1410,16 @@ export class HiveManager {
        *  copied into the agent's `.claude/skills/` per spawn; undefined or missing
        *  is a no-op (tolerated until Kevin populates the resource dir). */
       skillsDir?: string;
+      /** Assigned skill ids. Omitted copies the whole bundled tree. An array
+       *  copies essential skills plus these ids, and drops assignable skills
+       *  the agent no longer has. */
+      skillIds?: readonly string[];
+      /** Owner-written skills to write when their id is in skillIds. */
+      customSkills?: readonly CustomSkill[];
+      /** Every owner-written skill id, so one this agent lost is removed. */
+      knownCustomIds?: readonly string[];
+      /** Image command and reel script path, as environment variables. */
+      contentTools?: ContentTools;
       /** Extra directories the agent's sandbox may write (e.g. the shared
        *  MemPalace dir, which `mempalace` mutates). Absolute paths; ignored
        *  for providers without a sandbox. */
@@ -1467,7 +1484,7 @@ export class HiveManager {
     // app-resources skills/ dir on every spawn (same policy as identity.md), so an
     // agent always rides with the shipped safe skill set. Tolerant: a missing or
     // partial source dir is a no-op (Kevin populates the resource dir in lp-manifest).
-    if (opts.skillsDir) this.copyBundledSkills(opts.skillsDir, join(dir, '.claude', 'skills'), meta.id === RESEARCH_ID);
+    if (opts.skillsDir) this.copyBundledSkills(opts.skillsDir, join(dir, '.claude', 'skills'), meta.id === RESEARCH_ID, opts.skillIds, opts.customSkills, opts.knownCustomIds);
 
     // The memory index (src/shared/memoryIndex.ts): only the app writes it; the
     // agent adds notes to memory/inbox.md, tidied in by memoryTidy.ts.
@@ -1549,6 +1566,10 @@ export class HiveManager {
     // PowerShell, so every such instruction was dead on a Windows floor. Commands
     // we write for an agent to run bake `nodeCommand()`'s absolute path instead.
     env.HIVE_NODE = this.nodeCommand();
+    const imageCommand = opts.contentTools?.imageCommand?.trim();
+    const reelScript = opts.contentTools?.reelScript?.trim();
+    if (imageCommand !== undefined && imageCommand !== '') env.CONTENT_IMAGE_COMMAND = imageCommand;
+    if (reelScript !== undefined && reelScript !== '') env.CONTENT_REEL_SCRIPT = reelScript;
     // Generic light/dark hint for TUIs that paint their own background. The app
     // defaults to light but agent CLIs assumed a dark terminal. COLORFGBG is the
     // classic "fg;bg" convention (rxvt/konsole) that TUIs fall back to when an
@@ -1594,7 +1615,7 @@ export class HiveManager {
           if (desc.kind === 'hooks') {
             if (desc.shim === 'codex') {
               env.CODEX_HOME = this.installCodexHooks(dir, meta.id, prompt, meta.provider);
-              if (opts.skillsDir) this.copyBundledSkills(opts.skillsDir, join(env.CODEX_HOME, 'skills'), false);
+              if (opts.skillsDir) this.copyBundledSkills(opts.skillsDir, join(env.CODEX_HOME, 'skills'), meta.id === RESEARCH_ID, opts.skillIds, opts.customSkills, opts.knownCustomIds);
               // Codex refuses to run hooks from a config dir without persisted
               // "hook trust" (normally an interactive gate). Our hooks.json is
               // hive-authored inside an isolated CODEX_HOME, so we bypass that gate
@@ -2325,23 +2346,48 @@ export class HiveManager {
    * The web skills go to Research alone, the one agent that uses the internet
    * (owner, ship 2 D13); a copy an earlier version gave anyone else is removed.
    */
-  private copyBundledSkills(srcDir: string, destDir: string, isResearch: boolean): void {
+  private copyBundledSkills(
+    srcDir: string,
+    destDir: string,
+    isResearch: boolean,
+    skillIds?: readonly string[],
+    customSkills?: readonly CustomSkill[],
+    knownCustomIds?: readonly string[]
+  ): void {
     try {
       if (!isResearch) for (const web of RESEARCH_ONLY_SKILLS) rmSync(join(destDir, web), { recursive: true, force: true });
-      if (!existsSync(srcDir)) return;
-      const copyTree = (from: string, to: string): void => {
-        const entries = readdirSync(from, { withFileTypes: true });
-        if (!entries.length) return;
-        mkdirSync(to, { recursive: true });
-        for (const ent of entries) {
-          if (!isResearch && from === srcDir && RESEARCH_ONLY_SKILLS.includes(ent.name)) continue;
-          const s = join(from, ent.name);
-          const d = join(to, ent.name);
-          if (ent.isDirectory()) copyTree(s, d);
-          else if (ent.isFile()) copyFileSync(s, d);
+      if (skillIds) {
+        const keep = new Set(skillIds);
+        if (existsSync(destDir)) {
+          for (const name of skillFoldersToRemove(readdirSync(destDir), keep, knownCustomIds ?? [])) {
+            rmSync(join(destDir, name), { recursive: true, force: true });
+          }
         }
-      };
-      copyTree(srcDir, destDir);
+      }
+      if (existsSync(srcDir)) {
+        const copyTree = (from: string, to: string): void => {
+          const entries = readdirSync(from, { withFileTypes: true });
+          if (!entries.length) return;
+          mkdirSync(to, { recursive: true });
+          for (const ent of entries) {
+            if (from === srcDir && !copyBundledSkillDir(ent.name, skillIds, isResearch, RESEARCH_ONLY_SKILLS)) continue;
+            const s = join(from, ent.name);
+            const d = join(to, ent.name);
+            if (ent.isDirectory()) copyTree(s, d);
+            else if (ent.isFile()) copyFileSync(s, d);
+          }
+        };
+        copyTree(srcDir, destDir);
+      }
+      if (customSkills && skillIds) {
+        const keep = new Set(skillIds);
+        for (const skill of customSkills) {
+          if (!keep.has(skill.id)) continue;
+          const folder = join(destDir, skill.id);
+          mkdirSync(folder, { recursive: true });
+          writeFileSync(join(folder, 'SKILL.md'), customSkillFile(skill));
+        }
+      }
     } catch (e) { console.error('[hive] copyBundledSkills failed:', e); }
   }
 

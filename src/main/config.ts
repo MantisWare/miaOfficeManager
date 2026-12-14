@@ -20,6 +20,7 @@ import { MAX_AGENT_TOKEN_CAP } from '../shared/tokenCaps';
 import { expandTilde, normalizeHiveHome } from './fs';
 import { isHeldRename, RENAME_RETRY_MS, sleepSync, writeFileAtomic } from './atomicFile';
 import type { IntegrationRecord } from '../shared/integrations';
+import type { ContentTools, CustomSkill } from '../shared/skillCatalog';
 import type { DataConnectionRecord } from '../shared/dataConnections';
 import { randomUUID } from 'node:crypto';
 import { businessFolderHeldBy, businessKeySet, installKeySet, officeIdIn, officesWith, pick, settingsIn, type OfficeEntry, type OfficeSettings } from './officeKeys';
@@ -352,6 +353,10 @@ export interface HarnessConfig {
   /** Per-agent Capabilities, keyed by agent id (Mia included). Missing means
    *  no capabilities: every agent starts with email off (MB-6). */
   agentCapabilities?: { [agentId: string]: AgentCapabilities };
+  /** Skills the owner wrote (shared/skillCatalog.ts). Grants live on each agent. */
+  customSkills?: CustomSkill[];
+  /** Local commands the content skills run. Empty means that skill stops. */
+  contentTools?: ContentTools;
   /** The QuickBooks row's switch in Settings > Connections > Claude connectors:
    *  agents may use the QuickBooks on the owner's Claude account (owner,
    *  2026-09-29; one row in the connector list since 2026-10-02). Off or absent

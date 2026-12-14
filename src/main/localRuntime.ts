@@ -178,6 +178,12 @@ function alive(): boolean {
   }
 }
 
+/** The running local model, when its process is still alive. */
+export function localEngineProcess(): { pid: number; modelId: string } | null {
+  if (!alive() || child === null) return null;
+  return { pid: child.pid, modelId: child.modelId };
+}
+
 function killChild(): void {
   startGen += 1;
   boot = null;
