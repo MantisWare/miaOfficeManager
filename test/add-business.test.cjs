@@ -137,7 +137,10 @@ test('the wizard over the floor: the open office runs until Open the office, the
   assert.match(wiz, /role="radiogroup"/);
 
   const app = read('src/renderer/src/App.tsx');
-  assert.match(app, /\{addBusiness && \(\n\s*<OnboardingWizard\n\s*onComplete=\{\(\) => setAddBusiness\(null\)\}\n\s*add=\{\{/, 'over the floor, which stays mounted');
+  assert.match(app, /phase: 'loading'/, 'the office shows a loading state before setup mounts');
+  assert.match(app, /addBusiness\?\.phase === 'loading'/);
+  assert.match(app, /t\('addBusiness\.opening'\)/);
+  assert.match(app, /\{addBusiness\?\.phase === 'ready' && \(\n\s*<OnboardingWizard\n\s*onComplete=\{\(\) => setAddBusiness\(null\)\}\n\s*add=\{\{/, 'over the floor, which stays mounted');
   assert.match(app, /window\.addEventListener\('cth:add-business', onAdd\);/);
   assert.match(read('src/renderer/src/shell/BusinessMenu.tsx'), /if \(action === 'resume'\) \{ close\(false\); openAddBusiness\(row\.id\); return; \}/);
   assert.match(read('src/renderer/src/components/YourBusinesses.tsx'), /onClick=\{\(\) => openAddBusiness\(row\.id\)\}/);
@@ -146,6 +149,8 @@ test('the wizard over the floor: the open office runs until Open the office, the
 
 test('the words: present, no dashes, no hardcoded name', () => {
   const en = JSON.parse(read('src/renderer/src/i18n/locales/en.json')).addBusiness;
+  assert.equal(en.opening, 'Opening setup');
+  assert.equal(en.openingLine, 'The office stays here while the new business screen gets ready.');
   assert.equal(en.backToOffice, 'Back to the office');
   assert.equal(en.claudeOwn, 'A different Claude account');
   for (const [k, v] of Object.entries(en)) assert.doesNotMatch(v, /[–—]| - |Mia/, k);
