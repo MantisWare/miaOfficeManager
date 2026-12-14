@@ -506,6 +506,36 @@ export const INTEGRATION_TEMPLATES: IntegrationTemplate[] = [
     docsUrl: 'https://developers.hubspot.com/docs/api/crm/understanding-the-crm',
     idSuggestion: 'hubspot',
     postReads: { host: 'api.hubapi.com', paths: ['/crm/v3/objects/[^/]+/search'] }
+  },
+  {
+    kind: 'mcp',
+    label: 'Buffer',
+    baseUrl: 'https://api.bufferapp.com',
+    authType: 'bearer',
+    secretLabel: 'Buffer access token',
+    secretHelp: 'The token from your Buffer account. The app keeps it. Team members never see it. With no token this service is skipped.',
+    docsUrl: 'https://buffer.com/developers/api',
+    idSuggestion: 'buffer'
+  },
+  {
+    kind: 'mcp',
+    label: 'Hootsuite',
+    baseUrl: 'https://platform.hootsuite.com',
+    authType: 'bearer',
+    secretLabel: 'Hootsuite access token',
+    secretHelp: 'The token from your Hootsuite account. The app keeps it. Team members never see it. With no token this service is skipped.',
+    docsUrl: 'https://developer.hootsuite.com',
+    idSuggestion: 'hootsuite'
+  },
+  {
+    kind: 'mcp',
+    label: 'Later',
+    baseUrl: 'https://api.later.com',
+    authType: 'bearer',
+    secretLabel: 'Later access token',
+    secretHelp: 'The token from your Later account. The app keeps it. Team members never see it. With no token this service is skipped.',
+    docsUrl: 'https://developers.later.com',
+    idSuggestion: 'later'
   }
 ];
 

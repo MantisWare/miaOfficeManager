@@ -107,6 +107,12 @@ export interface AgentCapabilities {
   connectors?: string[];
   /** Integrations from Settings this agent may use (shared/integrations.ts). */
   integrations?: IntegrationGrants;
+  /**
+   * Skills the owner turned on for this person (shared/skillCatalog.ts).
+   * Absent means the office pack's default. An empty list means none of the
+   * assignable skills, and it is not filled back in from the pack.
+   */
+  skills?: string[];
   /** Data connections from Settings this agent may use (shared/dataConnections.ts). */
   dataConnections?: DataConnectionGrants;
   /** GitHub repos and their modes, narrowing the GitHub connector grant

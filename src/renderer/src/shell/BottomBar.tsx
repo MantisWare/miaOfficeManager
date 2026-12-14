@@ -16,6 +16,7 @@ import type { VoicePublicStatus } from '@shared/voiceCatalog';
 import { NO_FOLD, type DockFold } from './dockFold';
 import { DOCK_CENTER_ID, dockEscAction } from './wideCenter';
 import { setLocalConsoleOpen, useLocalConsoleOpen } from './localConsoleOpen';
+import { setTaskManagerOpen, useTaskManagerOpen } from './taskManagerOpen';
 import { PANEL_MOVE_MS } from './Dialog';
 import { useDockCentered } from '@/hooks/useCenter';
 
@@ -488,16 +489,55 @@ function NextJobChip() {
 /** The Hire button, pushed right (opens the hire wizard). Which pack a job
  *  comes from shows on each job in the wizard, not here (owner, 2026-10-03:
  *  the pack caption beside Hire looked awkward). */
+function revealRightColumn(): void {
+  const state = useStore.getState();
+  if (state.rightColumn === 'closed') state.setRightColumn('board');
+  else if (state.columnMinimized) state.setColumnMinimized(false);
+}
+
+function TaskManagerButton() {
+  const { t } = useTranslation();
+  const open = useTaskManagerOpen();
+  const toggle = (): void => {
+    const next = !open;
+    if (next) setLocalConsoleOpen(false);
+    setTaskManagerOpen(next);
+    if (!next) return;
+    revealRightColumn();
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={open}
+      aria-label={t('shell.taskManager.open')}
+      title={t('shell.taskManager.open')}
+      style={{
+        width: 32, height: 32, padding: 0, border: 'none', borderRadius: '50%', cursor: 'pointer',
+        display: 'grid', placeItems: 'center',
+        background: open ? 'var(--cth-indigo)' : 'var(--cth-card)',
+        color: open ? 'var(--cth-on-indigo)' : 'var(--cth-ink-2)',
+        boxShadow: open ? 'none' : 'inset 0 0 0 1px var(--cth-line), var(--cth-shadow-sm)'
+      }}
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="4" y="13" width="3.5" height="7" rx="1" />
+        <rect x="10.25" y="8" width="3.5" height="12" rx="1" />
+        <rect x="16.5" y="4" width="3.5" height="16" rx="1" />
+      </svg>
+    </button>
+  );
+}
+
 function ConsoleButton() {
   const { t } = useTranslation();
   const open = useLocalConsoleOpen();
   const toggle = (): void => {
     const next = !open;
+    if (next) setTaskManagerOpen(false);
     setLocalConsoleOpen(next);
     if (!next) return;
-    const state = useStore.getState();
-    if (state.rightColumn === 'closed') state.setRightColumn('board');
-    else if (state.columnMinimized) state.setColumnMinimized(false);
+    revealRightColumn();
   };
   return (
     <button
@@ -536,6 +576,7 @@ function HireButton() {
         {t('shell.hire')}
       </button>
       <LocalModelChip />
+      <TaskManagerButton />
       <ConsoleButton />
     </div>
   );

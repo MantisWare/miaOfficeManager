@@ -79,6 +79,7 @@ const GLYPH_EMOJI: Record<string, string> = {
   terminal: '⌨️',
   headset: '🎧',
   megaphone: '📣',
+  clapper: '🎬',
   cart: '🛒',
   briefcase: '💼'
 };

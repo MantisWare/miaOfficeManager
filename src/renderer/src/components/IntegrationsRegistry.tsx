@@ -1,9 +1,12 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { authTypeNeedsSecret as needsSecret, INTEGRATION_ID_TAKEN, MESSAGE_PLACEHOLDER, templateForRecord, validateSavedCall, type SavedCall } from '@shared/integrations';
+import { authTypeNeedsSecret as needsSecret, integrationLevel, INTEGRATION_ID_TAKEN, MESSAGE_PLACEHOLDER, templateForRecord, validateSavedCall, type SavedCall } from '@shared/integrations';
 import { isGitHubConnectorUrl } from '@shared/github';
+import { useHarnessConfig } from '@/hooks/useHarnessConfig';
 import { InfoTip } from './InfoTip';
+import { Icon } from './Icon';
 import { PixelButton } from './PixelButton';
+import { CatalogAccess, OfficeSkillList, useCatalogPeople } from './OfficeSkillList';
 import { fieldLabel, groupName, hint, panelStyle } from './fieldText';
 import {
   integrationsClient,
@@ -120,6 +123,8 @@ function draftFromRecord(r: IntegrationRecordView): Draft {
 
 export function IntegrationsRegistry() {
   const { t: tr } = useTranslation();
+  const config = useHarnessConfig();
+  const people = useCatalogPeople();
   const [templates, setTemplates] = useState<IntegrationTemplate[]>([]);
   const [records, setRecords] = useState<IntegrationRecordView[]>([]);
 
@@ -289,6 +294,7 @@ export function IntegrationsRegistry() {
     const formTitle = draft.kind === 'mcp' ? (tpl?.baseUrl ? tpl.label : tr('integrations.mcpKind')) : (tpl?.label ?? draft.kind);
     const showSavedPill = !draft.isNew && draft.hasSecret && !replacing;
     const isUsable = usable(draft);
+    const hideEndpoint = draft.kind === 'mcp' && templates.some((item) => item.kind === 'mcp' && item.baseUrl.length > 0 && item.idSuggestion === draft.id);
     return (
       <div style={{ ...groupBox, gap: 14 }}>
         <button type="button" onClick={draft.isNew ? startAdd : goList} style={linkBtn}>{draft.isNew ? tr('integrations.backToTemplates') : tr('integrations.backToList')}</button>
@@ -308,6 +314,7 @@ export function IntegrationsRegistry() {
           <span style={hint}>{tr('integrations.labelHint')}: <code style={{ fontFamily: 'var(--cth-font-mono)' }}>{slugify(draft.id || draft.label) || '·'}</code>{draft.isNew ? '' : ` (${tr('integrations.fixed')})`}</span>
         </label>
 
+        {hideEndpoint ? null : (<>
         {/* Base URL — editable for custom-rest, fixed for presets */}
         <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           <span style={fieldLabel}>{tr('integrations.baseUrl')}</span>
@@ -338,6 +345,7 @@ export function IntegrationsRegistry() {
             <span style={hint}>{tr('integrations.headerHint', { header: draft.authHeader.trim() || 'X-Header' })}</span>
           </label>
         )}
+        </>)}
 
         {/* Secret — WRITE-ONLY (separate setSecret IPC) */}
         {needsSecret(draft.authType) && (
@@ -426,6 +434,18 @@ export function IntegrationsRegistry() {
 
   // ───────────────────────── LIST (default) ─────────────────────────
   const usableCount = records.filter(usable).length;
+  const pendingMcp = templates.filter((item) => item.kind === 'mcp' && item.baseUrl.length > 0 && !records.some((r) => r.id === item.idSuggestion));
+  const connectMcp = (item: IntegrationTemplate): void => {
+    setDraft(draftFromTemplate(item, Date.now(), takenIds));
+    setReplacing(false);
+    setShowSecret(false);
+    setCfgTest(null);
+    setErr('');
+    setView('configure');
+  };
+  const grantMcp = (agentId: string, id: string, on: boolean): void => {
+    void integrationsClient.setAccess(agentId, id, on ? 'change' : null).catch(() => flash(tr('catalog.couldNotSave')));
+  };
   return (
     <div style={groupBox}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
@@ -435,6 +455,24 @@ export function IntegrationsRegistry() {
         </div>
         {records.length > 0 && <PixelButton variant="primary" size="sm" onClick={startAdd} disabled={busy || templates.length === 0}>+ {tr('integrations.addIntegration')}</PixelButton>}
       </div>
+
+      <OfficeSkillList onAddConnection={startAdd} />
+
+      {pendingMcp.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {pendingMcp.map((item) => (
+            <div key={item.idSuggestion} style={{ borderRadius: 'var(--cth-r-lg)', display: 'flex', alignItems: 'center', gap: 12, padding: 10, background: 'var(--cth-card)' }}>
+              <Icon name="mcp" />
+              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--cth-ink-700)' }}>{tr('integrations.mcpBadge')}</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--cth-ink-900)' }}>{item.label}</span>
+                <span style={hint}>{tr('catalog.notReady')}</span>
+              </div>
+              <PixelButton variant="primary" size="sm" onClick={() => connectMcp(item)}>{tr('catalog.connect')}</PixelButton>
+            </div>
+          ))}
+        </div>
+      )}
 
       {records.length === 0 ? (
         <div style={{ borderRadius: 'var(--cth-r-lg)', padding: 24, textAlign: 'center', background: 'var(--cth-card)' }}>
@@ -448,6 +486,8 @@ export function IntegrationsRegistry() {
             {records.map((r) => {
               const g = glyphFor(r.kind, r.label);
               const tpl = templates.find((t) => t.kind === r.kind);
+              const knownMcp = r.kind === 'mcp' && templates.some((item) => item.kind === 'mcp' && item.baseUrl.length > 0 && item.idSuggestion === r.id);
+              const packaged = templates.some((item) => item.idSuggestion === r.id && item.baseUrl.length > 0);
               const st = !r.enabled
                 ? { dot: '○', color: 'var(--cth-ink-500)', text: tr('integrations.disabled') }
                 : needsSecret(r.authType) && !r.hasSecret
@@ -457,19 +497,20 @@ export function IntegrationsRegistry() {
               return (
                 <div key={r.id} style={{ borderRadius: 'var(--cth-r-lg)', display: 'flex', flexDirection: 'column', gap: 6, padding: 10, background: 'var(--cth-card)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <Glyph mono={g.mono} bg={g.bg} />
+                    {r.kind === 'mcp' ? <Icon name="mcp" /> : <Glyph mono={g.mono} bg={g.bg} />}
+                    {r.kind === 'mcp' ? <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--cth-ink-700)' }}>{tr('integrations.mcpBadge')}</span> : null}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, lineHeight: '18px', color: 'var(--cth-ink-900)', fontWeight: 600 }}>
                         {r.label}
                         {r.kind === 'mcp' && <McpChip label={tr('integrations.mcpBadge')} />}
                       </span>
-                      <span style={hint}>{r.kind === 'mcp' ? tr('integrations.mcpKind') : (tpl?.label ?? r.kind)} · <code style={{ fontFamily: 'var(--cth-font-mono)' }}>{r.baseUrl || '·'}</code></span>
+                      <span style={hint}>{knownMcp ? tr('integrations.mcpKind') : (r.kind === 'mcp' ? tr('integrations.mcpKind') : (tpl?.label ?? r.kind))}{knownMcp ? '' : <> · <code style={{ fontFamily: 'var(--cth-font-mono)' }}>{r.baseUrl || '·'}</code></>}</span>
                     </div>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: st.color, whiteSpace: 'nowrap' }}><span style={{ fontSize: 10 }}>{st.dot}</span> {st.text}</span>
                     <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
                       <PixelButton variant="secondary" size="sm" onClick={() => { void onTestRow(r); }} disabled={busy || testingId === r.id}>{testingId === r.id ? '…' : tr('integrations.test')}</PixelButton>
                       <PixelButton variant="ghost" size="sm" onClick={() => startEdit(r)} disabled={busy}>{tr('integrations.edit')}</PixelButton>
-                      <PixelButton variant="ghost" size="sm" onClick={() => { void onRemove(r); }} disabled={busy}>✕</PixelButton>
+                      <PixelButton variant="ghost" size="sm" onClick={() => { void onRemove(r); }} disabled={busy}>{packaged ? tr('catalog.disconnect') : tr('catalog.remove')}</PixelButton>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -478,6 +519,16 @@ export function IntegrationsRegistry() {
                     </span>
                     {rt && <span style={{ fontSize: 12, color: rt.ok ? 'var(--cth-green-text)' : 'var(--cth-coral-text)' }}>· {fmtTest(rt)}</span>}
                   </div>
+                  <CatalogAccess
+                    label={tr('catalog.who')}
+                    people={people}
+                    has={(id) => {
+                      if (!config) return false;
+                      const level = integrationLevel(config, id, r.id);
+                      return level === 'read' || level === 'change';
+                    }}
+                    onToggle={(id, on) => grantMcp(id, r.id, on)}
+                  />
                 </div>
               );
             })}

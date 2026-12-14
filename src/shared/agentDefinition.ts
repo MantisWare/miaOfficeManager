@@ -47,6 +47,7 @@ import {
   type FieldStrictness
 } from './manifestFields';
 import { MAX_AGENT_TOKEN_CAP } from './tokenCaps';
+import { isAssignableSkill, SKILL_ID_RE } from './skillCatalog';
 
 /** Current Agent Definition schema version. Bump only with a migration. */
 export const AGENT_DEFINITION_VERSION = 1;
@@ -125,6 +126,12 @@ export interface AgentDefinitionV2 {
   connections: ConnectionRef[];
   /** Per-capability levels. A capability absent here is treated as `'off'`. */
   tools: ToolGrant[];
+  /**
+   * Assignable skill ids for this card (shared/skillCatalog.ts). Absent means
+   * none from the card. `social.post` still adds the creation skills when the
+   * owner has not saved their own list.
+   */
+  skills?: string[];
   /** Friendly model tier; the concrete model id is resolved in main, never shown. */
   modelTier?: 'best' | 'fast';
   /** Per-agent total-token ceiling. */
@@ -187,6 +194,7 @@ const KNOWN_KEYS: readonly string[] = [
   'wontDo',
   'connections',
   'tools',
+  'skills',
   'modelTier',
   'tokenCap',
   'firstAction',
@@ -335,6 +343,22 @@ export function validateAgentDefinition(
       return { capability, level };
     }) ?? [];
 
+  const skillSeen = new Set<string>();
+  const skills = boundedArray(o.skills, 8, 'skills', out, (v, i, errs) => {
+    const id = shapedString(v, SKILL_ID_RE, `skills[${i}]`, errs);
+    if (!id) return undefined;
+    if (!isAssignableSkill(id)) {
+      errs.errors.push(`"skills[${i}]" is not a skill this app assigns`);
+      return undefined;
+    }
+    if (skillSeen.has(id)) {
+      errs.errors.push(`"skills" lists "${id}" twice`);
+      return undefined;
+    }
+    skillSeen.add(id);
+    return id;
+  });
+
   checkUnknownKeys(o, KNOWN_KEYS, strictness, out, 'agent definition');
 
   if (out.errors.length || !id || !role || !summary) {
@@ -352,6 +376,7 @@ export function validateAgentDefinition(
       wontDo,
       connections,
       tools,
+      ...(skills ? { skills } : {}),
       ...(character ? { character } : {}),
       ...(name ? { name } : {}),
       ...(modelTier ? { modelTier } : {}),

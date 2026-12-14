@@ -65,6 +65,7 @@ export const FEATURED_BUSINESS_TYPES: readonly string[] = [
   'software-engineering',
   'customer-support',
   'marketing-growth',
+  'social-media',
   'ecommerce-dtc',
   'pro-services-firm'
 ];
