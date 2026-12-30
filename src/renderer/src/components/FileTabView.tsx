@@ -19,6 +19,7 @@ import { groupName } from './fieldText';
 import { EmailTabView } from './EmailTabView';
 import { CSV_ROW_LIMIT, parseDelimited, parseSheets } from './delimited';
 import { cleanCopy, onePost, copyPicture, encodeShownPicture, escapeHtml, tableCopy, type CopyData, type CopyResult } from './fileTabCopy';
+import { useCloudFeature } from '@/hooks/useCloudPlacement';
 
 type Read =
   | { status: 'reading' }
@@ -168,7 +169,8 @@ function FileTabBody({ tab }: { tab: FileTab }) {
     }
   };
 
-  const canOpenInApp = OPEN_EXTENSIONS.has(extensionOf(tab.id));
+  const openInAppAllowed = useCloudFeature('openInApp');
+  const canOpenInApp = openInAppAllowed && OPEN_EXTENSIONS.has(extensionOf(tab.id));
   const openInApp = () => void window.cth.openAskFile(tab.id, tab.who).catch(() => undefined);
   const reveal = () => void window.cth.revealPath(tab.id).catch(() => undefined);
   const revealLabel = t(win ? 'askMe.fileRevealWindows' : 'askMe.fileReveal');

@@ -1,4 +1,5 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, powerMonitor, powerSaveBlocker, screen, shell, Notification } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, powerMonitor, powerSaveBlocker, screen, shell, Notification, safeStorage } from 'electron';
+import { createElectronHost, setHostContext } from './hostContext';
 import { ownerLedger } from '../shared/taskLedger';
 import { cutText } from '../shared/cutText';
 import { MAX_NAMES } from '../shared/askFiles';
@@ -221,7 +222,15 @@ import { AUTO_FAILURE_REPORTS } from '../shared/buildFeatures';
 import { APP_NAME, APP_DATA_DIR, APP_URL_SCHEME } from '../shared/appName';
 import { copyOfficeData, homeFolderStatus, homeReadyAtLaunch } from './homeFolder';
 import { backfillOfficeRecord, findOffice, folderLayoutFor, isUsableTeamFolder, officeSwitchGuard, readOfficeRecord, syncOfficeRecord } from './officeFile';
-import { addBusiness, adoptOpenOffice, businessDraft, businessNameAt, currentOfficeId, listBusinesses, migrateToOfficeSettings, neverOpenedBusiness, noteOfficeClosed, officeClaudeDir, officesAfterMove, relocateBusiness, removeMissingBusiness, removeUnfinishedBusiness, saveBusinessDraft } from './officeSettings';
+import { addBusiness, adoptOpenOffice, businessDraft, businessNameAt, cloudStubFor, currentOfficeId, listBusinesses, migrateToOfficeSettings, neverOpenedBusiness, noteOfficeClosed, officeClaudeDir, officesAfterMove, relocateBusiness, removeMissingBusiness, removeUnfinishedBusiness, saveBusinessDraft } from './officeSettings';
+import {
+  cloudPtyKill,
+  cloudPtyResize,
+  cloudPtySpawn,
+  cloudPtyWrite,
+  reconnectCloudBusiness,
+  registerCloudIpc
+} from './cloudBridge';
 import { folderPolicy, AGENT_TMP_DIR, agentTmpName, researchFolderPolicy, withAgentTmpWall, withGitMirrorWall, withMemberWall, withHookSealWall, hookSealDir, hookSealFile, RESEARCH_TMP_DIR, shellTempWalls, withResearchWall, loungeInboxFile, type AgentFolderPolicy, type FolderLayout } from '../shared/folderAccess';
 import { agentDesktopOn } from '../shared/desktopAccess';
 import { isAgentId } from '../shared/agentDesktop';
@@ -258,6 +267,25 @@ const isDev = !!process.env.ELECTRON_RENDERER_URL;
 // without the pin would open on an empty folder, as if freshly installed.
 app.setPath('userData', join(app.getPath('appData'), APP_DATA_DIR));
 app.setName(APP_NAME);
+
+// Host context for modules that also boot on the cloud office host (db, config,
+// integrations, pty, hooks). Set before any of those open a file or secret.
+setHostContext(createElectronHost({
+  userDataPath: app.getPath('userData'),
+  safeStorage,
+  emit: (channel, payload) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) {
+        try { win.webContents.send(channel, payload); } catch { /* gone */ }
+      }
+    }
+  },
+  notify: (title, body) => {
+    try {
+      if (Notification.isSupported()) new Notification({ title, body }).show();
+    } catch { /* unsupported */ }
+  }
+}));
 
 // Started from inside a Claude Code session (a dev run): that session's own
 // settings never reach the team or the checks (inheritedEnv.ts). Before
@@ -3762,6 +3790,19 @@ ipcMain.handle('pty:spawn', async (evt, opts: AgentSpawnOptions) => {
   if (!opts || typeof opts.id !== 'string' || typeof opts.cwd !== 'string' || typeof opts.command !== 'string') {
     return { ok: false, error: 'invalid SpawnOptions' };
   }
+  // Cloud business: the harness runs on the office host; forward spawn there.
+  if (cloudStubFor()) {
+    return cloudPtySpawn({
+      id: opts.id,
+      cwd: opts.cwd,
+      command: opts.command,
+      args: opts.args,
+      cols: opts.cols,
+      rows: opts.rows,
+      provider: opts.provider ?? opts.hive?.provider,
+      hive: opts.hive as Record<string, unknown> | undefined
+    });
+  }
   // Record the spawning window as the PTY's owner so its output routes ONLY back
   // to that floor, then run the shared spawn core.
   const owner = BrowserWindow.fromWebContents(evt.sender)?.webContents ?? null;
@@ -4494,15 +4535,23 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
   // takes it from here, so a card saved under an older name follows it.
   return { ...res, cwd: opts.cwd, ...(worktreePath ? { worktreePath } : {}), ...(resumeNotFound ? { resumeNotFound: true } : {}), ...(didResume ? { resumed: true } : {}), ...(isResearch ? { name: hive.researchName() } : {}) };
 }
-ipcMain.handle('pty:write', (_evt, id: string, data: string) => {
+ipcMain.handle('pty:write', async (_evt, id: string, data: string) => {
   if (typeof id !== 'string' || typeof data !== 'string') return { ok: false, error: 'invalid args' };
+  if (cloudStubFor()) {
+    await cloudPtyWrite(id, data);
+    return { ok: true };
+  }
   // Typing into a terminal keeps it busy without a report: the not reporting
   // watch leaves it alone meanwhile (issue #326, SD9).
   ptyInputAt.set(id, Date.now());
   return ptyManager.write(id, data);
 });
-ipcMain.handle('pty:resize', (_evt, id: string, cols: number, rows: number) => {
+ipcMain.handle('pty:resize', async (_evt, id: string, cols: number, rows: number) => {
   if (typeof id !== 'string' || typeof cols !== 'number' || typeof rows !== 'number') return { ok: false, error: 'invalid args' };
+  if (cloudStubFor()) {
+    await cloudPtyResize(id, cols, rows);
+    return { ok: true };
+  }
   return ptyManager.resize(id, cols, rows);
 });
 // A terminal still drawn past its box after a fit (Windows report, 2026-10-09).
@@ -4524,8 +4573,12 @@ ipcMain.handle('pty:redraw', (_evt, id: string) => {
   if (typeof id !== 'string') return { ok: false, error: 'invalid id' };
   return ptyManager.redraw(id);
 });
-ipcMain.handle('pty:kill', (_evt, id: string, opts?: unknown) => {
+ipcMain.handle('pty:kill', async (_evt, id: string, opts?: unknown) => {
   if (typeof id !== 'string') return { ok: false, error: 'invalid id' };
+  if (cloudStubFor()) {
+    await cloudPtyKill(id);
+    return { ok: true };
+  }
   // Kill the process, then run the shared lifecycle teardown (archive the agent,
   // remove its isolated worktree, drop the maps). teardownPty is idempotent, so
   // node-pty firing onExit once the child actually dies is a harmless no-op.
@@ -5051,6 +5104,9 @@ ipcMain.handle('address:suggest', async (_evt, typed: unknown, lang: unknown) =>
 
 /** The business menu and Settings' Your businesses (DT1, DT2). */
 ipcMain.handle('office:list', () => listBusinesses());
+
+// Cloud office host: signup/login, create, connect, and RPC gateway.
+registerCloudIpc();
 ipcMain.handle('office:relocate', (_evt, id: unknown, path: unknown) =>
   typeof id === 'string' && typeof path === 'string' && path ? relocateBusiness(id, resolve(expandTilde(path))) : { ok: false, error: 'notFound' });
 // Add a business over the open one (DT3): its answers go to its own entry.
@@ -8575,6 +8631,16 @@ app.whenReady().then(() => {
   // A file check cut short by a quit or crash leaves its settings folder, with
   // the checked text, in the temp folder (hiddenClaude.ts isolateConfig).
   sweepIsolatedLeftovers();
+
+  // Cloud office: reconnect the gateway so the floor catches up from the
+  // server snapshot (roster + PTY scrollback). The remote office kept running.
+  const cloudOpen = cloudStubFor();
+  if (cloudOpen) {
+    void reconnectCloudBusiness(cloudOpen.businessId).then((r) => {
+      if (!r.ok) console.error('[cloud] reconnect failed:', r.error);
+      else console.log('[cloud] reconnected', cloudOpen.businessId);
+    }).catch((e) => console.error('[cloud] reconnect error:', e));
+  }
 
   // Warm the model catalog cache before any picker opens. The renderer reads
   // the same cache over IPC on load; doing the network hop here means the file

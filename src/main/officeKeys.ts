@@ -69,6 +69,12 @@ export interface OfficeEntry {
   /** Add a business left before the end (D19): the step it stopped at, so
    *  choosing it reopens the wizard there. Gone once its setup is finished. */
   draft?: { step: string };
+  /** Cloud office stub: files live on the server, not under `home`. */
+  placement?: 'local' | 'cloud';
+  /** HTTPS origin of the office host (cloud only). */
+  cloudOrigin?: string;
+  /** Business id on the office host (cloud only). */
+  cloudBusinessId?: string;
 }
 
 export const businessKeySet: ReadonlySet<string> = new Set(BUSINESS_KEYS);

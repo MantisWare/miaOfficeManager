@@ -9,7 +9,6 @@
  * MemoryManager surface (`active()` / `env()` / `status()`) so it slots into the
  * existing spawn-injection flow.
  */
-import { app } from 'electron';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { officeDataPath, readConfig } from './config';
@@ -75,16 +74,18 @@ export class KnowledgeManager {
 
   /** Absolute path to the agent CLI (dev: repo resources/; packaged: resourcesPath). */
   private cliPath(): string {
-    return app.isPackaged
-      ? join(process.resourcesPath, 'kg.cjs')
-      : join(app.getAppPath(), 'resources', 'kg.cjs');
+    const electron = tryElectronApp();
+    if (electron?.isPackaged) return join(process.resourcesPath, 'kg.cjs');
+    if (electron) return join(electron.getAppPath(), 'resources', 'kg.cjs');
+    return join(process.cwd(), 'resources', 'kg.cjs');
   }
 
   /** Absolute path to the pure-JS core for the out-of-process CLI to require. */
   private corePath(): string {
-    return app.isPackaged
-      ? join(process.resourcesPath, 'kg-core.cjs')
-      : join(app.getAppPath(), 'src', 'main', 'kg-core.cjs');
+    const electron = tryElectronApp();
+    if (electron?.isPackaged) return join(process.resourcesPath, 'kg-core.cjs');
+    if (electron) return join(electron.getAppPath(), 'src', 'main', 'kg-core.cjs');
+    return join(process.cwd(), 'src', 'main', 'kg-core.cjs');
   }
 
   /** Env merged into each agent's spawn so its `kg` CLI hits this store.
@@ -181,7 +182,10 @@ export class KnowledgeManager {
   /** Parsed in a process of its own: a big or crafted file parsed here would
    *  freeze every window. Without the built doc-text script, it is read here. */
   readDocument(srcPath: string): Promise<DocExtraction> {
-    const script = join(app.getAppPath(), 'out', 'main', 'docTextCli.js');
+    const electron = tryElectronApp();
+    const script = electron
+      ? join(electron.getAppPath(), 'out', 'main', 'docTextCli.js')
+      : join(process.cwd(), 'out', 'main', 'docTextCli.js');
     if (!existsSync(script)) return extractDocumentText(srcPath);
     return extractDocumentTextApart(srcPath, { file: process.execPath, args: [script], env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
   }
@@ -236,4 +240,14 @@ export class KnowledgeManager {
     const own = core.extractText({ srcPath: f.path, modality: f.meta.modality, title: f.meta.title, caption: f.meta.caption, tags: f.meta.tags, source: f.meta.source });
     return core.reindex(this.root(), docId, { text: own.text ?? '', bytes, ...(own.extractor ? { extractor: own.extractor } : {}) });
   }
+}
+
+/** Electron app when running inside Electron; null on the cloud host. */
+function tryElectronApp(): { isPackaged: boolean; getAppPath: () => string } | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { app } = require('electron') as typeof import('electron');
+    if (app?.getAppPath) return app;
+  } catch { /* server / test */ }
+  return null;
 }

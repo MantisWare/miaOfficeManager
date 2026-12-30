@@ -1782,7 +1782,32 @@ const api = {
     release: (agentId: string): Promise<DesktopStatus> => ipcRenderer.invoke('computer:release', agentId),
     teachStart: (agentId: string): Promise<DesktopStatus> => ipcRenderer.invoke('computer:teachStart', agentId),
     teachStop: (agentId: string, body: { title: string; whenToUse: string }): Promise<TeachStopResult> => ipcRenderer.invoke('computer:teachStop', agentId, body)
-  }
+  },
+
+  /** Default HTTPS origin for the cloud office host (build-time / env). */
+  cloudDefaultOrigin: (): string => {
+    try { return ipcRenderer.sendSync('cloud:defaultOriginSync') as string; } catch { return 'https://office.mantisware.co.za'; }
+  },
+  cloudSignup: (body: { origin: string; email: string; password: string }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('cloud:signup', body),
+  cloudLogin: (body: { origin: string; email: string; password: string }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('cloud:login', body),
+  cloudCreateBusiness: (body: { name: string; engine: string; apiKey: string }): Promise<
+    { ok: true; stub: { placement: 'cloud'; origin: string; businessId: string; name: string } } | { ok: false; error: string }
+  > => ipcRenderer.invoke('cloud:createBusiness', body),
+  cloudConnectBusiness: (businessId: string): Promise<{ ok: boolean; snapshot?: unknown; error?: string }> =>
+    ipcRenderer.invoke('cloud:connectBusiness', businessId),
+  cloudDisconnect: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('cloud:disconnect'),
+  cloudPlacement: (): Promise<{
+    placement: 'local' | 'cloud';
+    origin?: string;
+    businessId?: string;
+    name?: string;
+    connected?: boolean;
+  }> => ipcRenderer.invoke('cloud:placement'),
+  cloudSnapshot: (): Promise<unknown> => ipcRenderer.invoke('cloud:snapshot'),
+  cloudRpc: (method: string, params?: Record<string, unknown>): Promise<{ ok: boolean; result?: unknown; error?: string }> =>
+    ipcRenderer.invoke('cloud:rpc', method, params ?? {})
 };
 
 // The renderer's saved state (localStorage `cth.*`: cards, selection, queues,

@@ -7,6 +7,7 @@ import { ensureKilled, hardKillTree } from './procKill';
 import { expandTilde } from './fs';
 import { buildPtyEnv } from './ptyEnv';
 import { captureFromLoginShell, isSafeCommandName, userShellPath } from './shellEnv';
+import { getHostContext, hostEmit } from './hostContext';
 
 /** APPEND the hive's bundled-node dir (`<HIVE_ROOT>/bin/runtime`, which holds a
  *  shim literally named `node`) to a child's PATH.
@@ -34,6 +35,10 @@ export function withHiveRuntimeFallback(path: string, hiveRoot?: string): string
  *  agents cost kilobytes, not megabytes. */
 const TAIL_MAX = 8192;
 
+/** Bounded screen redraw buffer for cloud reconnect (plan: Offline client).
+ *  Larger than TAIL_MAX so a client that reconnects can redraw the live pane. */
+const SCROLLBACK_MAX = 256 * 1024;
+
 /** What the exit handler is told about a process that just died. Passed by
  *  value because the session is deleted from the map before the handler runs. */
 export interface PtyExitInfo {
@@ -57,6 +62,8 @@ interface PtySession {
   /** Writes into this PTY so far, so a typist can tell whether anyone else
    *  typed since its own last keystroke. */
   writes?: number;
+  /** Recent bytes for a cloud client that reconnects (bounded). */
+  scrollback: string;
   /** Epoch ms of the most recent byte this PTY emitted (bumped in onData). The
    *  heartbeat (Lane A #1) reads this for two things: floor-quiet detection (an
    *  agent printing/thinking counts as activity even before it writes a hive
@@ -340,6 +347,8 @@ export function parseNpmCmdShim(shimPath: string, content: string): NpmShimTarge
 }
 
 export class PtyManager {
+  /** Cloud office id — scopes hostEmit so WS clients only see their business. */
+  businessId?: string;
   private sessions = new Map<string, PtySession>();
   private webContents: WebContents | null = null;
   /** A spawn that will silently lose something (the lossy cmd.exe fallback),
@@ -376,8 +385,30 @@ export class PtyManager {
     // Route to the session's owner window when known (multi-window: keeps each
     // floor's stream private); fall back to the default attached sink otherwise.
     const wc = target ?? this.webContents;
-    if (!wc || wc.isDestroyed()) return;
-    try { wc.send(channel, payload); } catch { /* window tore down mid-send */ }
+    if (wc && !wc.isDestroyed()) {
+      try { wc.send(channel, payload); } catch { /* window tore down mid-send */ }
+    }
+    // Server only: fan out over the WebSocket hub. On Electron, hostEmit fans
+    // to every window and would double-deliver (and leak) owner streams.
+    try {
+      if (getHostContext().kind === 'server' || getHostContext().kind === 'test') {
+        hostEmit(channel, payload, this.businessId);
+      }
+    } catch { /* host not set */ }
+  }
+
+  /** Bounded scrollback for a live PTY (cloud reconnect). Empty when none. */
+  scrollbackOf(id: string): string {
+    return this.sessions.get(id)?.scrollback ?? '';
+  }
+
+  /** Snapshot of scrollback for every live PTY. */
+  allScrollback(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [id, s] of this.sessions) {
+      if (s.scrollback) out[id] = s.scrollback;
+    }
+    return out;
   }
 
   /** Whether an engine CLI is actually installed/locatable on this machine.
@@ -706,6 +737,7 @@ export class PtyManager {
         lastOutputAt: Date.now(),
         hasOutput: false,
         tail: '',
+        scrollback: '',
         owner
       };
       this.sessions.set(opts.id, session);
@@ -719,6 +751,7 @@ export class PtyManager {
         // Keep only the trailing window; slice AFTER appending so a single
         // oversized write still leaves us its end (the part that explains a death).
         session.tail = (session.tail + data).slice(-TAIL_MAX);
+        session.scrollback = (session.scrollback + data).slice(-SCROLLBACK_MAX);
         // Route to the session's owner window (multi-window owner routing).
         this.safeSend(`pty:data:${opts.id}`, data, session.owner);
       });

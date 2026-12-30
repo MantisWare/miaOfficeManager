@@ -17,7 +17,7 @@ import {
   type GraphEdge,
   type MessageLogEntry
 } from './memoryGraph/buildGraph';
-import { forceLayout, type Positions } from './memoryGraph/forceLayout';
+import { spiderLayout, type SpiderPositions } from './memoryGraph/spiderLayout';
 
 /** The chosen time range, remembered on this computer. */
 const RANGE_KEY = 'cth.graphRange';
@@ -106,25 +106,19 @@ export function MemoryGraphPanel({
     [graph]
   );
   const pinnedKey = useMemo(() => JSON.stringify(pinned), [pinned]);
-  const layout: Positions = useMemo(() => {
-    const lnodes = graph.nodes.map((n) => ({
-      id: n.id,
-      gravityBias: n.kind === 'pseudo' ? 1.4 : n.id === godId ? 2.4 : 1
-    }));
-    const ledges = graph.edges.map((e) => ({
-      source: e.source,
-      target: e.target,
-      strength: 0.7 + Math.min(e.weight, 5) * 0.06
-    }));
-    return forceLayout(lnodes, ledges, {
-      width: dims.w, height: dims.h, pinned,
+  const hubId = graph.nodes.find((n) => n.kind === 'agent' && (n.isGod || n.id === godId))?.id ?? godId;
+  const layout: SpiderPositions = useMemo(() => spiderLayout(
+    graph.nodes.map((n) => n.id),
+    {
+      width: dims.w, height: dims.h, hubId, pinned,
       // Clear of the header card on top and the legend below, with room for
       // a node's ring and its name (DESIGN.md 7.22).
-      padding: 44, insetTop: GRAPH_HEADER_H, insetBottom: GRAPH_LEGEND_H
-    });
-    // structKey/pinnedKey capture the relevant graph identity; intentional.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [structKey, pinnedKey, dims.w, dims.h, godId]);
+      padding: 44, insetTop: GRAPH_HEADER_H, insetBottom: GRAPH_LEGEND_H, rim: 46
+    }
+  ),
+  // structKey/pinnedKey capture the relevant graph identity; intentional.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [structKey, pinnedKey, dims.w, dims.h, hubId]);
 
   // ── drag ──────────────────────────────────────────────────────────────────────
   const [live, setLive] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -142,6 +136,7 @@ export function MemoryGraphPanel({
   );
 
   const startDrag = useCallback((e: React.MouseEvent, id: string) => {
+    if (id === hubId) return;
     e.preventDefault();
     const p = posOf(id);
     if (!p) return;
@@ -149,7 +144,7 @@ export function MemoryGraphPanel({
     dragOffset.current = { x: s.x - p.x, y: s.y - p.y };
     moved.current = false;
     setLive({ id, x: p.x, y: p.y });
-  }, [posOf, toSvg]);
+  }, [hubId, posOf, toSvg]);
 
   useEffect(() => {
     if (!live) return;
@@ -230,7 +225,7 @@ export function MemoryGraphPanel({
 
           {/* edges, behind the nodes */}
           <g>
-            {graph.edges.map((e) => {
+            {[...graph.edges].sort((a, b) => edgeOrder(a.kind) - edgeOrder(b.kind)).map((e) => {
               const sp = posOf(e.source);
               const tp = posOf(e.target);
               const sn = nodeById.get(e.source);
@@ -245,7 +240,7 @@ export function MemoryGraphPanel({
               const uy = dy / dist;
               const sr = nodeRadius(sn) + 3;
               const tr = nodeRadius(tn) + 3;
-              const w = 1 + Math.min(e.weight, 10) * 0.5;
+              const stroke = edgeStroke(e, hot);
               return (
                 <g key={e.id}>
                   {/* a wide invisible stroke makes thin edges easy to hover */}
@@ -255,10 +250,11 @@ export function MemoryGraphPanel({
                     onMouseLeave={() => setHover(null)} />
                   <line
                     x1={sp.x + ux * sr} y1={sp.y + uy * sr} x2={tp.x - ux * tr} y2={tp.y - uy * tr}
-                    stroke={hot ? 'var(--cth-violet)' : 'var(--cth-ink-4)'}
-                    strokeWidth={hot ? 3 : w}
+                    stroke={stroke.color}
+                    strokeWidth={stroke.width}
+                    strokeDasharray={stroke.dash}
                     strokeLinecap="round"
-                    opacity={touches ? (hot ? 1 : 0.4 + Math.min(e.weight, 10) * 0.03) : 0.12}
+                    opacity={touches ? stroke.opacity : 0.12}
                     pointerEvents="none"
                   />
                   {hot && (
@@ -408,15 +404,29 @@ function EdgeTip({ edge, nodeById }: { edge: GraphEdge; nodeById: Map<string, Gr
   const { t } = useTranslation();
   const a = nodeById.get(edge.source)?.label ?? edge.source;
   const b = nodeById.get(edge.target)?.label ?? edge.target;
-  return (
-    <>
-      <div style={tipTitle}>{t('memoryGraph.pair', { a, b })}</div>
-      <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--cth-violet-text)', margin: '3px 0' }}>
-        {t('memoryGraph.messagesCount', { count: edge.weight })}
-      </div>
-      {edge.lastSubject && <div style={tipBody}>{t('memoryGraph.last', { subject: truncate(edge.lastSubject, 80) })}</div>}
-    </>
-  );
+  switch (edge.kind) {
+    case 'contact':
+      return (
+        <>
+          <div style={tipTitle}>{t('memoryGraph.pair', { a, b })}</div>
+          <div style={tipBody}>{t('memoryGraph.contactTip')}</div>
+        </>
+      );
+    case 'message':
+      return (
+        <>
+          <div style={tipTitle}>{t('memoryGraph.pair', { a, b })}</div>
+          <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--cth-violet-text)', margin: '3px 0' }}>
+            {t('memoryGraph.messagesCount', { count: edge.weight })}
+          </div>
+          {edge.lastSubject && <div style={tipBody}>{t('memoryGraph.last', { subject: truncate(edge.lastSubject, 80) })}</div>}
+        </>
+      );
+    default: {
+      const leftover: never = edge.kind;
+      return leftover;
+    }
+  }
 }
 
 function Legend() {
@@ -432,6 +442,9 @@ function Legend() {
       </span>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         <span style={{ width: 18, height: 2, borderRadius: 1, background: 'var(--cth-ink-4)' }} />{t('memoryGraph.legendMessages')}
+      </span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ width: 18, height: 0, borderTop: '2px dashed var(--cth-ink-4)' }} />{t('memoryGraph.legendContact')}
       </span>
       <InfoTip text={t('floorView.graphIntroShort')} />
     </div>
@@ -465,6 +478,34 @@ function nodeSize(n: GraphNode): number {
   return 30; // pseudo
 }
 function nodeRadius(n: GraphNode): number { return nodeSize(n) / 2; }
+
+function edgeOrder(kind: GraphEdge['kind']): number {
+  switch (kind) {
+    case 'contact': return 0;
+    case 'message': return 1;
+    default: {
+      const leftover: never = kind;
+      return leftover;
+    }
+  }
+}
+
+function edgeStroke(edge: GraphEdge, hot: boolean): { color: string; width: number; dash?: string; opacity: number } {
+  switch (edge.kind) {
+    case 'contact':
+      return { color: hot ? 'var(--cth-violet)' : 'var(--cth-ink-4)', width: hot ? 2 : 1.25, dash: '3 6', opacity: hot ? 1 : 0.7 };
+    case 'message':
+      return {
+        color: hot ? 'var(--cth-violet)' : 'var(--cth-ink-4)',
+        width: hot ? 3 : 1 + Math.min(edge.weight, 10) * 0.5,
+        opacity: hot ? 1 : 0.4 + Math.min(edge.weight, 10) * 0.03
+      };
+    default: {
+      const leftover: never = edge.kind;
+      return leftover;
+    }
+  }
+}
 
 function isNeighbor(graph: GraphData, a: string, b: string): boolean {
   for (const e of graph.edges) {

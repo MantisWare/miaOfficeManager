@@ -28,6 +28,9 @@ import {
   type InstallConfig, type OfficeEntry, type OfficeSettings
 } from './officeKeys';
 import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { app } from 'electron';
 import { ensureOfficeId, officeSwitchGuard, readOfficeId, readOfficeRecord, setOfficeId, syncOfficeRecord } from './officeFile';
 import { homeFolderStatus } from './homeFolder';
 
@@ -183,6 +186,10 @@ export interface BusinessRow {
    *  setup: its setup is not finished (D18). */
   state: 'open' | 'closed' | 'missing' | 'setup';
   closedAt?: number;
+  /** Cloud stub listed in the desktop menu. */
+  placement?: 'local' | 'cloud';
+  cloudOrigin?: string;
+  cloudBusinessId?: string;
 }
 
 /**
@@ -199,14 +206,92 @@ export function listBusinesses(): { perOffice: boolean; businesses: BusinessRow[
     if (!entry || typeof entry.home !== 'string') continue;
     const s = entry.settings ?? {};
     const name = typeof s.businessName === 'string' && s.businessName.trim() ? s.businessName.trim() : null;
+    const isCloud = entry.placement === 'cloud';
     const state: BusinessRow['state'] = id === openId ? 'open'
       : s.onboardingComplete !== true ? 'setup'
-        : !homeFolderStatus(entry.home).hasOffice ? 'missing'
-          : 'closed';
-    rows.push({ id, home: entry.home, name, state, ...(typeof entry.closedAt === 'number' ? { closedAt: entry.closedAt } : {}) });
+        : isCloud ? 'closed'
+          : !homeFolderStatus(entry.home).hasOffice ? 'missing'
+            : 'closed';
+    rows.push({
+      id,
+      home: entry.home,
+      name,
+      state,
+      ...(typeof entry.closedAt === 'number' ? { closedAt: entry.closedAt } : {}),
+      ...(isCloud ? { placement: 'cloud' as const, cloudOrigin: entry.cloudOrigin, cloudBusinessId: entry.cloudBusinessId } : {})
+    });
   }
   rows.sort((a, b) => (a.state === 'open' ? -1 : b.state === 'open' ? 1 : (a.name ?? '').localeCompare(b.name ?? '')));
   return { perOffice: true, businesses: rows };
+}
+
+/** Register a cloud business stub on this computer (files stay on the server). */
+export function addCloudBusiness(p: {
+  businessId: string;
+  origin: string;
+  name: string;
+  engine?: string;
+}): { ok: true; id: string } | { ok: false; error: string } {
+  const cfg = readStoredConfig();
+  if (!cfg.officesMigrated) return { ok: false, error: 'notPerOffice' };
+  const id = p.businessId;
+  const offices: Record<string, OfficeEntry> = { ...(cfg.offices ?? {}) };
+  if (offices[id]?.settings?.onboardingComplete === true && offices[id]?.placement === 'cloud') {
+    return { ok: false, error: 'exists' };
+  }
+  const home = join(app.getPath('userData'), 'cloud-stubs', id);
+  mkdirSync(home, { recursive: true });
+  offices[id] = {
+    home,
+    placement: 'cloud',
+    cloudOrigin: p.origin.replace(/\/$/, ''),
+    cloudBusinessId: p.businessId,
+    settings: {
+      businessName: p.name.trim(),
+      onboardingComplete: true
+    }
+  };
+  const install: Partial<InstallConfig> = {};
+  if (typeof p.engine === 'string') {
+    (install as { godProvider?: string }).godProvider = p.engine;
+  }
+  // Open this cloud business on the desktop; files stay on the server.
+  writeConfig({
+    ...install,
+    offices,
+    officesMigrated: cfg.officesMigrated ?? 1,
+    harnessHome: home
+  });
+  return { ok: true, id };
+}
+
+/** Whether the given office id (or the open one) is a cloud stub. */
+export function cloudStubFor(id?: string | null): {
+  id: string;
+  origin: string;
+  businessId: string;
+  name: string;
+} | null {
+  const cfg = readStoredConfig();
+  if (!cfg.officesMigrated) return null;
+  let openId = id ?? null;
+  if (!openId) {
+    // Prefer entry whose home is the open folder (cloud stubs have no office.json).
+    if (cfg.harnessHome) {
+      for (const [oid, entry] of Object.entries(cfg.offices ?? {})) {
+        if (entry?.home && samePath(entry.home, cfg.harnessHome)) {
+          openId = oid;
+          break;
+        }
+      }
+    }
+    openId = openId ?? officeIdIn(cfg, readOfficeId(cfg.harnessHome));
+  }
+  if (!openId) return null;
+  const entry = cfg.offices?.[openId];
+  if (!entry || entry.placement !== 'cloud' || !entry.cloudOrigin || !entry.cloudBusinessId) return null;
+  const name = typeof entry.settings?.businessName === 'string' ? entry.settings.businessName : openId;
+  return { id: openId, origin: entry.cloudOrigin, businessId: entry.cloudBusinessId, name };
 }
 
 /**

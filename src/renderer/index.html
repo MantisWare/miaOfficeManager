@@ -26,9 +26,14 @@
       #cth-splash .spin {
         width: 22px; height: 22px; border-radius: 50%;
         border: 2px solid #E4E4E1; border-top-color: #1A1A1A;
+        /* Its own layer, so the turn keeps going while the office code loads. */
+        will-change: transform;
         animation: cth-splash-spin 800ms linear infinite;
       }
-      @keyframes cth-splash-spin { to { transform: rotate(360deg); } }
+      @keyframes cth-splash-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
       @media (prefers-reduced-motion: reduce) {
         #cth-splash .spin { animation: none; }
       }
@@ -46,6 +51,9 @@
       <div class="spin" aria-hidden="true"></div>
     </div>
     <div id="root"></div>
+    <!-- Before the app bundle. The window is hidden until first paint, and the
+         ring otherwise stays on that first frame. -->
+    <script type="module" src="./src/splashSpin.ts"></script>
     <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

@@ -16,7 +16,6 @@
  *
  * Contract: hive/docs/integrations-spec.md.
  */
-import { app, safeStorage } from 'electron';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { sweepStaleTemps, writeFileAtomic } from './atomicFile';
@@ -28,6 +27,7 @@ import {
 } from '../shared/integrations';
 import { openOfficeId, readConfig, readStoredConfig, writeConfig } from './config';
 import { SECRETS_FILE_UNREADABLE } from '../shared/secretStore';
+import { getHostContext, hostUserDataPath } from './hostContext';
 
 // ─── Registry (config-backed) ────────────────────────────────────────────────
 
@@ -81,11 +81,15 @@ export function listRecordsRedacted(): Array<Omit<IntegrationRecord, 'secretRef'
 let tempsSwept = false;
 
 function secretsPath(): string {
-  const p = join(app.getPath('userData'), 'integration-secrets.json');
+  const p = join(hostUserDataPath(), 'integration-secrets.json');
   // A crash inside a write leaves an encrypted temp file nothing reads; clear
   // those once per run, on first use.
   if (!tempsSwept) { tempsSwept = true; sweepStaleTemps(p); }
   return p;
+}
+
+function box() {
+  return getHostContext().secretBox;
 }
 
 function readSecretBlob(): Record<string, string> {
@@ -167,8 +171,9 @@ export function copySecretsToOffices(ids: string[]): boolean {
 export function exportSecrets(): Record<string, string> {
   if (!canStoreSecrets()) return {};
   const out: Record<string, string> = {};
+  const secrets = box();
   for (const [key, cipher] of Object.entries(readSecretBlob())) {
-    try { out[key] = safeStorage.decryptString(Buffer.from(cipher, 'base64')); } catch { /* not readable here */ }
+    try { out[key] = secrets.decrypt(cipher); } catch { /* not readable here */ }
   }
   return out;
 }
@@ -180,9 +185,10 @@ export function exportSecrets(): Record<string, string> {
  */
 export function importSecrets(secrets: Record<string, string>): boolean {
   if (!canStoreSecrets()) return false;
+  const secretsBox = box();
   const blob: Record<string, string> = {};
   for (const [key, plain] of Object.entries(secrets)) {
-    if (typeof plain === 'string' && plain) blob[key] = safeStorage.encryptString(plain).toString('base64');
+    if (typeof plain === 'string' && plain) blob[key] = secretsBox.encrypt(plain);
   }
   if (Object.keys(blob).length === 0) return true;
   writeSecretBlob(blob);
@@ -219,7 +225,7 @@ function writeSecretBlob(blob: Record<string, string>): void {
  *  tested, so one that could never be stored is refused up front, in words. */
 export function canStoreSecrets(): boolean {
   try {
-    return safeStorage.isEncryptionAvailable();
+    return box().isAvailable();
   } catch {
     return false;
   }
@@ -247,10 +253,11 @@ export function setSecret(secretRef: string, plaintext: string): { ok: boolean; 
   const key = storedRef(secretRef);
   if (!key) return { ok: false, error: 'No office is open to keep this for.' };
   try {
-    if (!safeStorage.isEncryptionAvailable()) {
+    const secrets = box();
+    if (!secrets.isAvailable()) {
       return { ok: false, error: secretStoreUnavailableReason() };
     }
-    const cipher = safeStorage.encryptString(plaintext).toString('base64');
+    const cipher = secrets.encrypt(plaintext);
     const blob = readSecretBlobForWrite();
     blob[key] = cipher;
     writeSecretBlob(blob);
@@ -268,8 +275,9 @@ export function getSecret(secretRef: string | undefined): string | undefined {
   const cipher = readSecretBlob()[key];
   if (!cipher) return undefined;
   try {
-    if (!safeStorage.isEncryptionAvailable()) return undefined;
-    return safeStorage.decryptString(Buffer.from(cipher, 'base64'));
+    const secrets = box();
+    if (!secrets.isAvailable()) return undefined;
+    return secrets.decrypt(cipher);
   } catch {
     return undefined;
   }
