@@ -47,12 +47,18 @@ export function agentEngineDots(parts: {
   codexLogin: boolean;
   openRouterKey: boolean;
   geminiCli?: boolean;
+  hermesCli?: boolean;
+  hermesKey?: boolean;
+  opencodeCli?: boolean;
+  opencodeKey?: boolean;
 }): EngineReadiness {
   return {
     claude: parts.claude === true,
     codex: parts.codexCli === true && parts.codexLogin === true,
     openrouter: parts.codexCli === true && parts.openRouterKey === true,
-    gemini: parts.geminiCli === true
+    gemini: parts.geminiCli === true,
+    hermes: parts.hermesCli === true && parts.hermesKey !== false,
+    opencode: parts.opencodeCli === true && parts.opencodeKey !== false
   };
 }
 
@@ -62,12 +68,16 @@ export function engineReadinessMap(parts: {
   codex: boolean;
   openrouter: boolean;
   gemini?: boolean;
+  hermes?: boolean;
+  opencode?: boolean;
 }): EngineReadiness {
   return {
     claude: parts.claude === true,
     codex: parts.codex === true,
     openrouter: parts.openrouter === true,
-    gemini: parts.gemini === true
+    gemini: parts.gemini === true,
+    hermes: parts.hermes === true,
+    opencode: parts.opencode === true
   };
 }
 

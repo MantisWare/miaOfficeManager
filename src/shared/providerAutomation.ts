@@ -42,7 +42,13 @@ const CONTEXT_COMMANDS: Record<AgentProvider, ProviderContextCommands> = {
 
   // Google Gemini CLI's command reference documents `/compress` as replacing
   // the chat context with a summary and `/clear` as starting a clean context.
-  gemini: { compact: '/compress', clear: '/clear' }
+  gemini: { compact: '/compress', clear: '/clear' },
+
+  // Hermes: `/compact` and `/clear` are documented slash commands.
+  hermes: { compact: '/compact', clear: '/clear' },
+
+  // OpenCode: `/compact` summarises; `/new` starts a fresh session (no /clear).
+  opencode: { compact: '/compact', clear: '/new' }
 };
 
 /** Every distinct compaction verb this harness can type, across all providers.
@@ -90,6 +96,8 @@ export function terminalReadySettleMs(provider: AgentProvider): number {
     case 'gemini':
     case 'codex':
     case 'openrouter':
+    case 'hermes':
+    case 'opencode':
       return 500;
     case 'claude':
       return 400;

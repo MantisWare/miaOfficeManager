@@ -8,9 +8,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const loadTs = require('./load-ts.cjs');
+const read = (p) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
 
 const { forceLayout } = loadTs('src/renderer/src/components/memoryGraph/forceLayout.ts');
+const { spiderLayout } = loadTs('src/renderer/src/components/memoryGraph/spiderLayout.ts');
 
 const nodes = Array.from({ length: 30 }, (_, i) => ({ id: `n${i}`, gravityBias: i === 0 ? 2.4 : 1 }));
 const edges = nodes.slice(1).map((n) => ({ source: 'n0', target: n.id }));
@@ -42,4 +46,30 @@ test('a short graph keeps its nodes spread vertically', () => {
   const ys = [...short.values()].map((p) => p.y);
   assert.ok(new Set(ys.map(Math.round)).size > 1, 'not all on one line');
   assert.ok(Math.max(...ys) - Math.min(...ys) > 40, `spread ${Math.max(...ys) - Math.min(...ys)}px`);
+});
+
+test('the web keeps Mia in the centre and everyone else on a ring', () => {
+  const ids = ['lumen', 'mia', 'nova', 'mindy', 'gus', 'kipp', 'avery', 'marcus'];
+  const opts = { width: 1400, height: 780, hubId: 'mia', padding: 44, insetTop: 52, insetBottom: 56, rim: 46 };
+  const pos = spiderLayout(ids, opts);
+  const hub = pos.get('mia');
+  assert.deepEqual(hub, { x: 700, y: (96 + 680) / 2 });
+  const distances = ids.filter((id) => id !== 'mia').map((id) => {
+    const p = pos.get(id);
+    return Math.hypot(p.x - hub.x, p.y - hub.y);
+  });
+  const radius = distances[0];
+  for (const d of distances) assert.ok(Math.abs(d - radius) < 0.01, `off the ring by ${d - radius}`);
+  for (const [id, p] of pos) {
+    if (id === 'mia') continue;
+    assert.ok(p.y >= 96 && p.y <= 680, `${id} at y=${p.y}`);
+    assert.ok(p.x >= 44 && p.x <= 1356, `${id} at x=${p.x}`);
+  }
+  assert.deepEqual([...spiderLayout(ids, opts)], [...pos]);
+  const pinned = spiderLayout(ids, { ...opts, pinned: { mia: { x: 10, y: 10 }, gus: { x: 80, y: 90 } } });
+  assert.deepEqual(pinned.get('mia'), hub, 'Mia stays in the centre');
+  assert.deepEqual(pinned.get('gus'), { x: 80, y: 90 });
+  const short = spiderLayout(ids, { width: 300, height: 180, hubId: 'mia', padding: 44, insetTop: 52, insetBottom: 56 });
+  for (const [id, p] of short) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), `${id}`);
+  assert.match(read('src/renderer/src/components/MemoryGraphPanel.tsx'), /spiderLayout\(/);
 });

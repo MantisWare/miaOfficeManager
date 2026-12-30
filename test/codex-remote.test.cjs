@@ -63,6 +63,49 @@ test('a remote TUI drops --add-dir and keeps the rest of the command', () => {
   );
 });
 
+test('a remote resume drops permission overrides Codex refuses', () => {
+  const endpoint = 'unix:///tmp/munder-codex/a/app-server-control/app-server-control.sock';
+  const args = withCodexRemoteArgs(
+    [
+      'resume',
+      '01a26727-8bc2-78e2-835d-18b4dd9be973',
+      '-a',
+      'never',
+      '-s',
+      'workspace-write',
+      '--dangerously-bypass-approvals-and-sandbox',
+      '--dangerously-bypass-hook-trust',
+      '--add-dir',
+      '/hive/agents/mia',
+      'hello'
+    ],
+    endpoint
+  );
+  assert.deepEqual(args, [
+    '--remote',
+    endpoint,
+    'resume',
+    '01a26727-8bc2-78e2-835d-18b4dd9be973',
+    '--dangerously-bypass-hook-trust',
+    'hello'
+  ]);
+  assert.deepEqual(
+    withCodexRemoteArgs(
+      ['--remote', endpoint, 'resume', '--sandbox=workspace-write', '--ask-for-approval=never', '--full-auto'],
+      endpoint
+    ),
+    ['--remote', endpoint, 'resume']
+  );
+});
+
+test('a fresh remote session keeps its approval and sandbox flags', () => {
+  const endpoint = 'unix:///tmp/munder-codex/a/app-server-control/app-server-control.sock';
+  assert.deepEqual(
+    withCodexRemoteArgs(['-a', 'never', '-s', 'workspace-write', 'hello'], endpoint),
+    ['--remote', endpoint, '-a', 'never', '-s', 'workspace-write', 'hello']
+  );
+});
+
 test('remote endpoint precedes both fresh and resumed Codex invocations', () => {
   const endpoint = 'unix:///tmp/munder-codex/a/app-server-control/app-server-control.sock';
   assert.deepEqual(

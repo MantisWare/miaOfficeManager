@@ -67,10 +67,46 @@ function withoutCodexAddDir(args: readonly string[]): string[] {
   return out;
 }
 
+const PERMISSION_VALUE_FLAGS: ReadonlySet<string> = new Set([
+  '-a',
+  '--ask-for-approval',
+  '-s',
+  '--sandbox'
+]);
+
+const PERMISSION_BARE_FLAGS: ReadonlySet<string> = new Set([
+  '--full-auto',
+  '--approve-for-me',
+  '--dangerously-bypass-approvals-and-sandbox'
+]);
+
+/** `-a`/`-s` and the full-bypass flags. Codex rejects these when `resume`
+ *  targets a remote task: "Permission overrides are not supported when
+ *  resuming a remote task." The resumed task keeps the policy it was
+ *  started with. A fresh remote session still receives them. */
+function withoutCodexPermissionOverrides(args: readonly string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (typeof arg !== 'string') continue;
+    if (arg.startsWith('--ask-for-approval=') || arg.startsWith('--sandbox=')) continue;
+    if (PERMISSION_VALUE_FLAGS.has(arg)) {
+      const next = args[i + 1];
+      if (typeof next === 'string' && !next.startsWith('-')) i += 1;
+      continue;
+    }
+    if (PERMISSION_BARE_FLAGS.has(arg)) continue;
+    out.push(arg);
+  }
+  return out;
+}
+
 /** Global options must precede `resume`, so prepend the endpoint in all cases.
- *  `--add-dir` stays off this command: a remote TUI refuses it. */
+ *  `--add-dir` stays off this command: a remote TUI refuses it. A resumed
+ *  remote task also refuses permission overrides, so those come off too. */
 export function withCodexRemoteArgs(args: string[], endpoint: string): string[] {
-  const local = withoutCodexAddDir(args);
+  let local = withoutCodexAddDir(args);
+  if (local.includes('resume')) local = withoutCodexPermissionOverrides(local);
   if (local.includes('--remote')) return local;
   return ['--remote', endpoint, ...local];
 }

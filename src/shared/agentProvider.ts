@@ -14,13 +14,13 @@ import { COMMAND_GROUPS as CLAUDE_COMMAND_GROUPS } from './claudeCommands';
 import { CODEX_COMMAND_GROUPS } from './codexCommands';
 import { tokenizeCommand } from './commandLine';
 
-export type AgentProvider = 'claude' | 'codex' | 'gemini' | 'openrouter';
+export type AgentProvider = 'claude' | 'codex' | 'gemini' | 'openrouter' | 'hermes' | 'opencode';
 
 /** Structured descriptor for how a NON-hiveAware provider gets hive lifecycle
  *  events (live status + Stop→inbox-drain + cost): a config-file hook shim is
  *  installed (codex/gemini). Codex's is derived from the legacy `hookBridge` by
  *  `bridgeOf`. */
-export type BridgeDescriptor = { kind: 'hooks'; shim: 'codex' | 'gemini' };
+export type BridgeDescriptor = { kind: 'hooks'; shim: 'codex' | 'gemini' | 'hermes' | 'opencode' };
 
 /** How the agent's identity, house rules, folder boundaries, work style and
  *  standing goal are delivered so they survive compaction and resume (#298):
@@ -132,10 +132,19 @@ export interface AgentProviderPreset {
   instructionsDelivery?: InstructionsDelivery;
 }
 
-/** The engines this build offers the owner. Gemini stays wired and hidden.
- *  OpenRouter runs the Codex CLI with one office API key, so a saved member
- *  must keep `provider: 'openrouter'` (a bare `codex` command is GPT). */
-export const BUILD_ENGINES: readonly AgentProvider[] = ['claude', 'codex', 'openrouter'];
+/**
+ * Engines offered when creating a new business (free open-source harnesses).
+ * Claude Code stays available only for offices already created on it.
+ * OpenRouter runs the Codex CLI with one office API key.
+ */
+export const BUILD_ENGINES: readonly AgentProvider[] = [
+  'codex', 'openrouter', 'hermes', 'gemini', 'opencode'
+];
+
+/** Engines that may still run for an existing local office (includes Claude). */
+export const LEGACY_BUILD_ENGINES: readonly AgentProvider[] = [
+  'claude', 'codex', 'openrouter', 'hermes', 'gemini', 'opencode'
+];
 
 export const AGENT_PROVIDER_PRESETS: AgentProviderPreset[] = [
   {
@@ -265,11 +274,48 @@ export const AGENT_PROVIDER_PRESETS: AgentProviderPreset[] = [
     installCommand: 'npm install -g @openai/codex',
     docsUrl: 'https://openrouter.ai/docs',
     instructionsDelivery: 'system-level'
+  },
+  {
+    id: 'hermes',
+    label: 'Hermes',
+    defaultCommand: 'hermes',
+    commandGroups: [],
+    autoModeFlag: '',
+    autoFlag: '',
+    supportsModel: true,
+    modelFlag: '--model',
+    hiveAware: false,
+    bridge: { kind: 'hooks', shim: 'hermes' },
+    canReceiveInbox: false,
+    positionalInitialPrompt: false,
+    recommendedOrchestratorModel: 'openrouter/auto',
+    installCommand: undefined,
+    docsUrl: 'https://github.com/NousResearch/hermes-agent',
+    instructionsDelivery: 're-injected on compact'
+  },
+  {
+    id: 'opencode',
+    label: 'OpenCode',
+    defaultCommand: 'opencode',
+    commandGroups: [],
+    autoModeFlag: '',
+    autoFlag: '',
+    supportsModel: true,
+    modelFlag: '--model',
+    hiveAware: false,
+    bridge: { kind: 'hooks', shim: 'opencode' },
+    canReceiveInbox: false,
+    positionalInitialPrompt: true,
+    recommendedOrchestratorModel: 'openrouter/auto',
+    installCommand: 'npm install -g opencode-ai@latest',
+    docsUrl: 'https://opencode.ai/docs',
+    instructionsDelivery: 're-injected on compact'
   }
 ];
 
 export function isAgentProvider(value: unknown): value is AgentProvider {
-  return value === 'claude' || value === 'codex' || value === 'gemini' || value === 'openrouter';
+  return value === 'claude' || value === 'codex' || value === 'gemini'
+    || value === 'openrouter' || value === 'hermes' || value === 'opencode';
 }
 
 /** GPT and OpenRouter both spawn the `codex` binary. */
@@ -318,20 +364,24 @@ export function inferAgentProvider(command: string | undefined, explicit?: unkno
   const bin = commandBinary(command);
   if (bin === 'codex') return 'codex';
   if (bin === 'gemini') return 'gemini';
+  if (bin === 'hermes') return 'hermes';
+  if (bin === 'opencode') return 'opencode';
   return 'claude';
 }
 
 /** Engines a past build ran that this one no longer does: Pi, then Grok, Kimi,
- *  Antigravity, Qwen, OpenCode, Crush, Copilot, Cursor and a custom command
- *  (owner, 2026-11-11: only Claude, Gemini and ChatGPT). Their ids are not
- *  AgentProviders any more, so a team member or Mia saved on one is moved
- *  to Claude Code where it is loaded. */
+ *  Antigravity, Qwen, Crush, Copilot, Cursor and a custom command
+ *  (owner, 2026-11-11 cut; OpenCode was re-offered as a FOSS harness). Their ids
+ *  are not AgentProviders any more, so a team member or Mia saved on one is
+ *  moved to Claude Code where it is loaded. */
 const RETIRED_ENGINES: ReadonlySet<string> = new Set([
-  'pi', 'grok', 'kimi', 'antigravity', 'qwen', 'opencode', 'crush', 'copilot', 'cursor', 'custom'
+  'pi', 'grok', 'kimi', 'antigravity', 'qwen', 'crush', 'copilot', 'cursor', 'custom'
 ]);
 
 /** The programs the kept engines run. */
-const ENGINE_BINARIES: ReadonlySet<string> = new Set(['claude', 'codex', 'gemini']);
+const ENGINE_BINARIES: ReadonlySet<string> = new Set([
+  'claude', 'codex', 'gemini', 'hermes', 'opencode'
+]);
 
 /** Was this saved member set up on a retired engine? A saved engine id
  *  decides; with none saved, the command's program does: any program but

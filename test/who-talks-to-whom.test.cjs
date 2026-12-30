@@ -55,6 +55,19 @@ test('senders that are not people (scheduler, breaker) draw nothing', () => {
   assert.deepEqual(pairs(g), []);
 });
 
+test('a person with no messages in range still has one contact, and a person who talked does not get a second line', () => {
+  const g = buildGraph(team, [msg('sadiq', 'kelly')]);
+  const contacts = g.edges.filter((e) => e.kind === 'contact').map((e) => [e.source, e.target].sort().join('-')).sort();
+  assert.deepEqual(contacts, ['god-pam']);
+  assert.deepEqual(pairs(g), ['kelly-sadiq']);
+  const quiet = buildGraph(team, []);
+  assert.deepEqual(
+    quiet.edges.filter((e) => e.kind === 'contact').map((e) => e.target).sort(),
+    ['kelly', 'pam', 'sadiq']
+  );
+  assert.ok(quiet.edges.every((e) => e.source === 'god' && e.kind === 'contact'));
+});
+
 test('the chart reads the messages of a time range, picked from eight, Last 1 day by default', () => {
   const R = loadTs('src/renderer/src/components/memoryGraph/timeRanges.ts');
   assert.deepEqual(R.TIME_RANGES.map((r) => r.key), ['1h', '4h', '8h', '1d', '3d', '1w', '2w', '1m']);

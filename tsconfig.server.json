@@ -1,0 +1,43 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "outDir": "out/server",
+    "rootDir": "src",
+    "declaration": false,
+    "types": ["node"]
+  },
+  "include": [
+    "src/server/**/*",
+    "src/main/hostContext.ts",
+    "src/main/cloudSpawn.ts",
+    "src/main/pty.ts",
+    "src/main/ptyEnv.ts",
+    "src/main/hooks.ts",
+    "src/main/hookShell.ts",
+    "src/main/hive.ts",
+    "src/main/control.ts",
+    "src/main/db.ts",
+    "src/main/config.ts",
+    "src/main/integrations.ts",
+    "src/main/atomicFile.ts",
+    "src/main/fs.ts",
+    "src/main/officeKeys.ts",
+    "src/main/officeFile.ts",
+    "src/main/homeFolder.ts",
+    "src/main/claudeHome.ts",
+    "src/main/shellEnv.ts",
+    "src/main/procKill.ts",
+    "src/shared/**/*"
+  ],
+  "exclude": [
+    "src/main/index.ts",
+    "src/renderer/**/*",
+    "src/preload/**/*"
+  ]
+}
