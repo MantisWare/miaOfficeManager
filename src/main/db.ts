@@ -17,8 +17,8 @@
  * NOT built in v1. The cost ledger landed in migration 5 (costLedger.ts).
  */
 import Database from 'better-sqlite3';
-import { app } from 'electron';
 import { join } from 'node:path';
+import { hostUserDataPath } from './hostContext';
 
 /**
  * Ordered, append-only migrations. Index N takes the DB from user_version N to
@@ -269,7 +269,7 @@ export class PersistStore {
    *  callers should guard so a DB failure can't crash app startup. */
   open(): void {
     if (this.db) return;
-    const path = this.dbPath ?? join(app.getPath('userData'), 'harness.db');
+    const path = this.dbPath ?? join(hostUserDataPath(), 'harness.db');
     const db = new Database(path);
     db.pragma('journal_mode = WAL');
     db.pragma('synchronous = NORMAL');

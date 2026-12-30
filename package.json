@@ -33,9 +33,13 @@
     "dist": "pnpm run build && electron-builder",
     "dist:mac": "pnpm run build && electron-builder --mac",
     "dist:win": "pnpm run build && electron-builder --win",
-    "dist:linux": "pnpm run build && electron-builder --linux"
+    "dist:linux": "pnpm run build && electron-builder --linux",
+    "server:typecheck": "tsc --noEmit -p tsconfig.server.json",
+    "server:dev": "tsx src/server/index.ts",
+    "server:start": "node out/server/server/index.js"
   },
   "dependencies": {
+    "ws": "^8.18.0",
     "@xterm/addon-fit": "^0.10.0",
     "@xterm/addon-unicode11": "^0.9.0",
     "@xterm/addon-webgl": "^0.19.0",
@@ -71,12 +75,14 @@
     "@types/node": "^22.7.5",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.0",
+    "@types/ws": "^8.5.13",
     "@vitejs/plugin-react": "^4.3.2",
     "electron": "^32.2.0",
     "electron-builder": "^25.1.8",
     "electron-vite": "^2.3.0",
     "hoodiecrow-imap": "^2.1.0",
     "smtp-server": "^3.19.13",
+    "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "vite": "^5.4.8"
   }

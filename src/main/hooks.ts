@@ -16,7 +16,8 @@ import { createServer, type Server } from 'node:net';
 import { existsSync, lstatSync, readlinkSync, realpathSync, rmSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
-import { Notification, type WebContents } from 'electron';
+import type { WebContents } from 'electron';
+import { getHostContext, hasHostContext, hostEmit } from './hostContext';
 import { redactSecrets, SOLO_ENDED, SOLO_RULES, type HiveManager } from './hive';
 import type { HarnessConfig } from './config';
 import type { ControlRegistry } from './control';
@@ -1384,9 +1385,23 @@ export class HookServer {
   private notify(agentId: string | undefined, body: string): boolean {
     if (!this.getConfig().notifications) return false;
     if (!agentId || !this.isGod(agentId)) return false;
+    const title = this.displayName(agentId);
     try {
+      if (hasHostContext()) {
+        const host = getHostContext();
+        if (host.kind === 'server') {
+          // Cloud: forward to connected clients; no OS toast on the VM.
+          hostEmit('office:notify', { title, body });
+          host.notify?.(title, body);
+          return true;
+        }
+        host.notify?.(title, body);
+      }
+      // Lazy Electron import so the cloud host can load this module without Electron.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { Notification } = require('electron') as typeof import('electron');
       if (!Notification.isSupported()) return false;
-      new Notification({ title: this.displayName(agentId), body }).show();
+      new Notification({ title, body }).show();
       return true;
     } catch { return false; /* notifications unsupported on this platform — ignore */ }
   }

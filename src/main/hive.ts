@@ -1645,6 +1645,17 @@ export class HiveManager {
                 else console.error(`[hive] ${meta.id}: a comma in ${d} keeps it off Gemini's --include-directories`);
               }
             }
+            else if (desc.shim === 'hermes') {
+              env.HERMES_HOME = this.installHermesHooks(dir);
+              env.HERMES_ACCEPT_HOOKS = '1';
+            }
+            else if (desc.shim === 'opencode') {
+              env.OPENCODE_CONFIG_DIR = this.installOpenCodeHooks(dir);
+            }
+            else {
+              const _exhaustive: never = desc.shim;
+              void _exhaustive;
+            }
           }
         } catch (e) {
           console.error(`[hive] install ${desc.kind} bridge failed:`, e);
@@ -5826,6 +5837,50 @@ export class HiveManager {
    *  Gemini CLI 0.60 and later read a system settings file only from a folder
    *  owned by root or an administrator, and skip this one (hooks included).
    *  The spawn also passes the folders as --include-directories for them. */
+  /**
+   * Hermes shell-hook bridge: map Hermes events into Claude-shaped frames on
+   * HIVE_SOCK so the HookServer can drive live status. Until Stop→drain is
+   * verified for Hermes, canReceiveInbox stays false on the preset.
+   */
+  private installHermesHooks(dir: string): string {
+    const home = join(dir, '.hermes-home');
+    try {
+      mkdirSync(home, { recursive: true });
+      const shim = join(home, 'hermes-hook.cjs');
+      this.atomicWriteText(shim, HERMES_HOOK_SHIM);
+      const hooksYaml = [
+        'hooks:',
+        '  on_session_open:',
+        `    - command: ${JSON.stringify(process.platform === 'win32' ? this.nodeRunUnquoted(shim) : this.nodeRun(shim))}`,
+        '  pre_tool_call:',
+        `    - command: ${JSON.stringify(process.platform === 'win32' ? this.nodeRunUnquoted(shim) : this.nodeRun(shim))}`,
+        '  post_tool_call:',
+        `    - command: ${JSON.stringify(process.platform === 'win32' ? this.nodeRunUnquoted(shim) : this.nodeRun(shim))}`,
+        '  on_session_idle:',
+        `    - command: ${JSON.stringify(process.platform === 'win32' ? this.nodeRunUnquoted(shim) : this.nodeRun(shim))}`,
+        ''
+      ].join('\n');
+      this.atomicWriteText(join(home, 'hooks.yaml'), hooksYaml);
+    } catch (e) { console.error('[hive] installHermesHooks failed:', e); }
+    return home;
+  }
+
+  /** OpenCode plugin hook bridge (Claude-shaped frames on HIVE_SOCK). */
+  private installOpenCodeHooks(dir: string): string {
+    const home = join(dir, '.opencode');
+    try {
+      mkdirSync(home, { recursive: true });
+      const shim = join(home, 'opencode-hook.cjs');
+      this.atomicWriteText(shim, OPENCODE_HOOK_SHIM);
+      this.atomicWriteJson(join(home, 'opencode.json'), {
+        plugin: [shim],
+        // Hive-authored; automation path.
+        autoupdate: false
+      });
+    } catch (e) { console.error('[hive] installOpenCodeHooks failed:', e); }
+    return home;
+  }
+
   private installGeminiHooks(dir: string, writableDirs: string[] = []): string {
     const home = join(dir, '.gemini-hive');
     const settingsPath = join(home, 'system-settings.json');
@@ -7138,6 +7193,96 @@ process.stdin.on('end', () => {
     c.on('data', (d) => { resp += d; });
     c.on('end', done);
     c.on('error', () => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref();
+  } catch (_) { process.exit(0); }
+});
+`;
+
+/** Hermes shell hooks → Claude-shaped frames on HIVE_SOCK. */
+const HERMES_HOOK_SHIM = `#!/usr/bin/env node
+'use strict';
+const net = require('net');
+const agentId = process.env.AGENT_ID || null;
+let data = '';
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (d) => { data += d; });
+process.stdin.on('end', () => {
+  const sock = process.env.HIVE_SOCK;
+  if (!agentId || !sock) { process.exit(0); }
+  let hermes = {};
+  try { hermes = JSON.parse(data || '{}'); } catch (_) {}
+  const names = {
+    on_session_open: 'SessionStart',
+    pre_tool_call: 'PreToolUse',
+    post_tool_call: 'PostToolUse',
+    on_session_idle: 'Notification'
+  };
+  const event = hermes.event || hermes.hook_event_name || 'Unknown';
+  const payload = {
+    ...hermes,
+    hook_event_name: names[event] || event,
+    tool_name: hermes.tool || hermes.tool_name,
+    agent_id: agentId,
+    hook_token: (function () {
+      const file = process.env.HIVE_HOOK_FILE ?? '';
+      if (!file) return null;
+      try {
+        const raw = require('fs').readFileSync(file, 'utf8').trim();
+        return raw ? raw : null;
+      } catch (e) { return null; }
+    })()
+  };
+  let resp = '';
+  const done = () => { process.exit(0); };
+  try {
+    const c = net.createConnection(sock, () => c.write(JSON.stringify(payload) + '\\n'));
+    c.setEncoding('utf8');
+    c.on('data', (d) => { resp += d; });
+    c.on('end', done);
+    c.on('error', () => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref();
+  } catch (_) { process.exit(0); }
+});
+`;
+
+/** OpenCode plugin hooks → Claude-shaped frames on HIVE_SOCK. */
+const OPENCODE_HOOK_SHIM = `#!/usr/bin/env node
+'use strict';
+const net = require('net');
+const agentId = process.env.AGENT_ID || null;
+let data = '';
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (d) => { data += d; });
+process.stdin.on('end', () => {
+  const sock = process.env.HIVE_SOCK;
+  if (!agentId || !sock) { process.exit(0); }
+  let frame = {};
+  try { frame = JSON.parse(data || '{}'); } catch (_) {}
+  const names = {
+    session: 'SessionStart',
+    'tool.execute.before': 'PreToolUse',
+    'tool.execute.after': 'PostToolUse',
+    stop: 'Stop'
+  };
+  const event = frame.event || frame.hook_event_name || 'Unknown';
+  const payload = {
+    ...frame,
+    hook_event_name: names[event] || event,
+    tool_name: frame.tool || frame.tool_name,
+    agent_id: agentId,
+    hook_token: (function () {
+      const file = process.env.HIVE_HOOK_FILE ?? '';
+      if (!file) return null;
+      try {
+        const raw = require('fs').readFileSync(file, 'utf8').trim();
+        return raw ? raw : null;
+      } catch (e) { return null; }
+    })()
+  };
+  try {
+    const c = net.createConnection(sock, () => c.write(JSON.stringify(payload) + '\\n'));
+    c.on('error', () => process.exit(0));
+    c.on('end', () => process.exit(0));
     setTimeout(() => process.exit(0), 5000).unref();
   } catch (_) { process.exit(0); }
 });

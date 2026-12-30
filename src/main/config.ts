@@ -7,10 +7,10 @@ import type { WhatsAppAccount } from '../shared/whatsapp';
 import type { CompanyProfile } from '../shared/companyProfile';
 import type { ScheduledMission, ScheduleRequest } from '../shared/missions';
 import type { ClaudeConnectorsState } from '../shared/claudeConnectors';
-import { app } from 'electron';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
+import { hostUserDataPath } from './hostContext';
 import {
   onRetiredEngine,
   providerPreset,
@@ -518,7 +518,7 @@ export function configDefaults(): HarnessConfig {
 }
 
 function configPath(): string {
-  return join(app.getPath('userData'), 'config.json');
+  return join(hostUserDataPath(), 'config.json');
 }
 
 /** Scheduled compaction is retired (owner, 2026-09-25): Claude Code compacts on
@@ -611,7 +611,7 @@ export function openOfficeId(stored: HarnessConfig = readStoredConfig()): string
  */
 export function officeDataPath(name: string): string {
   const stored = readStoredConfig();
-  const userData = app.getPath('userData');
+  const userData = hostUserDataPath();
   if (!stored.officesMigrated) return join(userData, name);
   return join(userData, 'offices', openOfficeId(stored) ?? 'none', name);
 }
@@ -628,7 +628,7 @@ export const BUSINESS_DATA_FILES = [
  * that stopped midway and runs again). False when one could not be moved.
  */
 export function moveIntoOffice(id: string, names: readonly string[]): boolean {
-  const userData = app.getPath('userData');
+  const userData = hostUserDataPath();
   const moved: Array<[string, string]> = [];
   for (const name of names) {
     const from = join(userData, name);
