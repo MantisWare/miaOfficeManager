@@ -33,7 +33,8 @@ export type GraphNode = AgentNode | PseudoNode;
 
 export interface GraphEdge {
   id: string;
-  kind: 'message';
+  /** A message is conversation. A contact is the line that keeps a quiet person on the web. */
+  kind: 'message' | 'contact';
   source: string;
   target: string;
   /** messages on the pair */
@@ -171,6 +172,28 @@ export function buildGraph(
       lastAct: p.lastAct,
       lastSubject: p.lastSubject
     });
+  }
+
+  // Everyone sits on the web. A person with no conversation in this range
+  // still has one line, to Mia, so nobody floats alone.
+  const hub = nodes.find((n) => n.kind === 'agent' && n.isGod);
+  if (hub) {
+    const linked = new Set<string>();
+    for (const edge of edges) {
+      linked.add(edge.source);
+      linked.add(edge.target);
+    }
+    for (const node of nodes) {
+      if (node.id === hub.id || linked.has(node.id)) continue;
+      const [a, b] = hub.id < node.id ? [hub.id, node.id] : [node.id, hub.id];
+      edges.push({
+        id: `contact:${a}\u0000${b}`,
+        kind: 'contact',
+        source: hub.id,
+        target: node.id,
+        weight: 0
+      });
+    }
   }
 
   return { nodes, edges };

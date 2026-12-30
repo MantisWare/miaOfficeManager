@@ -33,6 +33,8 @@ import { Icon } from './Icon';
 import { IntegrationsRegistry } from './IntegrationsRegistry';
 import { DataConnectionsRegistry } from './DataConnectionsRegistry';
 import { VoiceSettings } from './VoiceSettings';
+import { useCloudPlacement } from '@/hooks/useCloudPlacement';
+import { cloudFeatureAllowed } from '@shared/cloudPolicy';
 
 export interface SettingsModalProps {
   config: HarnessConfig;
@@ -77,7 +79,9 @@ const group: CSSProperties = { ...panelStyle, gap: 10 };
 // Agents & Models and Autonomy & Budgets are one Agents tab (owner, 2026-10-01):
 // the model agents run on, how much they do alone and the limits that stop them.
 export type Section = 'General' | 'Company profile' | 'Prerequisites' | 'Agents' | 'Local model' | 'Voice' | 'Connections' | 'Research & privacy' | 'Memory & Knowledge' | 'About';
-const VISIBLE_SECTIONS: Section[] = ['General', 'Company profile', 'Prerequisites', 'Agents', 'Local model', 'Voice', 'Connections', 'Research & privacy', 'Memory & Knowledge', 'About'];
+const ALL_SECTIONS: Section[] = ['General', 'Company profile', 'Prerequisites', 'Agents', 'Local model', 'Voice', 'Connections', 'Research & privacy', 'Memory & Knowledge', 'About'];
+/** Kept for call sites that deep-link with a section name. */
+const VISIBLE_SECTIONS: Section[] = ALL_SECTIONS;
 /** i18n key for each nav section's label — the Section values themselves stay
  *  as stable identifiers (tab state, deep links). */
 const NAV_SECTION_KEYS: Record<Section, string> = {
@@ -269,6 +273,13 @@ const LocalModelSettings = ({
 
 export function SettingsModal({ config, onClose, initialSection, place }: SettingsModalProps) {
   const { t } = useTranslation();
+  const placement = useCloudPlacement();
+  const sections = ALL_SECTIONS.filter((section) => {
+    if (section === 'Local model') return cloudFeatureAllowed(placement, 'localModel');
+    if (section === 'Voice') return cloudFeatureAllowed(placement, 'voice');
+    if (section === 'Prerequisites') return cloudFeatureAllowed(placement, 'cliInstall');
+    return true;
+  });
   const dialogRef = useRef<HTMLDivElement | null>(null);
   // Esc and the focus trap (DESIGN.md 7.23). The close it runs is set below,
   // once requestClose exists, so unsaved changes still ask first.
@@ -285,13 +296,13 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
   const [memoryFolders, setMemoryFolders] = useState<string[]>([]);
   const [memoryErr, setMemoryErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [activeSection, setActiveSection] = useState<Section>(initialSection && VISIBLE_SECTIONS.includes(initialSection) ? initialSection : 'General');
+  const [activeSection, setActiveSection] = useState<Section>(initialSection && sections.includes(initialSection) ? initialSection : 'General');
   // The group a place asked for: switched to, scrolled into view, unfolded
   // (Mailboxes) and highlighted for 2 s, once per seq.
   const [groupFocus, setGroupFocus] = useState<{ group: PlaceGroup; add?: boolean; seq: number } | null>(null);
   useEffect(() => {
     if (!place) return;
-    if (place.section && VISIBLE_SECTIONS.includes(place.section)) setActiveSection(place.section);
+    if (place.section && sections.includes(place.section)) setActiveSection(place.section);
     setGroupFocus(place.group ? { group: place.group, add: place.add, seq: place.seq } : null);
   }, [place?.seq]);
   useEffect(() => {
@@ -913,7 +924,7 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
                   background: 'var(--cth-card-2)'
                 }}>
                   {/* Research & privacy is in every office (owner, ship 2 D16). */}
-                  {VISIBLE_SECTIONS.map((section) => {
+                  {sections.map((section) => {
                     const active = activeSection === section;
                     return (
                       <button

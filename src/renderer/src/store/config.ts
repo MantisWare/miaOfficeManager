@@ -12,6 +12,7 @@ import type { CompanyProfile } from '@shared/companyProfile';
 import {
   AGENT_PROVIDER_PRESETS,
   BUILD_ENGINES,
+  LEGACY_BUILD_ENGINES,
   providerPreset,
   inferAgentProvider,
   isClaudeProvider,
@@ -414,13 +415,15 @@ export function teamDefaultsFromMia(
   return patch;
 }
 
-/** The office engine: the saved one when this build offers it. A bare `codex`
- *  command is GPT, so OpenRouter is read from `godProvider`, not the command. */
+/** The office engine: the saved one when this build can still run it.
+ *  New businesses use BUILD_ENGINES; existing Claude offices stay on Claude via
+ *  LEGACY_BUILD_ENGINES so they are never remapped to Codex. */
 export function officeEngine(config: { godProvider?: AgentProvider; defaultCommand?: string }): AgentProvider {
   const saved = config.godProvider;
-  if (saved && BUILD_ENGINES.includes(saved)) return saved;
+  if (saved && LEGACY_BUILD_ENGINES.includes(saved)) return saved;
   const inferred = inferAgentProvider(config.defaultCommand);
-  return BUILD_ENGINES.includes(inferred) ? inferred : BUILD_ENGINES[0];
+  if (LEGACY_BUILD_ENGINES.includes(inferred)) return inferred;
+  return BUILD_ENGINES[0];
 }
 
 /** The model a new member on this engine starts with. Claude members use the

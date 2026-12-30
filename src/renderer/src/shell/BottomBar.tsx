@@ -19,6 +19,7 @@ import { setLocalConsoleOpen, useLocalConsoleOpen } from './localConsoleOpen';
 import { setTaskManagerOpen, useTaskManagerOpen } from './taskManagerOpen';
 import { PANEL_MOVE_MS } from './Dialog';
 import { useDockCentered } from '@/hooks/useCenter';
+import { useCloudFeature } from '@/hooks/useCloudPlacement';
 
 /**
  * The v2 bottom bar (branding/DESIGN.md 7.19), floating over the stage: brief
@@ -61,12 +62,15 @@ function TalkToMia() {
   const [replyTo, setReplyTo] = useState<{ inReplyTo: string; conversation: string; text: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
+  const voiceAllowed = useCloudFeature('voice');
   const [voice, setVoice] = useState<VoicePublicStatus | null>(null);
   useEffect(() => {
+    if (!voiceAllowed) return;
     void window.cth.voiceStatus().then(setVoice).catch(() => undefined);
     return window.cth.onVoiceState(setVoice);
-  }, []);
+  }, [voiceAllowed]);
   const toggleSpeak = (): void => {
+    if (!voiceAllowed) return;
     if (!voice?.configured) {
       window.dispatchEvent(new CustomEvent('cth:open-settings', { detail: { section: 'Voice' } }));
       return;
@@ -259,7 +263,7 @@ function TalkToMia() {
         : '';
   const controls = (
     <>
-      {voice?.whisperReady === true && (
+      {voiceAllowed && voice?.whisperReady === true && (
         <button
           type="button"
           onClick={toggleMic}
@@ -279,7 +283,7 @@ function TalkToMia() {
           </svg>
         </button>
       )}
-      <button
+      {voiceAllowed && <button
         type="button"
         onClick={toggleSpeak}
         aria-pressed={speakOn}
@@ -297,7 +301,7 @@ function TalkToMia() {
           <path d="M11 5L6 9H3v6h3l5 4V5z" />
           {speakOn && <path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8 8 0 0 1 0 12" />}
         </svg>
-      </button>
+      </button>}
       <button onClick={() => void pick()} aria-label={t('shell.attach')} title={t('shell.attach')} style={{
         width: 34, height: 34, flexShrink: 0, border: 'none', borderRadius: 'var(--cth-r-md)', cursor: 'pointer',
         display: 'grid', placeItems: 'center', background: 'var(--cth-neutral-soft)', color: 'var(--cth-ink-2)'
@@ -564,6 +568,7 @@ function ConsoleButton() {
 
 function HireButton() {
   const { t } = useTranslation();
+  const localModelAllowed = useCloudFeature('localModel');
   return (
     <div style={{ marginInlineStart: 'auto', pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
       <button onClick={() => useStore.getState().setAddAgentOpen(true)} style={{
@@ -575,9 +580,9 @@ function HireButton() {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         {t('shell.hire')}
       </button>
-      <LocalModelChip />
+      {localModelAllowed && <LocalModelChip />}
       <TaskManagerButton />
-      <ConsoleButton />
+      {localModelAllowed && <ConsoleButton />}
     </div>
   );
 }

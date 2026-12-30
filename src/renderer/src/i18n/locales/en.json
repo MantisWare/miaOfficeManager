@@ -772,7 +772,9 @@
       "claude": "Claude Code (Anthropic)",
       "codex": "Codex (OpenAI)",
       "gemini": "Gemini CLI (Google Gemini)",
-      "openrouter": "OpenRouter on the Codex app, with one office API key. Search the model list to pick one; GLM 5.3 Flash is the default."
+      "openrouter": "OpenRouter on the Codex app, with one office API key. Search the model list to pick one; GLM 5.3 Flash is the default.",
+      "hermes": "Hermes Agent (MIT). Bring your own API key; no seat fee.",
+      "opencode": "OpenCode (MIT). Coding-agent CLI with any BYOK model."
     },
     "home": {
       "desc": "Create a new, empty folder for the app to call home. Everything the app remembers (its own settings and your agents' memory) is stored here. Something like ~/HarnessAgents works well. We'll create it for you if it doesn't exist.",
@@ -1263,7 +1265,9 @@
     "messagesCount": "{{count}} messages",
     "last": "Last: {{subject}}",
     "legendPerson": "Person",
-    "legendMessages": "Messages"
+    "legendMessages": "Messages",
+    "legendContact": "Contact",
+    "contactTip": "No messages in this range. Still linked, so nobody sits alone."
   },
   "integrations": {
     "mcpKind": "MCP server with a token",

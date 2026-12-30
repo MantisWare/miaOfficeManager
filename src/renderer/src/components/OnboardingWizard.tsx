@@ -60,7 +60,7 @@ export interface OnboardingWizardProps {
   preview?: { step: 'business' | 'team' | 'ready'; businessType: string; businessName: string };
 }
 
-type Step = 'resume' | 'business' | 'details' | 'team' | 'home' | 'orchestrator' | 'permissions' | 'ready' | 'done';
+type Step = 'resume' | 'placement' | 'cloudAccount' | 'business' | 'details' | 'team' | 'home' | 'orchestrator' | 'permissions' | 'ready' | 'done';
 
 /** The "no pack fits" tile. Not an error path: Mia asks a few questions and
  *  builds from the core pack, so the grid always resolves to something. */
@@ -94,7 +94,9 @@ const PROVIDER_BLURB_KEYS: Partial<Record<AgentProvider, string>> = {
   gemini: 'onboarding.providerBlurb.gemini',
   claude: 'onboarding.providerBlurb.claude',
   codex: 'onboarding.providerBlurb.codex',
-  openrouter: 'onboarding.providerBlurb.openrouter'
+  openrouter: 'onboarding.providerBlurb.openrouter',
+  hermes: 'onboarding.providerBlurb.hermes',
+  opencode: 'onboarding.providerBlurb.opencode'
 };
 
 export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardProps) {
@@ -104,7 +106,14 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
   // A draft left by Back to office goes on where it stopped (D19).
   const draft = add?.draft ?? null;
   const draftSettings = (draft?.settings ?? {}) as { businessType?: string; businessName?: string; companyProfile?: CompanyProfile };
-  const [step, setStep] = useState<Step>(preview?.step ?? (draft && DRAFT_STEPS.includes(draft.step as Step) ? draft.step as Step : 'business'));
+  const [step, setStep] = useState<Step>(preview?.step ?? (draft && DRAFT_STEPS.includes(draft.step as Step) ? draft.step as Step : 'placement'));
+  /** On this computer, or in the cloud office host. */
+  const [placement, setPlacement] = useState<'local' | 'cloud'>('local');
+  const [cloudOrigin, setCloudOrigin] = useState(() => (typeof window !== 'undefined' && (window as { cth?: { cloudDefaultOrigin?: () => string } }).cth?.cloudDefaultOrigin?.()) || 'https://office.mantisware.co.za');
+  const [cloudEmail, setCloudEmail] = useState('');
+  const [cloudPassword, setCloudPassword] = useState('');
+  const [cloudMode, setCloudMode] = useState<'signup' | 'login'>('signup');
+  const [cloudApiKey, setCloudApiKey] = useState('');
   // Add a business: this business's own Claude login, or the open one's (D4, E6).
   const [claudeLogin, setClaudeLogin] = useState<'shared' | 'own'>('shared');
   const [draftId, setDraftId] = useState<string | undefined>(draft?.id);
@@ -301,7 +310,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
    *  the business; anything else in `home` was picked by the owner. */
   const autoHome = useRef('');
   const [autoMode, setAutoMode] = useState<boolean>(true);
-  const [godProvider, setGodProvider] = useState<AgentProvider>('claude');
+  const [godProvider, setGodProvider] = useState<AgentProvider>('codex');
   const [godModel, setGodModel] = useState<string | undefined>(
     providerPreset('claude').recommendedOrchestratorModel
   );
@@ -327,8 +336,8 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
   // Get Mia ready (docs/designs/get-mia-ready.md): with Claude, setup
   // ends on a Ready step that installs it and signs the owner in, where they
   // can see it. Open the office waits for it; Set up later does not.
-  const withReady = isClaudeProvider(godProvider) || godProvider === 'openrouter';
-  const skipEngineReady = !!add && claudeLogin === 'own' && isClaudeProvider(godProvider);
+  const withReady = placement === 'local' && (isClaudeProvider(godProvider) || godProvider === 'openrouter');
+  const skipEngineReady = placement === 'cloud' || (!!add && claudeLogin === 'own' && isClaudeProvider(godProvider));
   const [modelOk, setModelOk] = useState(true);
   const lastStep: Step = withReady ? 'ready' : 'permissions';
   const [engineReady, setEngineReady] = useState(false);
@@ -495,6 +504,35 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
     const finishPlan = resuming && foundPlan ? foundPlan : plan;
     // The team's folders must be resolvable before anything is created.
     if (!finishPlan.ok) { setError(t('onboarding.team.errNoFolders')); setBusy(false); setStep('team'); return; }
+
+    // Cloud: create the business on the office host; local folder setup is skipped.
+    if (placement === 'cloud') {
+      if (!cloudApiKey.trim()) {
+        setError('A cloud business needs your API key for the selected engine.');
+        setBusy(false); setStep('orchestrator'); return;
+      }
+      try {
+        const created = await window.cth.cloudCreateBusiness({
+          name: businessName.trim(),
+          engine: godProvider,
+          apiKey: cloudApiKey.trim()
+        });
+        if (!created.ok) {
+          setError(created.error ?? 'Could not create the cloud business.');
+          setBusy(false);
+          return;
+        }
+        await window.cth.cloudConnectBusiness(created.stub.businessId).catch(() => null);
+        setBusy(false);
+        setStep('done');
+        onComplete();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        setBusy(false);
+      }
+      return;
+    }
+
     const harnessHome = home.trim(); // whitespace-only is not a folder
     if (!harnessHome) { setError(t('onboarding.errPickHome')); setBusy(false); setStep('home'); return; }
     // The orchestrator step already refuses to advance on this, but a late probe
@@ -594,7 +632,8 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
   // Design v2 onboarding (branding/DESIGN.md 7.25): a full window with the
   // lockup and the step indicator on top, the step's card on the left, and the
   // studio on the right filling with the team as it is picked.
-  const steps: readonly Step[] = withReady ? ORDERED_STEPS : ORDERED_STEPS.filter((s) => s !== 'ready');
+  const steps: readonly Step[] = (withReady ? ORDERED_STEPS : ORDERED_STEPS.filter((s) => s !== 'ready'))
+    .filter((s) => placement === 'local' || (s !== 'home' && s !== 'ready'));
   // The folder step shows only when the suggested folder can't be used: it
   // belongs to the team step, so the header stays where the owner was.
   const stepIndex = steps.indexOf(step === 'home' ? 'team' : step);
@@ -735,6 +774,68 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                     {t('onboarding.resume.startNew')}
                   </PixelButton>
                 </div>
+              </>
+            )}
+
+            {step === 'placement' && (
+              <>
+                <div style={{ fontFamily: 'var(--cth-font-display)', fontSize: 16, marginBottom: 8 }}>
+                  Where should this business run?
+                </div>
+                <div style={{ display: 'grid', gap: 10 }}>
+                  <label style={{
+                    display: 'flex', gap: 12, alignItems: 'flex-start', padding: 14,
+                    borderRadius: 'var(--cth-r-md)', cursor: 'pointer',
+                    boxShadow: placement === 'local' ? 'inset 0 0 0 2px var(--cth-indigo)' : 'inset 0 0 0 1px var(--cth-line)',
+                    background: placement === 'local' ? 'var(--cth-sky-light)' : 'var(--cth-card)'
+                  }}>
+                    <input type="radio" name="placement" checked={placement === 'local'} onChange={() => setPlacement('local')} />
+                    <span>
+                      <strong>On this computer</strong>
+                      <div style={{ fontSize: 13, color: 'var(--cth-ink-700)' }}>
+                        Files, agents, and schedules stay on this machine. Local models are available.
+                      </div>
+                    </span>
+                  </label>
+                  <label style={{
+                    display: 'flex', gap: 12, alignItems: 'flex-start', padding: 14,
+                    borderRadius: 'var(--cth-r-md)', cursor: 'pointer',
+                    boxShadow: placement === 'cloud' ? 'inset 0 0 0 2px var(--cth-indigo)' : 'inset 0 0 0 1px var(--cth-line)',
+                    background: placement === 'cloud' ? 'var(--cth-sky-light)' : 'var(--cth-card)'
+                  }}>
+                    <input type="radio" name="placement" checked={placement === 'cloud'} onChange={() => setPlacement('cloud')} />
+                    <span>
+                      <strong>In the cloud</strong>
+                      <div style={{ fontSize: 13, color: 'var(--cth-ink-700)' }}>
+                        Agents run on the office host. The office keeps working when this app is closed. Free open-source harnesses only, with your API key.
+                      </div>
+                    </span>
+                  </label>
+                </div>
+              </>
+            )}
+
+            {step === 'cloudAccount' && (
+              <>
+                <div style={{ fontFamily: 'var(--cth-font-display)', fontSize: 16, marginBottom: 8 }}>
+                  Cloud office account
+                </div>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
+                  <span style={fieldLabel}>Server</span>
+                  <input className="cth-input" style={inputStyle} value={cloudOrigin} onChange={(e) => setCloudOrigin(e.target.value)} placeholder="https://office.example.com" />
+                </label>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                  <PixelButton variant={cloudMode === 'signup' ? 'primary' : 'ghost'} size="sm" onClick={() => setCloudMode('signup')}>Sign up</PixelButton>
+                  <PixelButton variant={cloudMode === 'login' ? 'primary' : 'ghost'} size="sm" onClick={() => setCloudMode('login')}>Sign in</PixelButton>
+                </div>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
+                  <span style={fieldLabel}>Email</span>
+                  <input className="cth-input" style={inputStyle} value={cloudEmail} onChange={(e) => setCloudEmail(e.target.value)} type="email" autoComplete="username" />
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <span style={fieldLabel}>Password</span>
+                  <input className="cth-input" style={inputStyle} value={cloudPassword} onChange={(e) => setCloudPassword(e.target.value)} type="password" autoComplete={cloudMode === 'signup' ? 'new-password' : 'current-password'} />
+                </label>
               </>
             )}
 
@@ -1062,7 +1163,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                     </label>
                   ))}
                 </div>
-                {engineBlocked && (
+                {placement === 'local' && engineBlocked && (
                   <div style={{
                     borderRadius: 'var(--cth-r-md)',
                     display: 'flex', flexDirection: 'column', gap: 8, padding: 10,
@@ -1100,7 +1201,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                 {/* The plan the office needs to run all day. Said here, before
                     finish, so a smaller plan's usage limit isn't a surprise on
                     the first busy afternoon. */}
-                {isClaudeProvider(godProvider) && <div style={{
+                {isClaudeProvider(godProvider) && placement === 'local' && <div style={{
                   borderRadius: 'var(--cth-r-md)',
                   display: 'flex', flexDirection: 'column', gap: 8, padding: 10,
                   background: 'var(--cth-peach-light)', boxShadow: 'inset 0 0 0 2px var(--cth-peach)',
@@ -1119,6 +1220,24 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                     </PixelButton>
                   </div>
                 </div>}
+                {placement === 'cloud' && (
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--cth-ink-800)' }}>
+                      API key for {providerPreset(godProvider).label}
+                    </div>
+                    <input
+                      type="password"
+                      value={cloudApiKey}
+                      onChange={(e) => setCloudApiKey(e.target.value)}
+                      placeholder="Paste your API key"
+                      autoComplete="off"
+                      style={{ ...inputStyle, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' }}
+                    />
+                    <div style={{ fontSize: 12, color: 'var(--cth-ink-500)' }}>
+                      Stored encrypted on the server. Never returned to this window.
+                    </div>
+                  </div>
+                )}
               </>
             )}
 
@@ -1340,11 +1459,11 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
             }}>
               {step === 'resume' ? <span /> : <Dots step={step} steps={steps} />}
               <div style={{ display: 'flex', gap: 8 }}>
-                {step !== 'business' && step !== 'resume' && (
+                {step !== 'placement' && step !== 'resume' && (
                   <PixelButton
                     variant="ghost"
                     size="md"
-                    onClick={() => setStep(resuming && step === 'orchestrator' ? 'resume' : prevStep(step))}
+                    onClick={() => setStep(resuming && step === 'orchestrator' ? 'resume' : prevStep(step, placement))}
                     disabled={busy}
                   >
                     {t('common.back')}
@@ -1355,6 +1474,24 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                     variant="primary"
                     size="md"
                     onClick={async () => {
+                      if (step === 'placement') {
+                        setStep(placement === 'cloud' ? 'cloudAccount' : 'business');
+                        return;
+                      }
+                      if (step === 'cloudAccount') {
+                        if (!cloudOrigin.trim() || !cloudEmail.trim() || cloudPassword.length < 8) {
+                          setError('Enter the server URL, email, and a password of at least 8 characters.');
+                          return;
+                        }
+                        setBusy(true);
+                        setError(undefined);
+                        const api = cloudMode === 'signup' ? window.cth.cloudSignup : window.cth.cloudLogin;
+                        const r = await api({ origin: cloudOrigin.trim(), email: cloudEmail.trim(), password: cloudPassword }).catch((e: Error) => ({ ok: false as const, error: e.message }));
+                        setBusy(false);
+                        if (!r.ok) { setError(r.error ?? 'Could not reach the cloud host.'); return; }
+                        setStep('business');
+                        return;
+                      }
                       // Step 1 needs a name, a location and a business type before
                       // anything else. The button stays clickable so the owner is
                       // TOLD what's missing, rather than facing a grey button.
@@ -1403,8 +1540,12 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                       // Same idea for the engine: refuse here, with the reason on
                       // screen, instead of letting a pick that cannot boot through
                       // to a Mia that never starts.
-                      if (step === 'orchestrator' && engineBlocked) {
+                      if (step === 'orchestrator' && placement === 'local' && engineBlocked) {
                         setError(t('onboarding.errEngineNotInstalled', { label: providerPreset(godProvider).label }));
+                        return;
+                      }
+                      if (step === 'orchestrator' && placement === 'cloud' && !cloudApiKey.trim()) {
+                        setError('A cloud business needs your API key for the selected engine.');
                         return;
                       }
                       if (step === 'orchestrator' && !modelOk) {
@@ -1412,9 +1553,9 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
                         return;
                       }
                       setError(undefined);
-                      setStep(nextStep(step));
+                      setStep(nextStep(step, placement));
                     }}
-                    disabled={busy || (step === 'orchestrator' && engineBlocked)}
+                    disabled={busy || (step === 'orchestrator' && placement === 'local' && engineBlocked)}
                   >
                     {t('common.next')}
                   </PixelButton>
@@ -1450,7 +1591,7 @@ export function OnboardingWizard({ onComplete, preview, add }: OnboardingWizardP
 }
 
 // The folder step is left out: it shows only when the suggested folder can't be used.
-const ORDERED_STEPS = ['business', 'details', 'team', 'orchestrator', 'permissions', 'ready'] as const;
+const ORDERED_STEPS = ['placement', 'business', 'details', 'team', 'orchestrator', 'permissions', 'ready'] as const;
 
 /** The labelled steps (six with Claude, whose Ready step sets it up; five
  *  otherwise): done ones checked, the current one in ink. */
@@ -1731,7 +1872,7 @@ function Dots({ step, steps }: { step: Step; steps: readonly Step[] }) {
 
 
 /** The steps a draft can go on from (D19): any but the resume screen. */
-const DRAFT_STEPS: readonly Step[] = ['business', 'details', 'team', 'home', 'orchestrator', 'permissions', 'ready'];
+const DRAFT_STEPS: readonly Step[] = ['placement', 'cloudAccount', 'business', 'details', 'team', 'home', 'orchestrator', 'permissions', 'ready'];
 
 /** The first free "~/HarnessAgents_N", or '' when none is (the folder step asks). */
 async function firstFreeHome(): Promise<string> {
@@ -1790,22 +1931,28 @@ function ClaudeAccountChoice({ newName, openName, value, onChange }: {
 /** How many "~/HarnessAgents_N" names a new office tries before asking the owner to pick. */
 const NEW_OFFICE_SUGGESTIONS = 20;
 
-function nextStep(s: Step): Step {
-  return s === 'business' ? 'details'
-    : s === 'details' ? 'team'
-    : s === 'team' ? 'orchestrator'
-    : s === 'home' ? 'orchestrator'
-    : s === 'orchestrator' ? 'permissions'
-    : s === 'permissions' ? 'ready'
-    : 'done';
+function nextStep(s: Step, placement: 'local' | 'cloud' = 'local'): Step {
+  if (s === 'placement') return placement === 'cloud' ? 'cloudAccount' : 'business';
+  if (s === 'cloudAccount') return 'business';
+  if (s === 'business') return 'details';
+  if (s === 'details') return 'team';
+  if (s === 'team') return 'orchestrator';
+  if (s === 'home') return 'orchestrator';
+  if (s === 'orchestrator') return 'permissions';
+  // Cloud skips the local CLI ready step and finishes after permissions.
+  if (s === 'permissions') return placement === 'cloud' ? 'done' : 'ready';
+  return 'done';
 }
-function prevStep(s: Step): Step {
-  return s === 'ready' ? 'permissions'
-    : s === 'permissions' ? 'orchestrator'
-    : s === 'orchestrator' ? 'team'
-    : s === 'home' ? 'team'
-    : s === 'team' ? 'details'
-    : 'business';
+function prevStep(s: Step, placement: 'local' | 'cloud' = 'local'): Step {
+  if (s === 'ready') return 'permissions';
+  if (s === 'permissions') return 'orchestrator';
+  if (s === 'orchestrator') return 'team';
+  if (s === 'home') return 'team';
+  if (s === 'team') return 'details';
+  if (s === 'details') return 'business';
+  if (s === 'business') return placement === 'cloud' ? 'cloudAccount' : 'placement';
+  if (s === 'cloudAccount') return 'placement';
+  return 'placement';
 }
 
 
